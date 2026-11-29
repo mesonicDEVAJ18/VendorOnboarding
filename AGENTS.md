@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. No domain models or flows exist yet.
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2) is in place; no flows exist yet.
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -31,7 +31,9 @@ docs/Zamp_Design_Study.pdf   UI/UX source of truth
 pyproject.toml, uv.lock      Dependencies (uv) and pytest config
 manage.py                    Django entry point
 config/                      Project package: settings (all from env), urls, /healthz/, SMTP guard backend
-accounts/                    Custom User model (team logins); roles arrive in 0.2/1.1
+accounts/                    Custom User model (team logins) with role: admin or reviewer; scoping is 1.1
+onboarding/                  Domain models (Vendor, Submission, CheckResult, Decision, Document, EmailLog,
+                             AccessToken, ResubmissionRequest, AuditEvent) and a plain admin
 tests/                       pytest suite
 .env.example                 Every env key with placeholders; copy to .env
 .env                         Secrets, gitignored (SECRET_KEY, DATABASE_URL, SUBMISSION_FORM_URL…). Never commit or print it.
@@ -39,6 +41,9 @@ tests/                       pytest suite
 
 - `config/settings.py` reads everything from the environment. `SECRET_KEY` and `DATABASE_URL` are required, and there is no SQLite fallback.
 - `EMAIL_BACKEND` is a guard (`config.email.GmailServiceOnlyBackend`) that raises if anything calls `django.core.mail`. Send through the Gmail service instead.
+- `Submission`, `CheckResult`, `Decision` and `AuditEvent` extend `onboarding.models.AppendOnlyModel`. Saving an existing row, deleting one, or calling `.update()` / `.delete()` on their querysets raises `AppendOnlyError`. To change anything, write a new row (for submissions, a new version).
+- `Vendor.reference` is set to `VND-{pk:04d}` on first save. `Vendor.invited_email` raises `ValueError` if changed after creation.
+- Submission fields are typed columns. Tax IDs are a JSON list of `{"type", "value"}` pairs with a GIN index; look them up with `tax_ids__contains=[{"type": "PAN", "value": ...}]`.
 
 ## What the submission must do
 
@@ -425,7 +430,7 @@ These are undecided. **Ask the user before settling any of them**, then record t
 |---|---|
 | Testing and demo workflows | Proposed above; to finalise |
 | Languages to support | To decide |
-| Where finalised documents live | Proposed: in Postgres, with a downloadable record pack (a zip of the documents, decision and audit log) |
+| Where finalised documents live | Proposed: in Postgres, with a downloadable record pack (a zip of the documents, decision and audit log). **Interim (0.2):** `Document.archived_file` is a `FileField` on local disk under `MEDIA_ROOT` (gitignored). Render's free tier has no persistent disk, so these files are lost on restart. Decide the final storage in issue 2.7 (#27). |
 | Reminder timings | The X and Y days are to be decided |
 | Daily job trigger on the free tier | To decide at deployment |
 

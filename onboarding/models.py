@@ -1,0 +1,414 @@
+"""Data model for vendor onboarding (design.pdf §9).
+
+Invariants enforced here rather than left to callers:
+- Submissions, check results, decisions and audit events are append-only:
+  once saved they cannot be updated or deleted (AGENTS.md invariants 2 and 6).
+- A vendor's invited email cannot change after the invite.
+- Access tokens are stored only as hashes.
+- Documents keep Gmail references and a hash, not the file, until archived.
+"""
+
+from django.conf import settings
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
+from django.contrib.postgres.indexes import GinIndex
+from django.db import models, transaction
+
+
+class AppendOnlyError(Exception):
+    """Raised when code tries to edit or delete an append-only record."""
+
+
+class AppendOnlyQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise AppendOnlyError(f"{self.model.__name__} records are append-only.")
+
+    def delete(self):
+        raise AppendOnlyError(f"{self.model.__name__} records are append-only.")
+
+
+class AppendOnlyModel(models.Model):
+    """A record that is written once and never changed."""
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = AppendOnlyQuerySet.as_manager()
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise AppendOnlyError(f"{type(self).__name__} records are append-only.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise AppendOnlyError(f"{type(self).__name__} records are append-only.")
+
+
+# --- Shared choices -------------------------------------------------------------
+
+
+class Stage(models.IntegerChoices):
+    INTAKE = 0, "Intake"
+    COMPLETENESS = 1, "Completeness"
+    FORMAT = 2, "Format"
+    CROSS_FIELD = 3, "Cross-field"
+    DOCUMENTS = 4, "Documents"
+    RISK = 5, "Risk"
+
+
+class Outcome(models.TextChoices):
+    PASS = "pass", "Pass"
+    WARN = "warn", "Warn"
+    FIX = "fix", "Fix"
+    REVIEW = "review", "Review"
+    REJECT = "reject", "Reject"
+
+
+class DocumentType(models.TextChoices):
+    """Identified by the attachment's file name prefix."""
+
+    PAN = "PAN", "PAN card"
+    GST = "GST", "GST certificate or declaration"
+    BANK = "BANK", "Cancelled cheque or bank letter"
+    MSME = "MSME", "MSME certificate"
+    INSURANCE = "INSURANCE", "Insurance certificate"
+
+
+# --- Vendor ---------------------------------------------------------------------
+
+
+class Vendor(models.Model):
+    class Status(models.TextChoices):
+        INVITED = "invited", "Invited"
+        SUBMITTED = "submitted", "Submitted"
+        ACTION_NEEDED = "action_needed", "Pending: action needed"
+        UNDER_REVIEW = "under_review", "Pending: under review"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+        AUTO_CLOSED = "auto_closed", "Auto-closed"
+
+    reference = models.CharField(max_length=16, unique=True, null=True, blank=True, editable=False)
+    name = models.CharField(max_length=255)
+    invited_email = models.EmailField()
+    language = models.CharField(max_length=16, default="en")
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.INVITED, db_index=True
+    )
+    invited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="invited_vendors",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.reference or 'VND-?'} · {self.name}"
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        instance._original_invited_email = instance.__dict__.get("invited_email")
+        return instance
+
+    def save(self, *args, **kwargs):
+        original = getattr(self, "_original_invited_email", None)
+        if not self._state.adding and original is not None and self.invited_email != original:
+            raise ValueError("The invited email cannot be changed after the invite.")
+        if self._state.adding and not self.reference:
+            with transaction.atomic():
+                super().save(*args, **kwargs)
+                self.reference = f"VND-{self.pk:04d}"
+                super().save(update_fields=["reference"])
+        else:
+            super().save(*args, **kwargs)
+        self._original_invited_email = self.invited_email
+
+
+# --- Submission -----------------------------------------------------------------
+
+
+class Submission(AppendOnlyModel):
+    """One version of a vendor's details. Every change is a new row."""
+
+    class Kind(models.TextChoices):
+        INITIAL = "initial", "Initial"
+        CORRECTION = "correction", "Correction"
+        FULL_RESUBMISSION = "full_resubmission", "Full resubmission"
+        RENEWAL = "renewal", "Document renewal"
+
+    class EntityType(models.TextChoices):
+        COMPANY = "company", "Company"
+        LLP_PARTNERSHIP = "llp_partnership", "LLP / partnership"
+        SOLE_PROPRIETOR = "sole_proprietor", "Sole proprietor"
+        INDIVIDUAL = "individual", "Individual"
+        OTHER = "other", "Other"
+
+    class BankIdType(models.TextChoices):
+        IFSC = "ifsc", "IFSC"
+        SWIFT = "swift", "SWIFT / BIC"
+        ROUTING = "routing", "Routing number"
+        SORT_CODE = "sort_code", "Sort code"
+        OTHER = "other", "Other"
+
+    vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="submissions")
+    version = models.PositiveIntegerField()
+    kind = models.CharField(max_length=24, choices=Kind.choices, default=Kind.INITIAL)
+    changed_fields = models.JSONField(default=list, blank=True)
+
+    # Company. Completeness is a stage-1 rule, so fields may be blank here.
+    legal_name = models.CharField(max_length=255, blank=True)
+    trade_name = models.CharField(max_length=255, blank=True)
+    entity_type = models.CharField(max_length=24, choices=EntityType.choices, blank=True)
+    country = models.CharField(max_length=2, blank=True, help_text="ISO 3166-1 alpha-2; selects the rule pack.")
+    state_region = models.CharField(max_length=100, blank=True)
+    address = models.TextField(blank=True)
+    postal_code = models.CharField(max_length=20, blank=True)
+    registration_number = models.CharField(max_length=64, blank=True)
+
+    # Contact. The contact email is the invited address.
+    contact_name = models.CharField(max_length=255, blank=True)
+    phone = models.CharField(max_length=32, blank=True)
+    contact_email = models.EmailField(blank=True)
+
+    # Tax: a list of {"type": "PAN", "value": "ABCDE1234F"} pairs.
+    tax_ids = models.JSONField(default=list, blank=True)
+    gst_registered = models.BooleanField(default=True)
+    gst_declaration = models.BooleanField(
+        default=False, help_text="Declared not GST-registered (India)."
+    )
+
+    # Bank.
+    bank_country = models.CharField(max_length=2, blank=True)
+    account_holder_name = models.CharField(max_length=255, blank=True)
+    currency = models.CharField(max_length=3, blank=True)
+    account_number = models.CharField(max_length=64, blank=True, db_index=True)
+    account_number_confirm = models.CharField(max_length=64, blank=True)
+    bank_id_type = models.CharField(max_length=16, choices=BankIdType.choices, blank=True)
+    bank_id_value = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ["vendor", "-version"]
+        constraints = [
+            models.UniqueConstraint(fields=["vendor", "version"], name="unique_submission_version"),
+            models.CheckConstraint(condition=models.Q(version__gte=1), name="submission_version_gte_1"),
+        ]
+        indexes = [GinIndex(fields=["tax_ids"], name="submission_tax_ids_gin")]
+
+    def __str__(self):
+        return f"{self.vendor.reference} v{self.version} ({self.get_kind_display()})"
+
+
+# --- Check results and decisions ------------------------------------------------
+
+
+class CheckResult(AppendOnlyModel):
+    """The outcome of one named check on one submission."""
+
+    submission = models.ForeignKey(Submission, on_delete=models.PROTECT, related_name="check_results")
+    stage = models.PositiveSmallIntegerField(choices=Stage.choices)
+    code = models.CharField(max_length=64, help_text="Named check, e.g. FORMAT_PAN.")
+    outcome = models.CharField(max_length=8, choices=Outcome.choices)
+    fields = models.JSONField(
+        default=list, blank=True, help_text="Submission fields this check flags (unlocked for correction)."
+    )
+    vendor_message = models.TextField(blank=True, help_text="Shown to the vendor (fix items only).")
+    internal_note = models.TextField(blank=True, help_text="Team only; never shown to the vendor.")
+    evidence = models.JSONField(default=dict, blank=True, help_text="Values compared, for side-by-side review.")
+    duration_ms = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["submission", "stage", "id"]
+
+    def __str__(self):
+        return f"{self.code}: {self.outcome}"
+
+
+class Decision(AppendOnlyModel):
+    """A status decided for a vendor, by the system or a reviewer."""
+
+    class Status(models.TextChoices):
+        APPROVED = "approved", "Approved"
+        UNDER_REVIEW = "under_review", "Pending: under review"
+        ACTION_NEEDED = "action_needed", "Pending: action needed"
+        REJECTED = "rejected", "Rejected"
+        AUTO_CLOSED = "auto_closed", "Auto-closed"
+
+    vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="decisions")
+    submission = models.ForeignKey(
+        Submission, on_delete=models.PROTECT, null=True, blank=True, related_name="decisions",
+        help_text="Empty when a vendor is auto-closed without submitting.",
+    )
+    status = models.CharField(max_length=16, choices=Status.choices)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="decisions", help_text="Empty means the system decided.",
+    )
+    notes = models.TextField(blank=True)
+    is_override = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.vendor.reference}: {self.get_status_display()}"
+
+
+# --- Email and documents --------------------------------------------------------
+
+
+class EmailLog(models.Model):
+    """Every message sent or read through the Gmail service."""
+
+    class Direction(models.TextChoices):
+        IN = "in", "Inbound"
+        OUT = "out", "Outbound"
+
+    class Kind(models.TextChoices):
+        INVITE = "invite", "Invite"
+        PENDING = "pending", "Pending: action needed"
+        APPROVAL = "approval", "Approval"
+        REJECTION = "rejection", "Rejection"
+        REMINDER = "reminder", "Reminder"
+        RENEWAL = "renewal", "Renewal"
+        SENDER_CONFIRM = "sender_confirm", "Sender confirmation"
+        TEAM_ALERT = "team_alert", "Team alert"
+        NEW_LINK = "new_link", "New link"
+        INBOUND = "inbound", "Inbound"
+
+    class Status(models.TextChoices):
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+        RECEIVED = "received", "Received"
+
+    vendor = models.ForeignKey(
+        Vendor, on_delete=models.PROTECT, null=True, blank=True, related_name="emails"
+    )
+    direction = models.CharField(max_length=3, choices=Direction.choices)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    gmail_message_id = models.CharField(max_length=128, blank=True, db_index=True)
+    gmail_thread_id = models.CharField(max_length=128, blank=True)
+    sender = models.CharField(max_length=320, blank=True)
+    recipients = models.JSONField(default=list, blank=True)
+    subject = models.CharField(max_length=998, blank=True)
+    status = models.CharField(max_length=8, choices=Status.choices)
+    error = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.get_direction_display()} {self.kind} · {self.subject}"
+
+
+class Document(models.Model):
+    """A document received as an email attachment.
+
+    Until finalisation only Gmail references and a hash are kept. Archived
+    files live on local disk for now; final storage is decided in issue 2.7.
+    """
+
+    vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="documents")
+    submission = models.ForeignKey(
+        Submission, on_delete=models.PROTECT, null=True, blank=True, related_name="documents"
+    )
+    email = models.ForeignKey(
+        EmailLog, on_delete=models.PROTECT, null=True, blank=True, related_name="documents"
+    )
+    doc_type = models.CharField(max_length=16, choices=DocumentType.choices)
+    filename = models.CharField(max_length=255)
+    expiry_date = models.DateField(null=True, blank=True)
+    gmail_message_id = models.CharField(max_length=128)
+    gmail_attachment_id = models.TextField(help_text="Gmail attachment IDs are long and not stable across fetches.")
+    sha256 = models.CharField(max_length=64, blank=True)
+    size = models.PositiveBigIntegerField(default=0)
+    held = models.BooleanField(default=False, help_text="From an unknown sender; not processed until confirmed.")
+    archived_file = models.FileField(upload_to="archive/%Y/%m/", blank=True)
+    archived_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["vendor", "doc_type", "-created_at"]
+
+    def __str__(self):
+        return f"{self.vendor.reference} {self.doc_type}: {self.filename}"
+
+
+# --- Vendor access --------------------------------------------------------------
+
+
+class AccessToken(models.Model):
+    """A signed vendor link, stored only as a hash."""
+
+    class Purpose(models.TextChoices):
+        FORM = "form", "Form"
+        CORRECTION = "correction", "Correction"
+        STATUS = "status", "Status"
+
+    vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="access_tokens")
+    purpose = models.CharField(max_length=16, choices=Purpose.choices)
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["vendor", "purpose"], name="token_vendor_purpose_idx")]
+
+    def __str__(self):
+        return f"{self.vendor.reference} {self.purpose} token"
+
+
+class ResubmissionRequest(models.Model):
+    """A vendor's request to change fields that were not flagged. Auto-granted."""
+
+    vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="resubmission_requests")
+    fields_requested = models.JSONField(default=list, blank=True)
+    reason = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    granted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.vendor.reference} resubmission request"
+
+
+# --- Audit ----------------------------------------------------------------------
+
+
+class AuditEvent(AppendOnlyModel):
+    """One action by the system, a team member or a vendor, with before/after values."""
+
+    class Actor(models.TextChoices):
+        SYSTEM = "system", "System"
+        REVIEWER = "reviewer", "Reviewer"
+        VENDOR = "vendor", "Vendor"
+
+    actor_type = models.CharField(max_length=16, choices=Actor.choices)
+    actor_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="audit_events",
+    )
+    vendor = models.ForeignKey(
+        Vendor, on_delete=models.PROTECT, null=True, blank=True, related_name="audit_events"
+    )
+    action = models.CharField(max_length=64)
+    content_type = models.ForeignKey(ContentType, on_delete=models.PROTECT, null=True, blank=True)
+    object_id = models.CharField(max_length=64, blank=True)
+    target = GenericForeignKey("content_type", "object_id")
+    before = models.JSONField(null=True, blank=True)
+    after = models.JSONField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["vendor", "created_at"], name="audit_vendor_time_idx")]
+
+    def __str__(self):
+        return f"{self.actor_type} {self.action}"
