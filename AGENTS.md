@@ -1,0 +1,422 @@
+# AGENTS.md
+
+Guide for coding agents working in this repo. Read it before writing any code.
+
+## Project
+
+**Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
+
+- **Status:** the design is complete and **there is no code yet**. No Django project, dependency file or tests exist.
+- **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
+
+## Sources of truth
+
+| Topic | Source |
+|---|---|
+| **All UI/UX**: every screen, component, colour, font, spacing rule, motion, copy tone and layout. This covers the vendor form, status page, email styling, dashboard and review queue. | [`docs/Zamp_Design_Study.pdf`](docs/Zamp_Design_Study.pdf) |
+| **Everything else**: behaviour, rules, data model, workflows, roles, infrastructure, testing and the demo | [`docs/design.pdf`](docs/design.pdf) |
+
+- Where the two overlap (for example, status colours), the design study decides how things **look** and the design document decides what **happens**.
+- If this file and the PDFs disagree, the PDFs win. Fix this file.
+- Don't change a documented decision on your own. Raise it with the user, and update this file once they agree.
+
+## Repo map
+
+```
+AGENTS.md                    This file
+README.md                    Project summary
+Zamp Case Study.md           The brief and what to submit
+docs/design.pdf              System design (source of truth for behaviour)
+docs/Zamp_Design_Study.pdf   UI/UX source of truth
+.env                         Secrets, gitignored (includes SUBMISSION_FORM_URL). Never commit or print it.
+```
+
+## What the submission must do
+
+From `Zamp Case Study.md`:
+
+1. **A link to the working process, live and runnable.** It must accept a real input, run it through the logic and produce a real output.
+2. **A simple UI that shows each stage as it runs.**
+3. **A dashboard of past runs.**
+4. **A demo video of 5 minutes or less**, screen-recorded with a real voice (no AI voice). It covers the happy path and at least one edge case, narrated, with no slides or editing.
+
+If the submission moves forward, it is demoed live in a follow-up interview.
+
+## Stack and platform
+
+- **Django + Postgres, hosted on Render** (free tier). Django provides the admin, auth, ORM and i18n.
+- **The Gmail API handles all email**, both sending and reading the inbox, over HTTPS. Render's free tier blocks SMTP ports, so **never use SMTP** or Django's SMTP email backend.
+- **The logic is purely rule-based, with no LLM anywhere.** Every decision must be deterministic and auditable.
+- **Django i18n** translates everything the vendor sees.
+- **Django admin** is the onboarding tracker.
+- **pytest** runs the tests.
+
+| Platform limit | What to do |
+|---|---|
+| Render's free Postgres expires 30 days after creation (with 14 days' grace to upgrade) and holds 1 GB | Keep it in mind for timing and archive size |
+| Render's free web service spins down when idle and takes about a minute to wake | Open the site about 2 minutes before recording or demoing |
+| A Google OAuth app in "Testing" mode has refresh tokens that expire after 7 days | Publish the OAuth app to "In production" |
+
+### Architecture
+
+One Django app on Render, in four parts:
+
+- **Web UI + forms**: the vendor form, the vendor status page and the team dashboard, with Django admin as the tracker.
+- **Rules engine**: stages 0–5, then the status decision.
+- **Gmail service**: sends email, reads the inbox and fetches attachments.
+- **Daily job**: reminders, auto-close and expiry renewals.
+
+External services: the **Gmail API** and **Postgres**, which holds vendors, versioned submissions, check results, decisions, the audit log and archived documents.
+
+## Non-negotiable invariants
+
+1. **Every outcome traces to a named check.** Each check has a code and returns `pass`, `warn`, `fix`, `review` or `reject`, with a reason. There is no LLM and no unnamed heuristic.
+2. **Submissions are versioned, never edited.** Each submission is stored as a new version. That includes the initial one, a correction, a full resubmission and a renewed document. Each version records its kind and the fields that changed.
+3. **The whole pipeline runs every time.** All six stages run on the complete merged submission, and the risk checks run against the database as it is now. Never validate only the changed fields.
+4. **Corrections unlock only the flagged fields.** To change anything else, the vendor sends a resubmission request saying what and why. It is auto-granted and logged, and opens the full form. **Any change to bank details, PAN or GSTIN goes to review.**
+5. **Disclosure:** fix items are explained to the vendor, with the reason and a correction link. **Review and reject reasons stay internal**, and rejection emails give a generic reason, so a fraudster never learns which check caught them. Keep the `vendor message` and the `internal note` separate on every check result.
+6. **Everything is audited.** Every action by the system, a reviewer or a vendor writes an `AuditEvent` with before and after values.
+7. **Vendors have no accounts.** They get signed, expiring links, stored hashed and scoped to a purpose (`form`, `correction` or `status`) and to the vendor's own record. An expired link shows a page where the vendor can request a new one, which is sent **only to the invited address**. The invited email cannot be edited.
+8. **Team members use Django logins** with an `admin` or `reviewer` role. Every team view is limited to what the role may see.
+9. **Documents arrive as email attachments**, and their type comes from the file name prefix: `PAN`, `GST`, `BANK`, `MSME` or `INSURANCE`. Store the Gmail message and attachment IDs (plus a file hash), not the files. Once the onboarding is finalised (approved or rejected), download the files once and archive them with the decision and audit log.
+10. **Duplicates reject without review.** A bank account, PAN or GSTIN that belongs to another vendor is a duplicate. Compare only against approved or in-progress vendors.
+11. **Identifiers are entered in English letters**, as bank and tax records are. The form explains this in the vendor's language. The rules are language-neutral, and **the team UI is always English**.
+12. **All email goes through one Gmail service**, and every message in or out is logged in `EmailLog`. The service must be replaceable by a fake inbox and outbox for tests.
+13. **Time is injectable.** The daily job reads the time from a controllable clock, so reminders, auto-close and renewals can be tested by moving the clock.
+14. **The vendor status page has no polling and no WebSockets.** The vendor clicks Refresh to see each stage's result.
+
+## Rules engine
+
+Every submission, whether the first or the fifth, runs through all six stages on the **complete** submission.
+
+| Stage | Check | If it fails |
+|---|---|---|
+| **0 · Intake** | Email matched to the onboarding by reference (`VND-0042`) and sender | Unknown sender → **review** (documents held, confirmation sent to the invited address) |
+| | Attachments identified by file name prefix | Unrecognised file → **fix** |
+| **1 · Completeness** | Required fields for the country's rule pack | **fix** |
+| | Required documents present | **fix** |
+| **2 · Format** | Tax IDs by type (PAN `ABCDE1234F`; GSTIN pattern and check digit) | **fix** |
+| | Bank identifier (IFSC pattern, SWIFT 8 or 11 characters, IBAN mod-97) | **fix** |
+| | Both account number entries match; email and phone format | **fix** |
+| **3 · Cross-field** | PAN inside the GSTIN (characters 3–12) matches the declared PAN | **review** |
+| | GSTIN state code matches the address state | **fix** |
+| | PAN 4th letter matches the entity type (C company, P individual, F firm) | **fix** |
+| | Account holder name matches the legal or trade name after normalising | **review** |
+| **4 · Documents** | Document expired, or expiry date missing where required | **fix** |
+| | Expires within 30 days | **pass**, renewal reminder scheduled |
+| **5 · Risk** | Bank account already belongs to another vendor | **reject** |
+| | PAN or GSTIN already belongs to another vendor | **reject** |
+| | Bank, PAN or GSTIN changed from the previous version | **review** |
+| | More than 3 resubmissions | **review** |
+
+Stages are numbered **0–5** in code. The UI may show a counter such as `6/6 RISK`, as the design study does.
+
+Name normalisation ignores case, punctuation and legal suffixes. "ACME TECHNOLOGIES PRIVATE LIMITED" matches "Acme Technologies Pvt Ltd" and passes. An account held by an individual such as "Rahul Sharma" doesn't match the company name, so it goes to review.
+
+### Deciding the status
+
+Check from the top; the first rule that applies sets the status.
+
+| Status | When | What happens |
+|---|---|---|
+| **Rejected** | Any check returned `reject` | Rejection email with a generic reason; the record pack is archived |
+| **Pending: under review** | No rejects, at least one `review` | The team is alerted by email. The reviewer sees the evidence and any diff between versions, adds notes, and can override to approve or reject. Then the result email goes out and the record is archived. |
+| **Pending: action needed** | Only `fix` items | The vendor is emailed every fix item with its reason and a correction link |
+| **Approved** | Everything passed | Approval email, then archive. Warnings (such as a document expiring soon) are attached. |
+
+## Country rule packs and submission schema
+
+One schema covers every vendor. The country of registration selects a **rule pack**, which decides the required identifiers and documents and how they are validated. **India** is the first full pack, and a **generic** pack covers other countries. A new country means a new rule pack, not a schema change.
+
+| Section | Fields | Notes |
+|---|---|---|
+| Company | Legal name · trade name (optional) · entity type (company, LLP/partnership, sole proprietor, individual, other) | Entity type feeds the cross-field checks |
+| | Country of registration · state/region · address · postal code | Country selects the rule pack |
+| | Company registration number | Required or optional by rule pack |
+| | Contact name · phone (international format) · contact email | Email is the invited address and cannot be edited |
+| Tax | One or more pairs of *type + value* | India: PAN required; GSTIN required unless not GST-registered, in which case a declaration is needed. Generic pack: national tax ID + tax residency certificate |
+| Bank | Bank country · account holder name · currency | Holder name is matched against the legal or trade name |
+| | Account number or IBAN, entered twice | Both entries must match |
+| | Bank identifier: *type + value* (IFSC, SWIFT, routing number, sort code…) | The rule pack decides which type is required |
+| Documents | Each document: type + expiry date where it applies; files arrive as email attachments | India: PAN card, GST certificate or declaration, cancelled cheque or bank letter. MSME and insurance are optional |
+
+## Roles
+
+| Role | Can do |
+|---|---|
+| Vendor | Open their secure link, fill in the form, email documents, check status, submit corrections, request a full resubmission |
+| Reviewer | See flagged onboardings, read evidence and diffs, add notes, approve or reject with an override |
+| Admin | Everything a reviewer can, plus invite vendors and manage team members |
+| System | Send and read email, run the pipeline, decide status, send reminders, archive documents, log every action |
+
+## Workflows, in build order
+
+**Build order:** Auth → happy path → pending and correction → risk and manual review → after approval → multilingual. Each flow builds on the one before, so finish each one end to end before starting the next.
+
+1. **Authentication.** Team members log in with email and password through Django auth, and the role check scopes the dashboard. Vendors open a link from an email, the token is checked (signed and not expired), and they see only their own form and status page. An expired link leads to a request for a new one.
+2. **Happy path.** The admin invites a vendor (name, email, language). The invite goes out through the Gmail API with the vendor's reference (`VND-0042`) and a form link. The vendor fills in the HTML form and replies to the email with the documents attached. The system reads the inbox, stores the Gmail references, runs stages 0–5 and decides the status. It then sends the approval email, archives the attachments by downloading them from Gmail, and the onboarding appears on the dashboard, logged and audited.
+3. **Pending and correction.** A status of fixable issues sends a pending email listing what to fix and why. The correction form shows only the flagged fields. A new version is stored, and the full pipeline re-runs. For any other change, the vendor sends a resubmission request. It is auto-granted and logged, and opens the full form. The full pipeline re-runs, and any Bank, PAN or GSTIN change goes to review.
+4. **Risk and manual review.**
+   - *Hard fraud signal:* a duplicate is rejected without review, the rejection email gives a generic reason, and the record pack is archived.
+   - *Suspicious:* a risk flag (such as a bank swap) emails an alert to the team. The reviewer adds notes and can override, then the result email goes out and the record is archived.
+   - *Unknown sender:* the documents are held, not processed, and a confirmation email goes to the invited address. If the vendor confirms, processing resumes and is logged. If they decline or don't reply, it goes to review.
+5. **After approval (the daily job).** For pending vendors, a reminder goes out after X days with no reply, and the onboarding is auto-closed after Y days of silence, logged and audited. For approved vendors, the job watches expiry dates and sends a renewal email before a document expires. The new document is emailed as before and goes through the full pipeline.
+6. **Multilingual.** The language is set on the invite and can be switched on the form at any time. The form, status page and emails are translated with Django i18n. Identifiers stay in English letters, the rules are language-neutral, and the team view is always English.
+
+### Edge cases that must always work
+
+| # | Scenario | Expected |
+|---|---|---|
+| 1 | PAN and GSTIN both pass format checks, but the PAN embedded in the GSTIN (characters 3–12) is not the declared PAN | Stage 3 → **review** (Pending: under review); the reviewer sees both values side by side |
+| 2 | Bank holder name vs company name: (a) "ACME TECHNOLOGIES PRIVATE LIMITED" vs "Acme Technologies Pvt Ltd"; (b) "Rahul Sharma" | (a) pass after normalising; (b) **review** |
+| 3 | Version 1 is pending for a missing GST certificate. The vendor requests a full resubmission, sends the certificate *and* changes the bank account | Request auto-granted and logged; full pipeline re-runs; stage 5 detects the bank change → **review**, with the old and new details side by side |
+| 4 | An email with `VND-0042` in the subject and documents attached arrives from an address that wasn't invited | Documents held; confirmation sent to the invited address. Confirmed → processed and logged; declined or no reply → **review** |
+
+## Data model
+
+| Table | Holds |
+|---|---|
+| `User` | Django user + role (admin or reviewer) |
+| `Vendor` | Reference (e.g. `VND-0042`), invited email, language, current status |
+| `Submission` | Vendor, version number, kind (initial / correction / full resubmission), all field values, changed fields |
+| `CheckResult` | Submission, stage, check code, outcome (pass / warn / fix / review / reject), vendor message, internal note, duration |
+| `Decision` | Submission, status, decided by (system or reviewer), notes, override flag |
+| `Document` | Type, expiry, Gmail message + attachment IDs, file hash, archived file after finalisation |
+| `EmailLog` | Direction, kind, Gmail message / thread ID, sender, time, delivery status or error |
+| `AccessToken` | Vendor, purpose (form / correction / status), hashed token, expiry, used at |
+| `ResubmissionRequest` | Vendor, fields requested, reason, granted at |
+| `AuditEvent` | Actor (system / reviewer / vendor), action, object, before / after values, time |
+
+## Dashboard and analytics
+
+| Group | Metrics |
+|---|---|
+| Pipeline | Onboardings by status (approved, action needed, under review, rejected, auto-closed) · approval rate · first-time-right rate |
+| Speed | Median time from invite to decision · median vendor response time · median reviewer response time |
+| Problems | Most common failure reasons · fraud signals caught (duplicates, bank swaps, unknown senders) · resubmissions per vendor |
+| Telemetry | Time per pipeline stage · emails sent and failed · Gmail API errors |
+
+- The **onboarding tracker** lists every vendor with its current status, version history and audit trail, and can be filtered by status and date.
+- Each pipeline stage can be **stepped through** on the dashboard, so the evaluator sees every check run.
+
+## UI/UX: follow `docs/Zamp_Design_Study.pdf`
+
+Every screen should feel native to zamp.ai. This section is the full UI spec, taken from the study; page numbers refer to the PDF.
+
+### The six rules (p.02)
+
+1. **Monochrome first, colour as a signal.** Ink on white, with greys doing the hierarchy. Saturated colour appears only to point at something.
+2. **Geist, tight and medium.** Every heading is Geist at weight 500, tracked −3% to −3.5%. Labels, axes, buttons and footers are Geist Mono, uppercase and slightly tracked.
+3. **Pills and soft cards.** Buttons and chips are full pills (999px). Containers are 16px cards with a 0.8px border at 10% black. Never use drop shadows.
+4. **Hairlines as structure.** Lists, accordions and footer links are separated by thin rules, not boxes. Leave plenty of white space between sections.
+5. **Scroll is the storyteller** on the marketing site. In product UI, keep only the calm parts (see [Motion](#motion)).
+6. **Prove it with numbers.** Copy is short and declarative, and claims are numbers.
+
+### Colour tokens (p.04)
+
+| Token | Value | Use |
+|---|---|---|
+| Ink | `#171717` | H1, nav |
+| Graphite | `#2D2D2D` | H2–H4 |
+| Body | `#3A3A3A` | Body text |
+| Mid grey | `#858585` | Secondary text |
+| Muted | `#B8B8B8` | Inactive rows (how inactive content recedes) |
+| Neutral 50 | `#F5F5F5` / `#F2F2F2` | Chips |
+| Cream | `#F3F2EF` | Warm surface |
+| Zamp blue | `#005EFF` | Accent |
+| Indigo | ≈`#155DFC` | Accent card |
+| Sky | `#0190FF` | Active chip |
+| Signal red | `#EF4A4A` | Alert accent |
+| Pink | `#FF98D9` | Accent card |
+| Olive | `#5C6A4A` | Accent card, approved |
+
+- **Tints and alpha:**
+  - Red tint chip: background `rgba(239,74,74,.10)`, text `#A32D2D`.
+  - Pale blue panel: `#EDF2FF`.
+  - Nav links: `rgba(0,0,0,.7)`.
+  - Secondary graphite: 62%, 72% or 82% alpha.
+  - Card border: `rgba(0,0,0,.10)` at 0.8px.
+  - Browser theme colour: `#F4F4F4`.
+- **Gradient atmosphere:** a soft sky-to-coral wash. Use it only as a backdrop, and never behind body text without a white card.
+- **Accents are used only to point at something, with at most one per component.**
+
+### Typography (p.05)
+
+| Role | Size / line height | Weight | Tracking |
+|---|---|---|---|
+| Display H1 | clamp, ~180px on the marketing site | 500 | −3.5% |
+| Section H2 | 40/39px | 500 | −1.4px |
+| Section H2 (alt) | 32/33px | 500 | −0.96px |
+| Step H4 | 38/40px | 500 | −1.14px |
+| Card H3 | 22/26px | 500 | −0.22px |
+| Industry label | 20/23px | 400 | −1px |
+| Body | 16/24px | 400 | normal |
+| Nav link | 15px | 500 | −0.3px |
+| Chip (small) | 13px | 400 | normal |
+| Button | Mono 15px | 500 | −2% |
+| Mono label | Mono ~16px | 400 | +0.06em, uppercase |
+
+The fonts are **Geist** and **Geist Mono**: variable (100–900) and free; the `geist` npm package ships them. **Headings are never bold, and 500 is the ceiling.**
+
+### Components (p.06)
+
+- **Nav bar:** fixed, white, no border. The mark is on the left, text links are centred, and one black pill sits on the right.
+- **Buttons:** the primary button is a black pill in Geist Mono 15/500, with 24px side padding and a 40px height. The secondary is an underlined text link with a trailing arrow (→).
+- **Chips:** pills. Inactive chips are grey on grey, and the active one fills with colour. Alerts use the red tint chip.
+- **Lists and tables:** rows are separated by hairlines. Inactive rows recede to `#B8B8B8`.
+- **Step accordion:** a sticky title on the left, large step names in the middle (inactive ones muted), and an artwork card on the right that swaps per step.
+- **Bento cards:** either a white card (16px radius, hairline border) or a solid accent fill (pink, olive or indigo), with one accent per card.
+
+### Layout and spacing (p.07)
+
+- Desktop reference width is 1440px. The side inset is `calc(18px + clamp(20px, (100vw - 36px) * .0375, 52px) + 9px)`, about 79px at 1440. Content is about 1280px wide.
+- Two-column splits are **25/75** (sticky label | content) or **50/50** (art | copy).
+- Leave big vertical space between sections.
+- **Radius scale:** 999px (pills), 16px (cards), 12px, 10px (base `--radius`), 8px, 5px.
+- **Padding:** cards 24–32px; chips 5×11px (small) or 8×12px (large).
+- **No shadows on UI.** Depth comes from imagery and colour fields.
+
+### Imagery (p.07)
+
+- Blurred warm or cool colour fields (oxblood, lilac, moss) with white dot-matrix or line overlays. Product UI can float on this art as a white card.
+- Icons are isometric line drawings with a black 1.5px stroke and no fill.
+- Never use stock 3D renders.
+
+### Motion
+
+The product UI (all of this app) keeps only the calm parts: **150–250ms fades, no scroll-jacking**. Honour `prefers-reduced-motion` and show the final state. The marketing patterns (typed headlines, pinned scroll scenes, scroll-driven tickers) are not for product screens.
+
+### Voice (p.08)
+
+- Use short, declarative sentences. **Reasons are plain sentences**, for example "Bank account changed on resubmission".
+- Outcomes are written as verb + who + before → after.
+- Call agents "digital employees", never "bot".
+- Trust is concrete: audit trails and named checks, not adjectives.
+
+### Product surface: the reviewer view (p.11)
+
+Use this as the reference layout for the team dashboard.
+
+- **Nav:** Tracker · Review queue · Analytics · Audit trail, with a black **Invite vendor** pill on the right.
+- **KPI strip:** In pipeline · Auto-approved (%) · Needs judgement (in red ink) · Median time to decision. The labels are in Geist Mono caps.
+- **Table columns:** Vendor · Stage (mono, e.g. `6/6 RISK`, `3/6 FORMAT`) · Status pill · Reason (a sentence) · Last action.
+- **Use mono for machine facts** (stage counters, timestamps, KPI labels). Vendor names and reasons stay in Geist.
+- **Status pills, one accent each:**
+
+| Status | Pill |
+|---|---|
+| Approved | Olive fill `#5C6A4A`, white text |
+| Under review | Red tint: background `rgba(239,74,74,.10)`, text `#A32D2D` |
+| Pending / action needed | Grey: Neutral 50 background, grey text |
+| Rejected | Ink fill `#171717`, white text |
+
+The study has no separate auto-closed pill; its mock-up shows an auto-closed vendor with the Rejected pill and the reason "Silent for 14 days; auto-closed".
+
+### Drop-in tokens (p.08, verbatim)
+
+```css
+:root{ --font-sans:"Geist",system-ui,sans-serif; --font-mono:"Geist Mono",ui-monospace,monospace;
+  --ink:#171717; --graphite:#2d2d2d; --muted:#b8b8b8; --mid:#858585; --surface:#fff; --n50:#f5f5f5; --cream:#f3f2ef;
+  --line:rgba(0,0,0,.10); --zamp-blue:#005eff; --signal-red:#ef4a4a; --red-ink:#a32d2d; --pink:#ff98d9; --olive:#5c6a4a;
+  --radius-pill:999px; --radius-card:16px; --radius:10px; --track-display:-0.035em; --track-mono:0.06em; }
+h1,h2,h3,h4{font-family:var(--font-sans);font-weight:500;letter-spacing:var(--track-display);color:var(--graphite)}
+.label{font-family:var(--font-mono);text-transform:uppercase;letter-spacing:var(--track-mono);color:rgb(45 45 45/.62)}
+.btn{border-radius:var(--radius-pill);background:#000;color:#f5f5f5;font:500 15px/1 var(--font-mono);padding:0 24px;height:40px}
+.card{border:.8px solid var(--line);border-radius:var(--radius-card);padding:24px 32px;background:#fff}
+```
+
+### Brief for coding agents (p.12, verbatim)
+
+```
+You are building UI that must feel native to zamp.ai.
+TYPE   Geist (sans) + Geist Mono. Headings weight 500, letter-spacing -0.03 to -0.035em, colour #2D2D2D (H1 #171717).
+       Body 16/24 #3a3a3a. Metadata, axes, buttons, footers: Geist Mono, uppercase, +0.06em, rgb(45 45 45 / .62).
+COLOUR White page. Neutrals do hierarchy: #171717, #2D2D2D, #858585, #B8B8B8, #F5F5F5, cream #F3F2EF.
+       Accents ONLY to point at something: #005EFF blue, #EF4A4A red (tint rgba(239,74,74,.1) + text #A32D2D),
+       #FF98D9 pink, #5C6A4A olive, #155DFC indigo. Max one accent per component.
+SHAPE  Pills (999px) for buttons and chips. Cards 16px radius, 0.8px border rgba(0,0,0,.1), no shadows.
+       Lists and accordions separated by hairlines, not boxes.
+LAYOUT 1440 reference, ~80px side inset, ~1280 content. Splits 25/75 (sticky label | content) or 50/50 (art | copy).
+       Big vertical space between sections.
+MOTION Marketing: pinned scroll scenes, typed headline with caret, rows that activate one at a time.
+       Product UI: 150-250ms fades only. Honour prefers-reduced-motion.
+IMAGES Blurred warm/cool colour fields with white dot-matrix or line overlays; isometric line icons (black stroke,
+       no fill); greyscale people on pastel gradients. Never stock 3D renders.
+COPY   Short, declarative. Outcomes as verb + who + before -> after. Call agents "digital employees".
+       Trust = named certifications and audit trails.
+CTA    Black pill, Geist Mono 15/500, text "Book Demo"; secondary = underlined link + arrow.
+```
+
+In this app, the primary CTA text names the action, as in the reviewer view ("Invite vendor"), not "Book Demo".
+
+### Do / don't (p.08)
+
+| Do | Don't |
+|---|---|
+| White pages, ink text, grey hierarchy | Bold (700) headings |
+| One accent per view, used to point | Drop shadows, glassy UI chrome |
+| Pills for actions and tags | Rainbow status colours everywhere |
+| Mono caps for metadata | Icon-heavy feature grids |
+| Hairline-separated lists | Square buttons |
+| Metrics in every headline area | Vague claims without a number |
+
+### Check before shipping any UI (p.12)
+
+- [ ] Is any heading weight above 500? Remove it.
+- [ ] Is there more than one accent colour in a card? Drop to one.
+- [ ] Is there any `box-shadow`? Replace it with a hairline border.
+- [ ] Does each section state a number?
+
+### Brand assets
+
+Zamp's logo, photos and customer marks belong to Zamp and its customers; the study shows them for reference only. **Don't copy them into the app.** Use the tokens and the idiom with this project's own name and mark.
+
+## Testing
+
+The design document marks the testing plan as proposed, to be finalised.
+
+- **Unit tests** (pytest) for every check, with valid and invalid examples: PAN, GSTIN check digit, IFSC, IBAN and name normalisation.
+- **Fixture vendors:** one clean vendor plus one per edge case, loadable with a single command. Use fictional data with valid-format IDs.
+- **End-to-end** tests run locally, with Gmail replaced by a fake inbox and outbox.
+- **Time travel:** the daily job runs against a controllable clock to test reminders, auto-close and renewals.
+- **Live smoke test** on Render with real Gmail before submission.
+
+## Demo
+
+The design document also marks the demo plan as proposed, to be finalised. It runs under 5 minutes, narrated, with no slides:
+
+1. Log in and invite a vendor (~30 s).
+2. Fill in the form and send the documents on the happy path (~1 min).
+3. Step through each stage on the dashboard, ending in Approved, with the email and archive.
+4. Show the bank-swap edge case (~1.5 min), then the manual review with its side-by-side diff.
+5. Show the dashboard's analytics and audit trail (~1 min).
+
+Open the site 2 minutes before recording, because Render's free tier takes about a minute to wake.
+
+## Commands
+
+The project is **not scaffolded yet**. Once it is, fill these in with the real commands, and don't guess them before then:
+
+- Run the dev server: _TBD_
+- Apply migrations: _TBD_
+- Run the tests: _TBD_
+- Load the fixture vendors: _TBD_
+- Run the daily job: _TBD_
+
+## Open items
+
+These are undecided. **Ask the user before settling any of them**, then record the answer here.
+
+| Item | Status |
+|---|---|
+| Testing and demo workflows | Proposed above; to finalise |
+| Languages to support | To decide |
+| Where finalised documents live | Proposed: in Postgres, with a downloadable record pack (a zip of the documents, decision and audit log) |
+| Reminder timings | The X and Y days are to be decided |
+| Daily job trigger on the free tier | To decide at deployment |
+
+## Secrets and git
+
+- `.env` is gitignored. Never commit or print its contents, including OAuth client secrets, refresh tokens, `SECRET_KEY` and database URLs.
+- Never commit archived vendor documents or real vendor data.
+- Commit only when the user asks.
