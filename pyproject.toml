@@ -1,0 +1,31 @@
+[project]
+name = "vendor-onboarding"
+version = "0.1.0"
+description = "Rule-based vendor onboarding, from submission to approval."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "dj-database-url>=3.1.2",
+    "django~=5.2",
+    "gunicorn>=27.0.1",
+    "psycopg[binary]>=3.3.9",
+    "python-dotenv>=1.2.4",
+    "whitenoise>=6.12.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra"
+# whitenoise warns that STATIC_ROOT is missing until collectstatic runs (deploy-time only).
+filterwarnings = ["ignore:No directory at:UserWarning"]

@@ -21,6 +21,20 @@ Built for the Zamp take-home case study (PS-2, Operations).
 - Gmail API for sending and receiving email
 - Purely rule-based: every decision traces back to a named check
 
+## Run locally
+
+Requires [uv](https://docs.astral.sh/uv/) and a local Postgres.
+
+```sh
+cp .env.example .env          # fill in SECRET_KEY and DATABASE_URL
+createdb vendor_onboarding
+uv sync
+uv run python manage.py migrate
+uv run python manage.py createsuperuser
+uv run python manage.py runserver   # admin at /admin/, health check at /healthz/
+uv run pytest
+```
+
 ## Docs
 
 The full design (key decisions, workflows with diagrams, rules, edge cases, data model, and the testing and demo plan) is in [`docs/design.pdf`](docs/design.pdf).

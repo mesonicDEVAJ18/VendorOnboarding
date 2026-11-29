@@ -1,2 +1,16 @@
 # Secrets and local config
 .env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Django
+staticfiles/
+media/
+*.sqlite3
+
+# Archived vendor documents: never commit
+archives/

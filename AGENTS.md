@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and **there is no code yet**. No Django project, dependency file or tests exist.
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. No domain models or flows exist yet.
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -28,8 +28,17 @@ README.md                    Project summary
 Zamp Case Study.md           The brief and what to submit
 docs/design.pdf              System design (source of truth for behaviour)
 docs/Zamp_Design_Study.pdf   UI/UX source of truth
-.env                         Secrets, gitignored (includes SUBMISSION_FORM_URL). Never commit or print it.
+pyproject.toml, uv.lock      Dependencies (uv) and pytest config
+manage.py                    Django entry point
+config/                      Project package: settings (all from env), urls, /healthz/, SMTP guard backend
+accounts/                    Custom User model (team logins); roles arrive in 0.2/1.1
+tests/                       pytest suite
+.env.example                 Every env key with placeholders; copy to .env
+.env                         Secrets, gitignored (SECRET_KEY, DATABASE_URL, SUBMISSION_FORM_URL…). Never commit or print it.
 ```
+
+- `config/settings.py` reads everything from the environment. `SECRET_KEY` and `DATABASE_URL` are required, and there is no SQLite fallback.
+- `EMAIL_BACKEND` is a guard (`config.email.GmailServiceOnlyBackend`) that raises if anything calls `django.core.mail`. Send through the Gmail service instead.
 
 ## What the submission must do
 
@@ -397,13 +406,16 @@ Open the site 2 minutes before recording, because Render's free tier takes about
 
 ## Commands
 
-The project is **not scaffolded yet**. Once it is, fill these in with the real commands, and don't guess them before then:
+Run everything through uv. Local setup: copy `.env.example` to `.env`, fill it in, then run `createdb vendor_onboarding`.
 
-- Run the dev server: _TBD_
-- Apply migrations: _TBD_
-- Run the tests: _TBD_
-- Load the fixture vendors: _TBD_
-- Run the daily job: _TBD_
+- Install dependencies: `uv sync`
+- Run the dev server: `uv run python manage.py runserver`
+- Make migrations: `uv run python manage.py makemigrations`
+- Apply migrations: `uv run python manage.py migrate`
+- Create a team login: `uv run python manage.py createsuperuser`
+- Run the tests: `uv run pytest` (pytest-django creates and drops a `test_vendor_onboarding` database, so the DB user needs `CREATEDB`)
+- Load the fixture vendors: _TBD (issue 2.1)_
+- Run the daily job: _TBD (issue 5.2)_
 
 ## Open items
 
