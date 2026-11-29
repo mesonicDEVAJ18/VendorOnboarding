@@ -34,6 +34,7 @@ config/                      Project package: settings (all from env), urls, /he
 accounts/                    Custom User model (team logins) with role: admin or reviewer; scoping is 1.1
 onboarding/                  Domain models (Vendor, Submission, CheckResult, Decision, Document, EmailLog,
                              AccessToken, ResubmissionRequest, AuditEvent) and a plain admin
+onboarding/audit.py          Audit helper: record(), snapshot(), diff(); admin edits are audited
 tests/                       pytest suite
 .env.example                 Every env key with placeholders; copy to .env
 .env                         Secrets, gitignored (SECRET_KEY, DATABASE_URL, SUBMISSION_FORM_URL…). Never commit or print it.
@@ -42,6 +43,7 @@ tests/                       pytest suite
 - `config/settings.py` reads everything from the environment. `SECRET_KEY` and `DATABASE_URL` are required, and there is no SQLite fallback.
 - `EMAIL_BACKEND` is a guard (`config.email.GmailServiceOnlyBackend`) that raises if anything calls `django.core.mail`. Send through the Gmail service instead.
 - `Submission`, `CheckResult`, `Decision` and `AuditEvent` extend `onboarding.models.AppendOnlyModel`. Saving an existing row, deleting one, or calling `.update()` / `.delete()` on their querysets raises `AppendOnlyError`. To change anything, write a new row (for submissions, a new version).
+- Write audit events only through `onboarding.audit.record(action, actor=…, target=…, before=…, after=…)`, inside the same `transaction.atomic()` as the action. Actions are dotted lowercase `noun.verb` names (`vendor.invited`). The actor is `"system"` (default), `"vendor"` or a team `User`. Use `snapshot()` and `diff()` to capture before/after values. Admin classes that edit records extend `AuditedAdmin`.
 - `Vendor.reference` is set to `VND-{pk:04d}` on first save. `Vendor.invited_email` raises `ValueError` if changed after creation.
 - Submission fields are typed columns. Tax IDs are a JSON list of `{"type", "value"}` pairs with a GIN index; look them up with `tax_ids__contains=[{"type": "PAN", "value": ...}]`.
 
@@ -89,7 +91,7 @@ External services: the **Gmail API** and **Postgres**, which holds vendors, vers
 3. **The whole pipeline runs every time.** All six stages run on the complete merged submission, and the risk checks run against the database as it is now. Never validate only the changed fields.
 4. **Corrections unlock only the flagged fields.** To change anything else, the vendor sends a resubmission request saying what and why. It is auto-granted and logged, and opens the full form. **Any change to bank details, PAN or GSTIN goes to review.**
 5. **Disclosure:** fix items are explained to the vendor, with the reason and a correction link. **Review and reject reasons stay internal**, and rejection emails give a generic reason, so a fraudster never learns which check caught them. Keep the `vendor message` and the `internal note` separate on every check result.
-6. **Everything is audited.** Every action by the system, a reviewer or a vendor writes an `AuditEvent` with before and after values.
+6. **Everything is audited.** Every action by the system, a reviewer or a vendor writes an `AuditEvent` with before and after values. **Always use the helper `onboarding.audit.record()`**. Never call `AuditEvent.objects.create()` directly. Any new view, service, job or admin that changes data must call `record()` inside the same transaction as the change, and every new admin that edits records must extend `AuditedAdmin`.
 7. **Vendors have no accounts.** They get signed, expiring links, stored hashed and scoped to a purpose (`form`, `correction` or `status`) and to the vendor's own record. An expired link shows a page where the vendor can request a new one, which is sent **only to the invited address**. The invited email cannot be edited.
 8. **Team members use Django logins** with an `admin` or `reviewer` role. Every team view is limited to what the role may see.
 9. **Documents arrive as email attachments**, and their type comes from the file name prefix: `PAN`, `GST`, `BANK`, `MSME` or `INSURANCE`. Store the Gmail message and attachment IDs (plus a file hash), not the files. Once the onboarding is finalised (approved or rejected), download the files once and archive them with the decision and audit log.
