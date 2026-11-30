@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from django import forms as django_forms
 from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
@@ -11,14 +12,14 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, clock, intake, pipeline, rail
+from . import access, clock, intake, outcomes, pipeline, rail
 from .audit import record
 from .emails import render_email
 from .gmail import get_gmail_service
 from .models import EmailLog, Outcome, Vendor
 from .rules import engine
 from .rules.packs import pack_for
-from .vendor_forms import VendorForm
+from .vendor_forms import VendorForm, correction_values, initial_from, unlocked_fields
 
 # At most one new-link email per vendor in this window, however often the button is pressed.
 NEW_LINK_THROTTLE = timedelta(minutes=10)
@@ -163,6 +164,57 @@ def send_form_received(vendor, submission):
         kind=EmailLog.Kind.FORM_RECEIVED, vendor=vendor,
     )
     return log, link
+
+
+# --- The correction form (issue 3.2) ------------------------------------------------------
+
+
+@access.vendor_link(access.Purpose.CORRECTION)
+@require_http_methods(["GET", "POST"])
+def vendor_correction(request):
+    """The correction link from the pending email: only the flagged fields can change.
+
+    The new version is the latest one with just those fields replaced, and every
+    stage runs again on it (invariants 3 and 4). Documents are fixed by email.
+    """
+    vendor = request.vendor
+    raw = request.resolver_match.kwargs["token"]
+    latest = pipeline.latest_submission(vendor)
+    if vendor.status != Vendor.Status.ACTION_NEEDED or latest is None:
+        return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
+
+    flags = pipeline.flagged_fields(latest)
+    unlocked = unlocked_fields(flags, latest.country)
+    nothing_changed = False
+    if request.method == "POST" and unlocked:
+        form, values = correction_values(latest, request.POST, unlocked, contact_email=vendor.invited_email)
+        if values is not None and not pipeline.changed_fields(latest, values):
+            nothing_changed = True
+        elif values is not None:
+            try:
+                pipeline.submit_correction(vendor, values, token=request.access_token)
+            except (pipeline.CorrectionClosed, access.LinkError):
+                return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
+            return _to_status(request, vendor, gettext("Correction received. Every stage ran again."))
+    else:
+        form = VendorForm(initial=initial_from(latest))
+
+    return render(request, "vendor/correction.html", {
+        "vendor": vendor,
+        "form": form,
+        "fields": [{"field": form[name], "check": isinstance(form.fields[name], django_forms.BooleanField)}
+                   for name in unlocked],
+        "items": outcomes.fix_items(latest),
+        "documents_flagged": any(flag.startswith("documents") for flag in flags),
+        "nothing_changed": nothing_changed,
+    })
+
+
+def _to_status(request, vendor, message):
+    """After a correction: show the vendor every stage of the new run on a fresh status link."""
+    status = access.issue(vendor, access.Purpose.STATUS, actor="vendor")
+    messages.success(request, message)
+    return redirect(status.path)
 
 
 # --- The status page (issue 2.8) ----------------------------------------------------------

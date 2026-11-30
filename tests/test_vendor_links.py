@@ -183,7 +183,7 @@ def test_used_link_is_not_superseded_again(vendor):
 def test_view_sees_only_the_links_vendor(client, vendor, other_vendor):
     access.issue(other_vendor, Purpose.CORRECTION)
     link = access.issue(vendor, Purpose.CORRECTION)
-    response = client.get(path_of(link))
+    response = client.get(f"/v/test/correction/{link.raw}/")
     assert response.status_code == 200
     assert response.content.decode() == f"correction:{vendor.reference}:{link.token.pk}"
     assert response["Referrer-Policy"] == "no-referrer"

@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from django_countries import countries
 
 from .models import Submission
-from .rules.packs import GSTIN, INDIA, PAN, TAX_ID
+from .rules.packs import GSTIN, INDIA, PAN, TAX_ID, tax_value
 
 IDENTIFIER_HELP = _("Use English letters and digits, exactly as on your tax and bank records.")
 
@@ -149,3 +149,89 @@ class VendorForm(forms.Form):
             "insurance_expiry": data["insurance_expiry"] if india else None,
             "trc_expiry": None if india else data["trc_expiry"],
         }
+
+
+# --- Corrections (issue 3.2) -------------------------------------------------------------
+
+# Form fields whose value is copied straight from the Submission column of the same name.
+PLAIN_FIELDS = (
+    "legal_name", "trade_name", "entity_type", "country", "address", "postal_code", "registration_number",
+    "contact_name", "phone", "bank_country", "account_holder_name", "currency", "account_number",
+    "account_number_confirm", "bank_id_type", "bank_id_value", "insurance_expiry", "trc_expiry",
+)
+
+GST_FIELDS = ["gstin", "not_gst_registered", "gst_declaration"]
+
+# The Submission columns each form field writes (see VendorForm.submission_fields).
+_WRITES = {
+    "pan": ["tax_ids"], "tax_id": ["tax_ids"],
+    "gstin": ["tax_ids", "gst_registered", "gst_declaration"],
+    "not_gst_registered": ["tax_ids", "gst_registered", "gst_declaration"],
+    "gst_declaration": ["tax_ids", "gst_registered", "gst_declaration"],
+    "state_in": ["state_region"], "state_region": ["state_region"],
+}
+
+
+def initial_from(submission) -> dict:
+    """A submission as form data: the inverse of ``VendorForm.submission_fields``."""
+    india = submission.country == INDIA.code
+    data = {}
+    for name in PLAIN_FIELDS:
+        value = getattr(submission, name)
+        data[name] = value.isoformat() if hasattr(value, "isoformat") else (value or "")
+    data.update({
+        "pan": tax_value(submission, PAN),
+        "gstin": tax_value(submission, GSTIN),
+        "tax_id": tax_value(submission, TAX_ID),
+        "state_in": submission.state_region if india else "",
+        "state_region": "" if india else submission.state_region,
+        "not_gst_registered": india and not submission.gst_registered,
+        "gst_declaration": submission.gst_declaration,
+    })
+    return data
+
+
+def form_fields_for(flag: str, country: str) -> list[str]:
+    """The form fields that answer one flagged name (``CheckResult.fields``).
+
+    Documents arrive by email and the contact email is the invited address, so
+    neither has a form field.
+    """
+    if flag.startswith("documents") or flag == "contact_email":
+        return []
+    if flag == "state_region":
+        return ["state_in"] if country == INDIA.code else ["state_region"]
+    if flag == "tax_ids.PAN":
+        return ["pan"]
+    if flag == "tax_ids.TAX_ID":
+        return ["tax_id"]
+    if flag in ("tax_ids.GSTIN", "gst_declaration"):
+        return list(GST_FIELDS)  # a GSTIN, or the not-registered declaration instead
+    return [flag] if flag in PLAIN_FIELDS else []
+
+
+def unlocked_fields(flags, country: str) -> list[str]:
+    """The form fields a correction may change, in form order."""
+    wanted = {name for flag in flags for name in form_fields_for(flag, country)}
+    return [name for name in VendorForm.base_fields if name in wanted]
+
+
+def correction_values(submission, post, unlocked, *, contact_email):
+    """Bind a correction: every field keeps ``submission``'s value except the unlocked ones.
+
+    Returns ``(form, values)``; ``values`` is None while the form has errors. Locked
+    fields are never read from ``post``, so a forged field changes nothing.
+    """
+    data = initial_from(submission)
+    for name in unlocked:
+        data[name] = post.get(name)  # an unticked checkbox is absent: False
+    form = VendorForm(data)
+    if not form.is_valid():
+        return form, None
+    posted = form.submission_fields(contact_email=contact_email)
+    writes = {column for name in unlocked for column in _WRITES.get(name, [name])}
+    from .pipeline import SUBMISSION_FIELDS  # pipeline imports the engine; keep forms light
+
+    values = {name: getattr(submission, name) for name in SUBMISSION_FIELDS}
+    values.update({column: posted[column] for column in writes})
+    return form, values

@@ -6,6 +6,7 @@ from . import views
 
 urlpatterns = [
     path("v/form/<str:token>/", views.vendor_form, name="vendor_form"),
+    path("v/fix/<str:token>/", views.vendor_correction, name="vendor_correction"),
     path("v/status/<str:token>/", views.vendor_status, name="vendor_status"),
     path("v/new-link/<str:token>/", views.new_link, name="vendor_new_link"),
 ]

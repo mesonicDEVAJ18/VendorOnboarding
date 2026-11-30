@@ -1,0 +1,55 @@
+{% extends "vendor/base.html" %}
+{% load i18n %}
+{% comment %}
+The correction form (issue 3.2). Only the fields the fix items flagged are shown, filled in with what was sent;
+every other field keeps its value (the server never reads it from the post). Documents are fixed by email.
+Context: vendor, form, fields (unlocked: [{field, check}]), items (fix messages), documents_flagged, nothing_changed.
+{% endcomment %}
+
+{% block page_title %}{% translate "Fix what we flagged" %}{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <span class="label">{% blocktranslate with reference=vendor.reference %}{{ reference }} · Correction{% endblocktranslate %}</span>
+    <h1>{% translate "Fix what we flagged" %}</h1>
+    <p class="lede">{% blocktranslate count n=items|length %}1 thing needs fixing. Every check runs again on your whole submission when you send it.{% plural %}{{ n }} things need fixing. Every check runs again on your whole submission when you send it.{% endblocktranslate %}</p>
+  </div>
+
+  <ol class="list">
+    {% for item in items %}<li>{{ item }}</li>{% endfor %}
+  </ol>
+
+  {% if nothing_changed %}
+  <ul class="notices" role="alert"><li class="notice notice--error">{% translate "Nothing changed yet. Edit the flagged fields, then submit." %}</li></ul>
+  {% elif form.errors %}
+  <ul class="notices" role="alert"><li class="notice notice--error">{% translate "Some answers need another look. They're marked below." %}</li></ul>
+  {% endif %}
+
+  {% if documents_flagged %}
+  <ul class="notices">
+    <li class="notice notice--info">{% translate "Send documents by replying to our email. Start each file name with its type, for example GST_acme.pdf. The checks run again as soon as they arrive." %}</li>
+  </ul>
+  {% endif %}
+
+  {% if fields %}
+  <form class="form" method="post" novalidate>
+    {% csrf_token %}
+    <fieldset class="fieldset card">
+      <legend><span class="label">{% blocktranslate count n=fields|length %}1 field to fix{% plural %}{{ n }} fields to fix{% endblocktranslate %}</span></legend>
+      {% for item in fields %}
+      {% include "vendor/_field.html" with field=item.field check=item.check %}
+      {% endfor %}
+    </fieldset>
+    <div class="form-actions">
+      <button class="btn" type="submit">{% translate "Submit corrections" %}</button>
+      {% if resubmit_url %}<a class="link-arrow" href="{{ resubmit_url }}">{% translate "Request a full resubmission" %}</a>{% endif %}
+    </div>
+  </form>
+  {% elif resubmit_url %}
+  <div class="form-actions"><a class="link-arrow" href="{{ resubmit_url }}">{% translate "Request a full resubmission" %}</a></div>
+  {% endif %}
+
+  {% if resubmit_url %}<p class="secondary small">{% translate "Need to change something we didn't flag? Request a full resubmission: tell us what and why, and the whole form opens." %}</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,6 +1,6 @@
-"""Test-only route for @vendor_link until the real correction page exists (3.2).
+"""A bare @vendor_link page, to test the decorator apart from any real vendor page.
 
-The form (2.3) and status (2.8) pages are real; project routes come first."""
+The form (2.3), correction (3.2) and status (2.8) pages are real; project routes come first."""
 
 from django.http import HttpResponse
 from django.urls import path
@@ -19,5 +19,5 @@ def _page(purpose):
 
 urlpatterns = [
     *project_urlpatterns,
-    path("v/fix/<str:token>/", _page(Purpose.CORRECTION)),
+    path("v/test/correction/<str:token>/", _page(Purpose.CORRECTION)),
 ]

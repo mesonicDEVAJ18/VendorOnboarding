@@ -16,7 +16,7 @@ from django.db.models import Max
 from . import access
 from .rules import engine
 from .audit import record, snapshot
-from .models import Document, Submission, Vendor
+from .models import Document, Outcome, Submission, Vendor
 
 # Every Submission column that holds a vendor-entered value (versioned, diffed, copied forward).
 SUBMISSION_FIELDS = [
@@ -31,8 +31,22 @@ class FormClosed(Exception):
     """The vendor already submitted the form; later changes are corrections (Flow 3)."""
 
 
+class CorrectionClosed(Exception):
+    """Nothing is waiting to be fixed: the vendor is no longer ``action_needed``."""
+
+
 def latest_submission(vendor) -> Submission | None:
     return vendor.submissions.order_by("-version").first()
+
+
+def flagged_fields(submission: Submission | None) -> list[str]:
+    """Every field named by ``submission``'s fix items: what a correction may change (Flow 3)."""
+    if submission is None:
+        return []
+    flags = []
+    for result in submission.check_results.filter(outcome=Outcome.FIX).order_by("stage", "id"):
+        flags += [name for name in result.fields if name not in flags]
+    return flags
 
 
 def changed_fields(previous: Submission | None, values: dict) -> list[str]:
@@ -112,4 +126,21 @@ def documents_received(vendor, documents) -> Submission | None:
         )
         Document.objects.filter(pk__in=[d.pk for d in documents]).update(submission=submission)
         engine.run(submission, trigger="documents", actor="vendor")
+    return submission
+
+
+def submit_correction(vendor, values: dict, *, token, kind=Submission.Kind.CORRECTION) -> Submission:
+    """A correction from the correction link (issue 3.2): store a new version and re-run everything.
+
+    ``values`` is the complete merged submission (the caller keeps every field the
+    fix list did not unlock). Documents carry forward: the engine reads all of them.
+    Spends the link. Raises CorrectionClosed unless the vendor is ``action_needed``.
+    """
+    with transaction.atomic():
+        vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
+        if vendor.status != Vendor.Status.ACTION_NEEDED:
+            raise CorrectionClosed(f"{vendor.reference} is {vendor.status}; nothing to correct.")
+        access.consume(token)
+        submission = new_version(vendor, kind=kind, values=values, actor="vendor")
+        engine.run(submission, trigger=kind, actor="vendor")
     return submission
