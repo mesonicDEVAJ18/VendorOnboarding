@@ -1,0 +1,101 @@
+"""Issue 2.11: the onboarding tracker, vendor page and audit trail."""
+
+import pytest
+from django.urls import reverse
+
+from onboarding import fixture_vendors, tracker
+from onboarding.models import AuditEvent, Vendor
+
+
+@pytest.fixture
+def loaded(db, settings, fake_gmail, django_capture_on_commit_callbacks):
+    settings.SITE_URL = "https://onboarding.example"
+    with django_capture_on_commit_callbacks(execute=True):
+        rows = fixture_vendors.load()
+    return {row.fixture.key: row.vendor for row in rows}
+
+
+def test_home_is_the_tracker(reviewer_client):
+    assert reviewer_client.get(reverse("home"))["Location"] == reverse("tracker")
+
+
+def test_kpis(loaded):
+    kpis = tracker.kpis()
+    assert kpis.total == 8
+    assert kpis.in_pipeline == 5  # 2 review, 1 action needed, 1 submitted, 1 invited
+    assert kpis.needs_judgement == 2
+    assert kpis.auto_approved_pct == 100  # 3 approved, all by the system
+    assert kpis.median_to_decision[1] in {"min", "h", "days"}
+
+
+def test_rows_name_the_stage_and_reason(loaded):
+    rows = {row.vendor.pk: row for row in tracker.rows(Vendor.objects.all())}
+    clean = rows[loaded["clean"].pk]
+    assert clean.stage == "6/6 RISK" and clean.reason == "All 17 checks passed." and clean.inactive
+    edge1 = rows[loaded["edge1_pan_gstin"].pk]
+    assert edge1.stage == "4/6 CROSS-FIELD" and "carries PAN" in edge1.reason
+    edge3 = rows[loaded["edge3_bank_swap"].pk]
+    assert edge3.stage == "2/6 COMPLETENESS" and "Missing document(s): GST" in edge3.reason
+    assert rows[loaded["edge4_unknown_sender"].pk].reason == "Form in; waiting for documents."
+    invited = rows[loaded["invited_only"].pk]
+    assert invited.stage == "1/6 INTAKE" and invited.reason == "Invite sent; waiting for the form."
+    assert all(row.last_action for row in rows.values())
+
+
+def test_tracker_page(reviewer_client, loaded):
+    html = reviewer_client.get(reverse("tracker")).content.decode()
+    assert "8 onboardings" in html and "Needs judgement" in html and "kpi--alert" in html
+    for vendor in loaded.values():
+        assert vendor.name in html
+    assert reverse("step_through", args=[loaded["clean"].reference, 2]) in html
+    assert 'aria-current="page">Tracker</a>' in html and "Check inbox" in html
+
+
+def test_tracker_filters(reviewer_client, loaded):
+    html = reviewer_client.get(reverse("tracker"), {"status": "under_review"}).content.decode()
+    assert "2 matches" in html and "Kestrel Logistics" in html and "Acme Technologies" not in html
+    html = reviewer_client.get(reverse("tracker"), {"since": "2000-01-01", "until": "2000-01-02"}).content.decode()
+    assert "No vendor matches these filters." in html
+    html = reviewer_client.get(reverse("tracker"), {"status": "nonsense"}).content.decode()
+    assert "Acme Technologies" in html  # an invalid filter is ignored, not an error
+
+
+def test_vendor_detail(reviewer_client, loaded):
+    vendor = loaded["clean"]
+    html = reviewer_client.get(reverse("vendor_detail", args=[vendor.reference])).content.decode()
+    assert "2 versions" in html and "Documents received" in html
+    assert "3 documents" in html and "Archived" in html
+    assert "OUT · invite" in html and "IN · inbound" in html and "OUT · approval" in html
+    assert "decision.made" in html and reverse("record_pack", args=[vendor.reference]) in html
+    assert "Resend invite" not in html
+
+
+def test_vendor_detail_shows_held_documents(reviewer_client, loaded):
+    vendor = loaded["edge4_unknown_sender"]
+    html = reviewer_client.get(reverse("vendor_detail", args=[vendor.reference])).content.decode()
+    assert "Held" in html and "assistant@gmail.example" in html
+
+
+def test_admin_can_resend_from_the_vendor_page(team_admin_client, loaded):
+    vendor = loaded["invited_only"]
+    html = team_admin_client.get(reverse("vendor_detail", args=[vendor.reference])).content.decode()
+    assert "Resend invite" in html
+
+
+def test_audit_trail(reviewer_client, loaded):
+    html = reviewer_client.get(reverse("audit_trail")).content.decode()
+    total = AuditEvent.objects.count()
+    assert f"{total} events" in html and "Page 1 of" in html and ">Older<" in html
+
+    ref = loaded["clean"].reference
+    html = reviewer_client.get(reverse("audit_trail"), {"vendor": ref.lower(), "action": "decision."}).content.decode()
+    assert "1 event" in html and "decision.made" in html and "vendor.invited" not in html
+
+    html = reviewer_client.get(reverse("audit_trail"), {"actor": "vendor", "page": 2}).content.decode()
+    assert "actor=vendor&amp;page=1" in html or "actor=vendor&page=1" in html
+
+
+@pytest.mark.parametrize("name, args", [("tracker", []), ("audit_trail", []), ("vendor_detail", ["VND-0001"])])
+def test_team_only(client, db, name, args):
+    response = client.get(reverse(name, args=args))
+    assert response.status_code == 302 and response["Location"].startswith(reverse("login"))

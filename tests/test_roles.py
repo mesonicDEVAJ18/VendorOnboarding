@@ -159,8 +159,8 @@ def test_admin_index_lists_only_what_the_role_allows(reviewer_client, team_admin
 def test_login_by_email_is_case_insensitive(client, reviewer):
     response = client.post(reverse("login"), {"username": "REV@example.com", "password": PASSWORD})
     assert response.status_code == 302
-    assert response["Location"] == reverse("admin:index")  # the tracker, until 2.11 builds it
-    assert client.get(reverse("home"))["Location"] == reverse("admin:index")
+    assert response["Location"] == reverse("tracker")
+    assert client.get(reverse("home"))["Location"] == reverse("tracker")
     event = AuditEvent.objects.get(action="team.logged_in")
     assert event.actor_user == reviewer
 
@@ -202,7 +202,7 @@ def test_home_sends_visitors_to_login(client, db):
 
 
 def test_logged_in_member_skips_the_login_page(reviewer_client):
-    assert reviewer_client.get(reverse("login"))["Location"] == reverse("admin:index")
+    assert reviewer_client.get(reverse("login"))["Location"] == reverse("tracker")
 
 
 def test_admin_pages_redirect_anonymous_to_team_login(client, db):

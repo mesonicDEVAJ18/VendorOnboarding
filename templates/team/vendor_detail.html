@@ -1,0 +1,113 @@
+{% extends "team/base.html" %}
+{% load ui %}
+{% comment %}
+One vendor (issue 2.11): summary, version history (each version is one run; links to the step-through),
+documents (hashes only), emails and the audit trail. Context from team_views.vendor_detail.
+{% endcomment %}
+
+{% block page_title %}{{ vendor.reference }} · {{ vendor.name }}{% endblock %}
+
+{% block content %}
+<section class="section split-25-75">
+  <div class="stack-24">
+    <div class="stack-8">
+      <span class="label">{{ vendor.reference }}</span>
+      <h1 class="h2-alt">{{ vendor.name }}</h1>
+      <div>{% status_pill vendor.status %}</div>
+    </div>
+    <dl class="pairs small">
+      <dt>Invited</dt><dd>{{ vendor.invited_email }}</dd>
+      <dt>Language</dt><dd>{{ vendor.language }}</dd>
+      <dt>Since</dt><dd class="mono">{{ vendor.created_at|date:"j M Y, H:i" }}</dd>
+      <dt>Stage</dt><dd class="mono">{{ row.stage }}</dd>
+    </dl>
+    <div class="stack-8">
+      <a class="btn btn--ghost btn--sm" href="{% url 'record_pack' vendor.reference %}">Record pack (.zip)</a>
+      {% if can_resend %}
+      <form method="post" action="{% url 'resend_invite' vendor.reference %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+        <button class="btn btn--ghost btn--sm" type="submit">Resend invite</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="stack-48">
+    <div class="card card--cream stack-8">
+      <span class="label">Reason</span>
+      <p class="ink">{{ row.reason }}</p>
+    </div>
+
+    <div class="stack-16">
+      <h2 class="h2-alt">{{ versions|length }} version{{ versions|length|pluralize }}</h2>
+      {% if versions %}
+      <table class="table">
+        <thead><tr><th scope="col">Version</th><th scope="col">Changed</th><th scope="col">Checks</th><th scope="col">Decision</th></tr></thead>
+        <tbody>
+          {% for v in versions %}
+          <tr>
+            <td class="name"><a href="{% url 'step_through' vendor.reference v.submission.version %}">v{{ v.submission.version }}</a><div class="small secondary">{{ v.submission.get_kind_display }} · <span class="mono">{{ v.submission.created_at|date:"j M, H:i" }}</span></div></td>
+            <td class="small">{{ v.submission.changed_fields|join:", "|truncatechars:90|default:"—" }}</td>
+            <td class="mono">{{ v.checks }} · {{ v.counts.pass }} pass{% if v.counts.warn %} · {{ v.counts.warn }} warn{% endif %}{% if v.counts.fix %} · {{ v.counts.fix }} fix{% endif %}{% if v.counts.review %} · {{ v.counts.review }} review{% endif %}{% if v.counts.reject %} · {{ v.counts.reject }} reject{% endif %}</td>
+            <td>{% if v.decision %}{% status_pill v.decision.status %}{% else %}<span class="secondary small">Waiting for documents</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="secondary">No submission yet. Every stage waits for the form.</p>
+      {% endif %}
+    </div>
+
+    <div class="stack-16">
+      <h2 class="h2-alt">{{ documents|length }} document{{ documents|length|pluralize }}</h2>
+      {% if documents %}
+      <table class="table">
+        <thead><tr><th scope="col">Type</th><th scope="col">File</th><th scope="col">SHA-256</th><th scope="col">State</th></tr></thead>
+        <tbody>
+          {% for d in documents %}
+          <tr{% if d.held %} class="is-inactive"{% endif %}>
+            <td class="mono">{{ d.doc_type }}</td>
+            <td>{{ d.filename }}<div class="small secondary">{{ d.email.sender|default:"" }}</div></td>
+            <td class="mono small" title="{{ d.sha256 }}">{{ d.sha256|truncatechars:13 }}</td>
+            <td class="small">{% if d.held %}<span class="chip chip--alert">Held</span>{% elif d.archived_at %}Archived {{ d.archived_at|date:"j M" }}{% else %}Received {{ d.created_at|date:"j M" }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="secondary">No documents yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="stack-16">
+      <h2 class="h2-alt">{{ emails|length }} email{{ emails|length|pluralize }}</h2>
+      {% if emails %}
+      <ul class="list small">
+        {% for e in emails %}
+        <li class="row" style="justify-content:space-between">
+          <span><span class="mono">{{ e.direction|upper }} · {{ e.kind }}</span> · {{ e.subject|default:"—" }}</span>
+          <span class="mono{% if e.status == 'failed' %} red-ink{% else %} secondary{% endif %}">{{ e.status }} · {{ e.created_at|date:"j M, H:i" }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+
+    <div class="stack-16">
+      <div class="row" style="justify-content:space-between">
+        <h2 class="h2-alt">{{ event_count }} audit event{{ event_count|pluralize }}</h2>
+        <a class="link-arrow small" href="{% url 'audit_trail' %}?vendor={{ vendor.reference }}">Full trail</a>
+      </div>
+      <ul class="list small">
+        {% for e in events %}
+        <li class="row" style="justify-content:space-between">
+          <span><span class="mono">{{ e.action }}</span> · {% if e.actor_user %}{{ e.actor_user }}{% else %}{{ e.actor_type }}{% endif %}</span>
+          <span class="mono secondary">{{ e.created_at|date:"j M, H:i:s" }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

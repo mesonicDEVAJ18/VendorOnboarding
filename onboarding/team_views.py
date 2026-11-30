@@ -1,7 +1,9 @@
 """Team pages (always English). Every view is guarded by role (accounts.access)."""
 
 from django.conf import settings
+from django import forms
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -9,9 +11,9 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.access import admin_required, team_required
 
-from . import archive, intake, invites
+from . import archive, intake, invites, tracker
 from .forms import InviteForm
-from .models import EmailLog, Submission, Vendor
+from .models import AuditEvent, EmailLog, Submission, Vendor
 from .rules import engine
 
 RECENT_INVITES = 8
@@ -164,4 +166,90 @@ def step_through(request, reference, version):
         "check_count": sum(len(s["checks"]) for s in stages),
         "total_us": sum(s["duration_us"] for s in stages),
         "changes": version_changes(submission) if submission.version > 1 else [],
+    })
+
+
+# --- Onboarding tracker (issue 2.11) ---------------------------------------------------------
+
+
+class TrackerFilter(forms.Form):
+    status = forms.ChoiceField(required=False, choices=[("", "All statuses"), *Vendor.Status.choices])
+    since = forms.DateField(required=False, label="From", widget=forms.DateInput(attrs={"type": "date"}))
+    until = forms.DateField(required=False, label="To", widget=forms.DateInput(attrs={"type": "date"}))
+
+    def apply(self, vendors):
+        if not self.is_valid():
+            return vendors
+        data = self.cleaned_data
+        if data["status"]:
+            vendors = vendors.filter(status=data["status"])
+        if data["since"]:
+            vendors = vendors.filter(created_at__date__gte=data["since"])
+        if data["until"]:
+            vendors = vendors.filter(created_at__date__lte=data["until"])
+        return vendors
+
+
+TRACKER_LIMIT = 300
+
+
+@team_required
+def tracker_view(request):
+    """Every vendor with its stage, status, reason and last action; filter by status and invite date."""
+    filters = TrackerFilter(request.GET or None)
+    vendors = filters.apply(Vendor.objects.order_by("-created_at"))
+    shown = tracker.rows(vendors[:TRACKER_LIMIT])
+    return render(request, "team/tracker.html", {
+        "filters": filters,
+        "rows": shown,
+        "matching": vendors.count(),
+        "kpis": tracker.kpis(),
+        "filtered": bool(request.GET),
+    })
+
+
+@team_required
+def vendor_detail(request, reference):
+    """One vendor: summary, version history (each run), documents, emails and the audit trail."""
+    vendor = get_object_or_404(Vendor, reference=reference)
+    events = AuditEvent.objects.filter(vendor=vendor).select_related("actor_user").order_by("-created_at", "-pk")
+    return render(request, "team/vendor_detail.html", {
+        "vendor": vendor,
+        "row": tracker.rows(Vendor.objects.filter(pk=vendor.pk))[0],
+        "versions": tracker.versions(vendor),
+        "documents": vendor.documents.order_by("-created_at"),
+        "emails": vendor.emails.order_by("-created_at", "-pk"),
+        "events": events[:100],
+        "event_count": events.count(),
+        "can_resend": request.user.is_admin_role and vendor.status == Vendor.Status.INVITED,
+    })
+
+
+class AuditFilter(forms.Form):
+    vendor = forms.CharField(required=False, label="Vendor", widget=forms.TextInput(attrs={"placeholder": "VND-0042"}))
+    action = forms.CharField(required=False, label="Action", widget=forms.TextInput(attrs={"placeholder": "decision."}))
+    actor = forms.ChoiceField(required=False, choices=[("", "Anyone"), *AuditEvent.Actor.choices])
+    since = forms.DateField(required=False, label="From", widget=forms.DateInput(attrs={"type": "date"}))
+
+
+@team_required
+def audit_trail(request):
+    """Every audit event, newest first, filterable and paginated (50 a page)."""
+    filters = AuditFilter(request.GET or None)
+    events = AuditEvent.objects.select_related("actor_user", "vendor").order_by("-created_at", "-pk")
+    if filters.is_valid():
+        data = filters.cleaned_data
+        if data["vendor"]:
+            events = events.filter(vendor__reference__iexact=data["vendor"].strip())
+        if data["action"]:
+            events = events.filter(action__startswith=data["action"].strip().lower())
+        if data["actor"]:
+            events = events.filter(actor_type=data["actor"])
+        if data["since"]:
+            events = events.filter(created_at__date__gte=data["since"])
+    page = Paginator(events, 50).get_page(request.GET.get("page"))
+    query = request.GET.copy()
+    query.pop("page", None)
+    return render(request, "team/audit_trail.html", {
+        "filters": filters, "page": page, "query": query.urlencode(),
     })

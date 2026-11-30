@@ -139,13 +139,12 @@ def test_team_header_for_anonymous_shows_mark_only():
     assert "Review queue" not in html and "Log out" not in html and "Invite vendor" not in html
 
 
-def test_team_nav_falls_back_to_admin_until_pages_exist():
-    request = _request("/admin/onboarding/auditevent/")
+def test_team_nav_links_built_pages_and_marks_the_rest_soon():
+    request = _request("/audit/")
     html = render_to_string("team/base.html", {"user": _team_user()}, request=request)
-    # Tracker and Audit trail fall back to the admin; the others are not built yet.
-    assert '<a class="site-header__link" href="/admin/">Tracker</a>' in html
-    assert ('<a class="site-header__link" href="/admin/onboarding/auditevent/" aria-current="page">'
-            "Audit trail</a>") in html
+    # Tracker and Audit trail are real pages (2.11); the others are not built yet.
+    assert '<a class="site-header__link" href="/tracker/">Tracker</a>' in html
+    assert '<a class="site-header__link" href="/audit/" aria-current="page">Audit trail</a>' in html
     for label in ["Review queue", "Analytics"]:
         assert f'aria-disabled="true" title="Not built yet">{label}</span>' in html, label
     assert "Asha · Admin" in html and "Log out" in html
@@ -259,7 +258,7 @@ def test_admin_index_is_themed(staff_client):
     assert "css/admin.css" in html and "Onboarding tracker" in html
     # admin.css comes after the admin's own stylesheets so it wins.
     assert html.index("admin/css/base.css") < html.index("css/admin.css")
-    # The global header replaces the admin's, with the team nav; Tracker is current.
+    # The global header replaces the admin's, with the team nav (Tracker is the real page now).
     assert 'id="header"' not in html
-    assert '<a class="site-header__link" href="/admin/" aria-current="page">Tracker</a>' in html
+    assert '<a class="site-header__link" href="/tracker/">Tracker</a>' in html
     assert "Devaj Rathore" in html

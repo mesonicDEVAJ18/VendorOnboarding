@@ -54,7 +54,7 @@ def test_admin_invites_a_reviewer_who_logs_in_with_a_scoped_view(
     form_url = client.get(first_path(site.outbox(to="neha@example.com")[0], "/password/set/"))["Location"]
     client.post(form_url, {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD})
     response = client.post(reverse("login"), {"username": "neha@example.com", "password": NEW_PASSWORD})
-    assert response["Location"] == reverse("admin:index")
+    assert response["Location"] == reverse("tracker")
 
     # Role-scoped: the tracker is readable; team management and vendor edits are not.
     assert "Neha · Reviewer" in client.get("/admin/").content.decode()

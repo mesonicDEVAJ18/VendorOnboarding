@@ -1,0 +1,50 @@
+{% extends "team/base.html" %}
+{% comment %}Audit trail (issue 2.11): every AuditEvent, newest first. Context: filters, page, query.{% endcomment %}
+
+{% block page_title %}Audit trail{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <span class="label">Audit trail</span>
+    <h1 class="h2-alt">{{ page.paginator.count }} event{{ page.paginator.count|pluralize }}</h1>
+    <p class="secondary small">Every action by the system, a team member or a vendor, with before and after values.</p>
+  </div>
+
+  <form class="row" method="get" aria-label="Filter">
+    {% for field in filters %}
+    <label class="field" style="min-width:170px"><span class="field__label">{{ field.label }}</span>{{ field }}</label>
+    {% endfor %}
+    <div class="row" style="align-self:end">
+      <button class="btn btn--sm" type="submit">Filter</button>
+      {% if query %}<a class="link-arrow small" href="{% url 'audit_trail' %}">Clear</a>{% endif %}
+    </div>
+  </form>
+
+  {% if page.object_list %}
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Actor</th><th scope="col">Vendor</th><th scope="col">Before → after</th></tr></thead>
+      <tbody>
+        {% for e in page.object_list %}
+        <tr>
+          <td class="mono">{{ e.created_at|date:"j M, H:i:s" }}</td>
+          <td class="mono">{{ e.action }}</td>
+          <td>{% if e.actor_user %}{{ e.actor_user }}{% else %}{{ e.actor_type|capfirst }}{% endif %}</td>
+          <td class="mono">{% if e.vendor %}<a href="{% url 'vendor_detail' e.vendor.reference %}">{{ e.vendor.reference }}</a>{% else %}—{% endif %}</td>
+          <td class="small"><span class="diff">{% if e.before %}<span class="diff__before mono">{{ e.before|truncatechars:80 }}</span><span class="diff__arrow">→</span>{% endif %}<span class="diff__after mono">{{ e.after|default:"—"|truncatechars:120 }}</span></span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="row">
+    {% if page.has_previous %}<a class="btn btn--ghost btn--sm" href="?{% if query %}{{ query }}&{% endif %}page={{ page.previous_page_number }}">Newer</a>{% endif %}
+    <span class="mono small secondary">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn btn--ghost btn--sm" href="?{% if query %}{{ query }}&{% endif %}page={{ page.next_page_number }}">Older</a>{% endif %}
+  </div>
+  {% else %}
+  <p class="secondary">No events match.</p>
+  {% endif %}
+</section>
+{% endblock %}
