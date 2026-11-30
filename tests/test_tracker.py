@@ -85,7 +85,9 @@ def test_admin_can_resend_from_the_vendor_page(team_admin_client, loaded):
 def test_audit_trail(reviewer_client, loaded):
     html = reviewer_client.get(reverse("audit_trail")).content.decode()
     total = AuditEvent.objects.count()
-    assert f"{total} events" in html and "Page 1 of" in html and ">Older<" in html
+    assert f"{total} events" in html and ">Older<" in html
+    assert f"Page 1 of {-(-total // 20)}" in html  # 20 events a page
+    assert html.count("</tr>") - 1 == 20  # body rows (minus the header row)
 
     ref = loaded["clean"].reference
     html = reviewer_client.get(reverse("audit_trail"), {"vendor": ref.lower(), "action": "decision."}).content.decode()
@@ -95,7 +97,38 @@ def test_audit_trail(reviewer_client, loaded):
     assert "actor=vendor&amp;page=1" in html or "actor=vendor&page=1" in html
 
 
-@pytest.mark.parametrize("name, args", [("tracker", []), ("audit_trail", []), ("vendor_detail", ["VND-0001"])])
+def test_audit_log_download(reviewer_client, reviewer, loaded):
+    ref = loaded["clean"].reference
+    page = reviewer_client.get(reverse("audit_trail"), {"vendor": ref}).content.decode()
+    assert f'href="{reverse("audit_trail_log")}?vendor={ref}" download>Download .log' in page
+
+    expected = AuditEvent.objects.filter(vendor=loaded["clean"]).count()
+    response = reviewer_client.get(reverse("audit_trail_log"), {"vendor": ref})
+    assert response.status_code == 200
+    assert response["Content-Type"] == "text/plain; charset=utf-8" and response["Cache-Control"] == "no-store"
+    assert response["Content-Disposition"].startswith('attachment; filename="audit-trail-')
+    assert response["Content-Disposition"].endswith('.log"')
+
+    header, *lines = b"".join(response.streaming_content).decode().splitlines()
+    assert header.startswith("# Vendor Onboarding audit trail") and f"{expected} events" in header
+    assert f"vendor={ref}" in header and reviewer.email in header
+    assert len(lines) == expected > 20  # every matching event, not one page
+    assert lines[0].split("  ")[2:4] == ["system", "vendor.invited"]  # oldest first
+    assert all(f"  {ref}  " in line and "  before=" in line and "  after=" in line for line in lines)
+    assert any("decision.made" in line and '"status":"approved"' in line for line in lines)
+
+    export = AuditEvent.objects.get(action="audit.exported")
+    assert export.actor_user == reviewer
+    assert export.after == {"filters": {"vendor": ref}, "events": expected, "format": "log"}
+
+
+def test_audit_log_never_holds_secrets(reviewer_client, loaded):
+    body = b"".join(reviewer_client.get(reverse("audit_trail_log")).streaming_content).decode()
+    assert "token_hash" not in body and "password" not in body
+
+
+@pytest.mark.parametrize("name, args", [("tracker", []), ("audit_trail", []), ("audit_trail_log", []),
+                                        ("vendor_detail", ["VND-0001"])])
 def test_team_only(client, db, name, args):
     response = client.get(reverse(name, args=args))
     assert response.status_code == 302 and response["Location"].startswith(reverse("login"))

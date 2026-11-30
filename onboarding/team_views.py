@@ -1,17 +1,22 @@
 """Team pages (always English). Every view is guarded by role (accounts.access)."""
 
-from django.conf import settings
+import json
+
 from django import forms
+from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.http import HttpResponse
+from django.db import transaction
+from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.access import admin_required, team_required
 
-from . import archive, intake, invites, tracker
+from . import archive, clock, intake, invites, tracker
+from .audit import record
 from .forms import InviteForm
 from .models import AuditEvent, EmailLog, Submission, Vendor
 from .rules import engine
@@ -232,11 +237,14 @@ class AuditFilter(forms.Form):
     since = forms.DateField(required=False, label="From", widget=forms.DateInput(attrs={"type": "date"}))
 
 
-@team_required
-def audit_trail(request):
-    """Every audit event, newest first, filterable and paginated (50 a page)."""
+AUDIT_PAGE_SIZE = 20
+
+
+def _filtered_events(request):
+    """The audit events matching the page's filters (shared by the page and the .log download)."""
     filters = AuditFilter(request.GET or None)
-    events = AuditEvent.objects.select_related("actor_user", "vendor").order_by("-created_at", "-pk")
+    events = AuditEvent.objects.select_related("actor_user", "vendor")
+    applied = {}
     if filters.is_valid():
         data = filters.cleaned_data
         if data["vendor"]:
@@ -247,9 +255,53 @@ def audit_trail(request):
             events = events.filter(actor_type=data["actor"])
         if data["since"]:
             events = events.filter(created_at__date__gte=data["since"])
-    page = Paginator(events, 50).get_page(request.GET.get("page"))
+        applied = {key: str(value) for key, value in data.items() if value}
+    return filters, events, applied
+
+
+@team_required
+def audit_trail(request):
+    """Every audit event, newest first, filterable and paginated (20 a page)."""
+    filters, events, _ = _filtered_events(request)
+    page = Paginator(events.order_by("-created_at", "-pk"), AUDIT_PAGE_SIZE).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
     return render(request, "team/audit_trail.html", {
         "filters": filters, "page": page, "query": query.urlencode(),
     })
+
+
+def log_line(event) -> str:
+    """One event as one line: time, vendor, actor, action, before, after."""
+    when = timezone.localtime(event.created_at).isoformat(timespec="seconds")
+    vendor = event.vendor.reference if event.vendor else "-"
+    actor = event.actor_user.email if event.actor_user else event.actor_type
+
+    def compact(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+
+    return f"{when}  {vendor}  {actor}  {event.action}  before={compact(event.before)}  after={compact(event.after)}\n"
+
+
+@team_required
+def audit_trail_log(request):
+    """Every event matching the filters (not just one page), oldest first, as a plain-text .log."""
+    _, events, applied = _filtered_events(request)
+    events = events.order_by("created_at", "pk")
+    count = events.count()
+    with transaction.atomic():
+        record("audit.exported", actor=request.user, after={"filters": applied, "events": count, "format": "log"})
+    now = timezone.localtime(clock.now())
+    header = (f"# Vendor Onboarding audit trail · exported {now.isoformat(timespec='seconds')} by {request.user.email}"
+              f" · {count} event{'s' if count != 1 else ''}"
+              f" · filters: {', '.join(f'{k}={v}' for k, v in applied.items()) or 'none'}\n")
+
+    def lines():
+        yield header
+        for event in events.iterator(chunk_size=500):
+            yield log_line(event)
+
+    response = StreamingHttpResponse(lines(), content_type="text/plain; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="audit-trail-{now:%Y%m%d-%H%M}.log"'
+    response["Cache-Control"] = "no-store"
+    return response

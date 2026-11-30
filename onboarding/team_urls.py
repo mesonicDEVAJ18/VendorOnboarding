@@ -8,6 +8,7 @@ urlpatterns = [
     path("tracker/", team_views.tracker_view, name="tracker"),
     path("tracker/<str:reference>/", team_views.vendor_detail, name="vendor_detail"),
     path("audit/", team_views.audit_trail, name="audit_trail"),
+    path("audit/audit-trail.log", team_views.audit_trail_log, name="audit_trail_log"),
     path("invite/", team_views.invite_vendor, name="invite_vendor"),
     path("tracker/<str:reference>/v<int:version>/", team_views.step_through, name="step_through"),
     path("inbox/check/", team_views.check_inbox, name="check_inbox"),

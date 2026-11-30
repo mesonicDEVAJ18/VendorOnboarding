@@ -1,5 +1,6 @@
 {% extends "team/base.html" %}
-{% comment %}Audit trail (issue 2.11): every AuditEvent, newest first. Context: filters, page, query.{% endcomment %}
+{% comment %}Audit trail (issue 2.11, #57): every AuditEvent, newest first, 20 a page; "Download .log" exports every
+matching event with the same filters. Context: filters, page, query.{% endcomment %}
 
 {% block page_title %}Audit trail{% endblock %}
 
@@ -18,6 +19,7 @@
     <div class="row" style="align-self:end">
       <button class="btn btn--sm" type="submit">Filter</button>
       {% if query %}<a class="link-arrow small" href="{% url 'audit_trail' %}">Clear</a>{% endif %}
+      <a class="link-arrow small" href="{% url 'audit_trail_log' %}{% if query %}?{{ query }}{% endif %}" download>Download .log</a>
     </div>
   </form>
 
