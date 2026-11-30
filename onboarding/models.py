@@ -69,7 +69,7 @@ class Outcome(models.TextChoices):
 
 
 class DocumentType(models.TextChoices):
-    """Identified by the attachment's file name prefix."""
+    """Identified by a word in the attachment's file name (intake.classify), or chosen by the vendor."""
 
     PAN = "PAN", "PAN card"
     GST = "GST", "GST certificate or declaration"

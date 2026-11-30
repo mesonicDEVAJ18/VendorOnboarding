@@ -18,7 +18,7 @@ from .emails import render_email
 from .gmail import get_gmail_service
 from .models import EmailLog, Outcome, Vendor
 from .rules import engine
-from .rules.packs import pack_for
+from .rules.packs import GENERIC, INDIA, pack_for
 from .vendor_forms import (
     ResubmissionRequestForm, VendorForm, correction_values, initial_from, unlocked_fields,
 )
@@ -344,7 +344,12 @@ def vendor_status(request):
 
     vendor.refresh_from_db()
     submission = pipeline.latest_submission(vendor)
-    documents = vendor.documents.filter(held=False).order_by("doc_type", "-created_at")
+    documents = list(vendor.documents.filter(held=False).order_by("doc_type", "-created_at"))
+    choices = document_type_choices(submission)
+    for document in documents:
+        known = [value for value, _ in choices]
+        document.type_choices = choices if document.doc_type in known or document.doc_type == "UNKNOWN" else [
+            (document.doc_type, document.get_doc_type_display()), *choices]
     stages = vendor_stages(vendor, submission)
     fixes = sum(len(stage.get("messages", [])) for stage in stages if stage["node"] == "fix")
     return render(request, "vendor/status.html", {
@@ -354,5 +359,43 @@ def vendor_status(request):
         "stages": stages,
         "fix_count": fixes,
         "documents": documents,
+        "can_assign": bool(documents) and vendor.status not in access.FINAL_STATUSES,
+        "unrecognised": sum(d.doc_type == "UNKNOWN" for d in documents),
         "checked_at": clock.now(),
     })
+
+
+def document_type_choices(submission):
+    """(type, label) the vendor may give a document: the rule pack's, or every type before the form."""
+    labels = {rule.type: rule.label for pack in (GENERIC, INDIA) for rule in pack.documents}
+    types = pack_for(submission.country).document_types if submission else list(labels)
+    return [(t, labels[t]) for t in types]
+
+
+@access.vendor_link(access.Purpose.STATUS)
+@require_POST
+def vendor_document_types(request):
+    """The status page's "Save document types": the vendor says what each file is.
+
+    Only this vendor's received documents, and only types from the list, are taken.
+    Changing a type re-runs every stage, as a new file would.
+    """
+    vendor = request.vendor
+    status_path = request.path.removesuffix("documents/")
+    allowed = {value for value, _ in document_type_choices(pipeline.latest_submission(vendor))}
+    types = {}
+    for key, value in request.POST.items():
+        if key.startswith("type-") and key[5:].isdigit() and value in allowed:
+            types[int(key[5:])] = value
+    try:
+        changed, submission = pipeline.assign_document_types(vendor, types)
+    except pipeline.DocumentsClosed:
+        messages.error(request, gettext("Your onboarding is finished, so documents can't change now."))
+        return redirect(status_path)
+    if not changed:
+        messages.info(request, gettext("No document type changed."))
+    elif submission is None:
+        messages.success(request, gettext("Document types saved. The checks run once your form is in."))
+    else:
+        messages.success(request, gettext("Document types saved. Every stage ran again."))
+    return redirect(status_path)

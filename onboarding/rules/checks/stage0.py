@@ -27,10 +27,11 @@ def intake_file_types(ctx):
         names = ", ".join(d.filename for d in ctx.unrecognised)
         prefixes = ", ".join(ctx.pack.document_types)
         return fix(
-            _("We couldn't tell what these files are: %(names)s. Send them again with each file name "
-              "starting with its type (%(prefixes)s), for example PAN_acme.pdf.") % {"names": names, "prefixes": prefixes},
-            f"No known prefix: {names}.",
+            _("We couldn't tell what these files are: %(names)s. Choose their types on your status page, "
+              "or send them again with the type in the file name (%(prefixes)s), for example PAN_acme.pdf.")
+            % {"names": names, "prefixes": prefixes},
+            f"No document type in the file name: {names}.",
             fields=["documents"], files=[d.filename for d in ctx.unrecognised],
         )
     types = ", ".join(sorted(ctx.documents)) or "none"
-    return passed(f"Every file named by its prefix: {types}.")
+    return passed(f"Every file's type is known: {types}.")

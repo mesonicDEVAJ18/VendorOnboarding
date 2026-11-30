@@ -95,7 +95,7 @@ pipeline, not here, so every outcome traces to a named check.
 
     <fieldset class="fieldset card">
       <legend><span class="label">05 · {% translate "Documents" %}</span></legend>
-      <p>{% if resubmission %}{% translate "To send a new or missing file, reply to our email with it attached. Start each file name with its type, for example GST_acme.pdf." %}{% else %}{% translate "Send the files by replying to our email, after you submit. Start each file name with its type, for example PAN_acme.pdf." %}{% endif %}</p>
+      <p>{% if resubmission %}{% translate "To send a new or missing file, reply to our email with it attached. Put the file's type in its name, for example GST_acme.pdf." %}{% else %}{% translate "Send the files by replying to our email, after you submit. Put each file's type in its name, for example PAN_acme.pdf or acme-PAN.pdf." %}{% endif %}</p>
       <ul class="list small" data-pack="IN">
         <li><span class="mono">PAN</span> · {% translate "PAN card" %}</li>
         <li><span class="mono">GST</span> · {% translate "GST certificate, or the declaration if not registered" %}</li>

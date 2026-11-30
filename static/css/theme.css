@@ -96,6 +96,10 @@ hr, .rule { border: 0; border-top: var(--hairline); margin: 0; }
 .split-50-50 { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
 
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* Status page: one received document per row, with its type to choose (vendor). */
+.doc-row { justify-content: space-between; }
+.doc-row__name { min-width: 0; overflow-wrap: anywhere; }
+.doc-row__type { flex: 0 0 260px; max-width: 100%; }
 .stack-4 > * + * { margin-top: 4px; }
 .stack-8 > * + * { margin-top: 8px; }
 .stack-16 > * + * { margin-top: 16px; }

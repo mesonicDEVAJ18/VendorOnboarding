@@ -4,7 +4,8 @@
 Vendor status page (issue 2.8). Live from the invite: stages 0–5 show as waiting until inputs arrive.
 No polling and no WebSockets (invariant 14): Refresh posts here, reads the inbox for this vendor, then reloads.
 Context: vendor, submission (latest version = latest verification run, or None), headline, stages (rail steps from views.vendor_stages: six stages + the decision, #62), fix_count,
-documents (usable, received), checked_at. Review/reject reasons never appear here (invariant 5).
+documents (usable, received; each with type_choices), can_assign (the vendor may set document types: not finished),
+unrecognised (count), checked_at. Review/reject reasons never appear here (invariant 5).
 {% endcomment %}
 
 {% block page_title %}{% translate "Onboarding status" %}{% endblock %}
@@ -38,7 +39,30 @@ documents (usable, received), checked_at. Review/reject reasons never appear her
 
 <section class="section stack-16" aria-labelledby="docs-title">
   <h2 class="h2-alt" id="docs-title">{% blocktranslate count n=documents|length %}{{ n }} document received{% plural %}{{ n }} documents received{% endblocktranslate %}</h2>
-  {% if documents %}
+  {% if documents and can_assign %}
+  {% if unrecognised %}<p>{% blocktranslate count n=unrecognised %}We couldn't tell what 1 file is. Choose its type below.{% plural %}We couldn't tell what {{ n }} files are. Choose their types below.{% endblocktranslate %}</p>{% endif %}
+  <form class="stack-16" method="post" action="{{ request.path }}documents/">
+    {% csrf_token %}
+    <ul class="list">
+      {% for doc in documents %}
+      <li class="row doc-row">
+        <span class="doc-row__name">{{ doc.filename }}<span class="secondary small mono"> · {{ doc.created_at|date:"j M, H:i" }}</span></span>
+        <span class="field doc-row__type{% if doc.doc_type == "UNKNOWN" %} has-error{% endif %}">
+          <label class="visually-hidden" for="doc-type-{{ doc.pk }}">{% blocktranslate with name=doc.filename %}Type of {{ name }}{% endblocktranslate %}</label>
+          <select id="doc-type-{{ doc.pk }}" name="type-{{ doc.pk }}">
+            {% if doc.doc_type == "UNKNOWN" %}<option value="" selected>{% translate "Choose a type…" %}</option>{% endif %}
+            {% for value, label in doc.type_choices %}<option value="{{ value }}"{% if value == doc.doc_type %} selected{% endif %}>{{ value }} · {{ label }}</option>{% endfor %}
+          </select>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="form-actions">
+      <button class="btn btn--ghost btn--sm" type="submit">{% translate "Save document types" %}</button>
+      <span class="secondary small">{% translate "A changed type runs every check again." %}</span>
+    </div>
+  </form>
+  {% elif documents %}
   <ul class="list">
     {% for doc in documents %}
     <li class="row" style="justify-content:space-between">
@@ -48,7 +72,7 @@ documents (usable, received), checked_at. Review/reject reasons never appear her
     {% endfor %}
   </ul>
   {% else %}
-  <p class="secondary">{% translate "Reply to our email with your documents attached. Start each file name with its type, for example PAN_acme.pdf." %}</p>
+  <p class="secondary">{% translate "Reply to our email with your documents attached. Put each file's type in its name, for example PAN_acme.pdf or acme-GST.pdf." %}</p>
   {% endif %}
 </section>
 {% endblock %}

@@ -117,7 +117,7 @@ class Context:
     vendor: Vendor
     pack: RulePack
     documents: dict[str, Document]  # latest usable document per type
-    unrecognised: list[Document]  # this version's attachments with no known file name prefix
+    unrecognised: list[Document]  # this version's attachments with no known type in the file name
     held: list[Document]  # from an unknown sender, not processed until confirmed
     now: datetime
     documents_in: bool = False  # a documents email from the invited address has arrived

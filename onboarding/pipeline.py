@@ -115,18 +115,60 @@ def documents_received(vendor, documents) -> Submission | None:
         if vendor.status in access.FINAL_STATUSES:
             record("document.after_final", actor="vendor", target=vendor, after={"documents": types})
             return None
-        latest = latest_submission(vendor)
-        if latest is None:
-            record("pipeline.waiting_for_form", actor="system", target=vendor, after={"documents": types})
+        submission = _documents_version(vendor, types)
+        if submission is None:
             return None
-        values = {name: getattr(latest, name) for name in SUBMISSION_FIELDS}
-        submission = new_version(
-            vendor, kind=Submission.Kind.DOCUMENTS, values=values, actor="vendor",
-            changed=[f"documents.{t}" for t in types],
-        )
         Document.objects.filter(pk__in=[d.pk for d in documents]).update(submission=submission)
         engine.run(submission, trigger="documents", actor="vendor")
     return submission
+
+
+def _documents_version(vendor, types) -> Submission | None:
+    """A ``documents`` version: the latest fields again, with these document types changed.
+
+    None (and logged) while the form isn't in yet: the documents wait for it.
+    """
+    latest = latest_submission(vendor)
+    if latest is None:
+        record("pipeline.waiting_for_form", actor="system", target=vendor, after={"documents": types})
+        return None
+    values = {name: getattr(latest, name) for name in SUBMISSION_FIELDS}
+    return new_version(vendor, kind=Submission.Kind.DOCUMENTS, values=values, actor="vendor",
+                       changed=[f"documents.{t}" for t in types])
+
+
+class DocumentsClosed(Exception):
+    """The onboarding is finished: its documents are archived and can't change."""
+
+
+def assign_document_types(vendor, types: dict[int, str]) -> tuple[list[Document], Submission | None]:
+    """The vendor names what each document is, on the status page ({document pk: type}).
+
+    Each change is audited (``document.type_assigned``), then every stage runs again on a
+    ``documents`` version, as when a file arrives. Held documents and unknown ids are
+    ignored. Returns (changed documents, the new version or None).
+    """
+    with transaction.atomic():
+        vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
+        if vendor.status in access.FINAL_STATUSES:
+            raise DocumentsClosed(f"{vendor.reference} is {vendor.status}.")
+        changed = []
+        for document in vendor.documents.select_for_update().filter(pk__in=types, held=False).order_by("pk"):
+            new_type = types[document.pk]
+            if new_type == document.doc_type:
+                continue
+            before = snapshot(document, ["doc_type"])
+            document.doc_type = new_type
+            document.save(update_fields=["doc_type"])
+            record("document.type_assigned", actor="vendor", target=document, before=before,
+                   after={**snapshot(document, ["doc_type"]), "filename": document.filename})
+            changed.append(document)
+        if not changed:
+            return [], None
+        submission = _documents_version(vendor, sorted({d.doc_type for d in changed}))
+        if submission is not None:
+            engine.run(submission, trigger="document_types", actor="vendor")
+    return changed, submission
 
 
 def submit_correction(vendor, values: dict, *, token, kind=Submission.Kind.CORRECTION) -> Submission:

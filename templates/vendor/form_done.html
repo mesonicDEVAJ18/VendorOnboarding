@@ -19,7 +19,7 @@
       <li{% if not rule.required %} class="secondary"{% endif %}><span class="mono">{{ rule.type }}</span> · {{ rule.label }}{% if not rule.required %} · {% translate "optional" %}{% endif %}</li>
       {% endfor %}
     </ul>
-    <p class="secondary small">{% translate "Start each file name with its type, for example PAN_acme.pdf, and keep the reference in the subject." %}</p>
+    <p class="secondary small">{% translate "Put each file's type in its name, for example PAN_acme.pdf or acme-PAN.pdf, and keep the reference in the subject." %}</p>
   </div>
 
   {% if email_sent %}

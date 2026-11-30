@@ -44,10 +44,14 @@ def reply(mailbox, vendor, files=("PAN_acme.pdf", "GST_acme.pdf", "BANK_acme.pdf
 @pytest.mark.parametrize("filename, expected", [
     ("PAN_acme.pdf", "PAN"), ("pan-acme.pdf", "PAN"), ("GST.pdf", "GST"), ("Bank statement.pdf", "BANK"),
     ("INSURANCE_2027.pdf", "INSURANCE"), ("msme_udyam.jpg", "MSME"), ("TRC_2026.pdf", "TRC"),
-    ("GSTIN_acme.pdf", "UNKNOWN"), ("PANCARD.pdf", "UNKNOWN"), ("scan001.pdf", "UNKNOWN"), ("", "UNKNOWN"),
-    ("my PAN.pdf", "UNKNOWN"),
+    # Anywhere in the name, as a whole word, any case.
+    ("my PAN.pdf", "PAN"), ("acme_pan.pdf", "PAN"), ("Acme GST certificate.pdf", "GST"),
+    ("2026.11-acme-Bank-letter (1).PDF", "BANK"), ("acme_TRC.v2.pdf", "TRC"), ("PAN_pan_copy.pdf", "PAN"),
+    # Not a whole word, only the extension, two types, or nothing.
+    ("GSTIN_acme.pdf", "UNKNOWN"), ("PANCARD.pdf", "UNKNOWN"), ("company_letter.pdf", "UNKNOWN"),
+    ("acme.pan", "UNKNOWN"), ("PAN_and_GST.pdf", "UNKNOWN"), ("scan001.pdf", "UNKNOWN"), ("", "UNKNOWN"),
 ])
-def test_classify_by_prefix(filename, expected):
+def test_classify_by_word_anywhere(filename, expected):
     assert intake.classify(filename) == expected
 
 

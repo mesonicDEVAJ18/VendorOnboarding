@@ -6,7 +6,7 @@ through the Gmail service and processes every inbound message not yet processed:
 1. Match it to a vendor by the reference in the subject (``VND-0042``).
 2. Compare the sender with the invited address. Documents from anyone else are
    **held**: stored, never processed until the invited address confirms (Flow 4.4).
-3. Name each attachment's type from its file name prefix (``PAN_acme.pdf``);
+3. Name each attachment's type from a word in its file name (``PAN_acme.pdf``, ``acme-pan.pdf``);
    anything else is ``UNKNOWN`` and stage 0 asks for it again.
 4. Download each attachment once to hash it. Store the Gmail message and
    attachment IDs, the SHA-256 and the size; never the file (archive = hashes).
@@ -21,6 +21,7 @@ team's "Check inbox" button and ``manage.py process_inbox``.
 
 import hashlib
 import logging
+import os
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -37,10 +38,9 @@ from .models import Document, DocumentType, EmailLog, Vendor
 logger = logging.getLogger(__name__)
 
 REFERENCE_RE = re.compile(r"\bVND-\d{4,}\b", re.IGNORECASE)
-KNOWN_PREFIXES = [t for t in DocumentType.values if t != DocumentType.UNKNOWN]
-# The prefix must be followed by a separator or the extension: PAN_acme.pdf, GST-cert.pdf, BANK.pdf.
-PREFIX_RE = re.compile(rf"^({'|'.join(sorted(KNOWN_PREFIXES, key=len, reverse=True))})(?=[\s_.\-]|$)",
-                       re.IGNORECASE)
+KNOWN_TYPES = frozenset(t for t in DocumentType.values if t != DocumentType.UNKNOWN)
+# Words in a file name: anything that isn't a letter or digit separates them.
+WORD_SEP_RE = re.compile(r"[^A-Za-z0-9]+")
 
 # Seconds between polls: per vendor (status-page Refresh) and for everyone else (team, command).
 VENDOR_THROTTLE = 30
@@ -81,9 +81,16 @@ def last_check() -> dict | None:
 
 
 def classify(filename: str) -> str:
-    """The document type named by the file name prefix, else UNKNOWN."""
-    match = PREFIX_RE.match((filename or "").strip())
-    return match.group(1).upper() if match else DocumentType.UNKNOWN
+    """The document type named anywhere in the file name, as a whole word, else UNKNOWN.
+
+    PAN_acme.pdf, acme-pan.pdf and "Acme GST certificate.pdf" are all identified; the
+    extension is ignored, and the word must stand alone (PANCARD and GSTIN name nothing).
+    A name with two different types (PAN_and_GST.pdf) is ambiguous: UNKNOWN, and the
+    vendor picks the type on the status page.
+    """
+    stem, _ = os.path.splitext((filename or "").strip())
+    found = {word.upper() for word in WORD_SEP_RE.split(stem)} & KNOWN_TYPES
+    return found.pop() if len(found) == 1 else DocumentType.UNKNOWN
 
 
 def reference_in(subject: str) -> str | None:
