@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. **Flow 1 (authentication, epic #2) is done**: team login and the role map (1.1), team management (1.2), vendor access tokens (1.3), the expired-link page (1.4) and its tests (1.5). **Flow 2 (happy path, epic #3) is done**: fixture vendors (2.1), invite (2.2), vendor form (2.3), rules engine + status decision (2.4), inbox intake (2.5), stage 1–4 checks (2.6), approval email + hashes-only archive (2.7), vendor status page (2.8), happy-path tests (2.9), stage step-through (2.10) and the onboarding tracker (2.11). Next is Flow 3 (pending and correction).
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. **Flow 1 (authentication, epic #2) is done**: team login and the role map (1.1), team management (1.2), vendor access tokens (1.3), the expired-link page (1.4) and its tests (1.5). **Flow 2 (happy path, epic #3) is done**: fixture vendors (2.1), invite (2.2), vendor form (2.3), rules engine + status decision (2.4), inbox intake (2.5), stage 1–4 checks (2.6), approval email + hashes-only archive (2.7), vendor status page (2.8), happy-path tests (2.9), stage step-through (2.10) and the onboarding tracker (2.11). **Flow 3 (pending and correction, epic #4) is done**: pending email with the fix list (3.1), correction form (3.2), resubmission request + the RISK_DETAILS_CHANGED stage 5 check (3.3) and its tests (3.4). Next is Flow 4 (risk and manual review).
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -95,7 +95,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
                              Auth: test_roles, test_team, test_vendor_links, test_new_link, test_auth_flow;
                              Flow 2: test_invite, test_vendor_form, test_engine, test_intake, test_checks,
                              test_validators, test_approval, test_status_page, test_fixtures, test_happy_path (end to end);
-                             Flow 3: test_pending, test_correction, test_resubmission;
+                             Flow 3: test_pending, test_correction, test_resubmission, test_flow3 (end to end);
                              vendor_link_urls.py adds a bare @vendor_link page (/v/test/correction/) to test the decorator
 .env.example                 Every env key with placeholders; copy to .env
 .env                         Secrets, gitignored (SECRET_KEY, DATABASE_URL, SUBMISSION_FORM_URL…). Never commit or print it.
