@@ -2,13 +2,14 @@
 
 from django.conf import settings
 from django.contrib import messages
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.access import admin_required, team_required
 
-from . import intake, invites
+from . import archive, intake, invites
 from .forms import InviteForm
 from .models import EmailLog, Vendor
 
@@ -81,3 +82,14 @@ def check_inbox(request):
         messages.success(request, f"Inbox checked: {len(result.processed)} new email(s), "
                                   f"{result.documents} document(s).")
     return redirect(_safe_next(request) or "home")
+
+
+@team_required
+def record_pack(request, reference):
+    """Issue 2.7: the record pack zip, built now (files fetched from Gmail and hash-checked)."""
+    vendor = get_object_or_404(Vendor, reference=reference)
+    content = archive.record_pack(vendor, actor=request.user)
+    response = HttpResponse(content, content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="{vendor.reference}-record-pack.zip"'
+    response["Cache-Control"] = "no-store"
+    return response

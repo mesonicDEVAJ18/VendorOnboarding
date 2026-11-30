@@ -71,7 +71,7 @@ def test_reply_from_invited_address_stores_documents_and_reruns(vendor, mailbox)
     pan = docs["PAN"]
     assert pan.gmail_message_id == message_id and pan.gmail_attachment_id and not pan.held
     assert pan.sha256 == hashlib.sha256(PDF + b"PAN_acme.pdf").hexdigest() and pan.size == len(PDF) + 12
-    assert not pan.archived_file  # hashes only; never the file
+    assert pan.archived_at is None  # verified only at finalisation; the file is never stored
 
     v2 = Submission.objects.get(version=2)
     assert v2.kind == Submission.Kind.DOCUMENTS

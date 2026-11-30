@@ -334,9 +334,10 @@ class EmailLog(models.Model):
 class Document(models.Model):
     """A document received as an email attachment.
 
-    Until finalisation only Gmail references and a hash are kept. ``submission`` is
-    the version the document first fed into (set when that version is created).
-    Archived files live on local disk for now; final storage is decided in issue 2.7.
+    Only Gmail references, the SHA-256 and the size are kept, never the file (issue 2.7:
+    archive = hashes). ``submission`` is the version the document first fed into. At
+    finalisation the file is downloaded once to verify the hash (``archived_at``); the
+    record pack fetches it from Gmail again when someone downloads the pack.
     """
 
     vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="documents")
@@ -354,8 +355,9 @@ class Document(models.Model):
     sha256 = models.CharField(max_length=64, blank=True)
     size = models.PositiveBigIntegerField(default=0)
     held = models.BooleanField(default=False, help_text="From an unknown sender; not processed until confirmed.")
-    archived_file = models.FileField(upload_to="archive/%Y/%m/", blank=True)
-    archived_at = models.DateTimeField(null=True, blank=True)
+    archived_at = models.DateTimeField(
+        null=True, blank=True, help_text="Downloaded at finalisation and its SHA-256 verified. The file itself is never stored.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
