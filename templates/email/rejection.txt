@@ -1,0 +1,8 @@
+{% extends "email/base.txt" %}
+{% load i18n %}
+{% block heading %}{% blocktranslate with name=vendor.name %}We can't onboard {{ name }}{% endblocktranslate %}{% endblock %}
+{% block content %}{% blocktranslate with reference=vendor.reference %}We checked your details and documents for reference {{ reference }} and can't approve this onboarding. The onboarding is now closed.{% endblocktranslate %}
+
+{% translate "Every application goes through the same checks, and we don't share which ones an application didn't meet." %}
+
+{% translate "If you think this is a mistake, contact the person who invited you." %}{% endblock %}

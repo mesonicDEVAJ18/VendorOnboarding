@@ -1,8 +1,8 @@
 """What happens after a status is decided (registered with ``engine.on_decision``).
 
 Handlers run after the decision commits, outside any transaction, so they may email.
-Flow 2 wires approval (issue 2.7), Flow 3 action needed (3.1). Flow 4 adds
-rejection (4.2) and review alerts (4.3).
+Flow 2 wires approval (issue 2.7), Flow 3 action needed (3.1), Flow 4 rejection (4.2)
+and review alerts (4.3).
 """
 
 from django.conf import settings
@@ -39,6 +39,27 @@ def send_approval(vendor, decision) -> EmailLog:
     return get_gmail_service().send(
         to=vendor.invited_email, subject=email.subject, text=email.text, html=email.html,
         kind=EmailLog.Kind.APPROVAL, vendor=vendor,
+    )
+
+
+@on_decision(Decision.Status.REJECTED)
+def rejected(vendor, decision):
+    """Rejection email with a generic reason, then archive (issue 4.2).
+
+    Serves a system rejection (a duplicate) and a reviewer's reject alike.
+    """
+    send_rejection(vendor, decision)
+    archive.finalise(vendor)
+
+
+def send_rejection(vendor, decision) -> EmailLog:
+    """Never says which check fired: no codes, notes or evidence (invariant 5). No link either:
+    after a rejection the status page shows nothing more."""
+    with translation.override(vendor.language):
+        email = render_email("email/rejection", {"vendor": vendor})
+    return get_gmail_service().send(
+        to=vendor.invited_email, subject=email.subject, text=email.text, html=email.html,
+        kind=EmailLog.Kind.REJECTION, vendor=vendor,
     )
 
 

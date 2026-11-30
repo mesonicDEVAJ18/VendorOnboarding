@@ -1,0 +1,10 @@
+{% extends "email/base.html" %}
+{% load i18n %}
+{% comment %}Rejection (issue 4.2). A generic reason only: never a check, note or evidence (invariant 5). Translated (6.2).{% endcomment %}
+{% block preheader %}{% translate "Your onboarding is closed." %}{% endblock %}
+{% block heading %}{% blocktranslate with name=vendor.name %}We can't onboard {{ name }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<p style="margin:0 0 16px 0;">{% blocktranslate with reference=vendor.reference %}We checked your details and documents for reference <span style="font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;">{{ reference }}</span> and can't approve this onboarding. The onboarding is now closed.{% endblocktranslate %}</p>
+<p style="margin:0 0 16px 0;">{% translate "Every application goes through the same checks, and we don't share which ones an application didn't meet." %}</p>
+<p style="margin:0;color:#858585;">{% translate "If you think this is a mistake, contact the person who invited you." %}</p>
+{% endblock %}
