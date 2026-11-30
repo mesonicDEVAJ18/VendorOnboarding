@@ -1,0 +1,40 @@
+{% extends "vendor/base.html" %}
+{% load i18n %}
+{% comment %}
+Resubmission request (issue 3.3): what the vendor wants to change outside the fix list, and why. It is granted
+automatically and logged, then the whole form opens on the same correction link. Context: vendor, form, correction_url.
+{% endcomment %}
+
+{% block page_title %}{% translate "Request a full resubmission" %}{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <span class="label">{% blocktranslate with reference=vendor.reference %}{{ reference }} · Full resubmission{% endblocktranslate %}</span>
+    <h1>{% translate "Request a full resubmission" %}</h1>
+    <p class="lede">{% translate "Tell us what you need to change and why. It's granted straight away and the whole form opens. A change to the bank account, PAN or GSTIN is checked by our team before we finish." %}</p>
+  </div>
+
+  {% if form.errors %}
+  <ul class="notices" role="alert"><li class="notice notice--error">{% translate "Some answers need another look. They're marked below." %}</li></ul>
+  {% endif %}
+
+  <form class="form" method="post" novalidate>
+    {% csrf_token %}
+    <fieldset class="fieldset card">
+      <legend><span class="label">{{ form.sections.label }}</span></legend>
+      <div class="field{% if form.sections.errors %} has-error{% endif %}">
+        {% for choice in form.sections %}
+        <label class="check" for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>
+        {% endfor %}
+        {% for error in form.sections.errors %}<span class="field__error">{{ error }}</span>{% endfor %}
+      </div>
+      {% include "vendor/_field.html" with field=form.reason %}
+    </fieldset>
+    <div class="form-actions">
+      <button class="btn" type="submit">{% translate "Open the full form" %}</button>
+      <a class="link-arrow" href="{{ correction_url }}">{% translate "Back to the flagged fields" %}</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

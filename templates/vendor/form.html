@@ -1,20 +1,27 @@
 {% extends "vendor/base.html" %}
 {% load i18n static %}
 {% comment %}
-The onboarding form (issue 2.3). Context: vendor, form, invited_email.
+The onboarding form (issue 2.3), and the full resubmission (issue 3.3: `resubmission` is true, the form is filled in
+with the latest version and opened by a granted request on the correction link). Context: vendor, form, invited_email.
 Blocks marked data-pack="IN" / "GENERIC" belong to one rule pack; static/js/vendor_form.js shows the one for the
 chosen country (without JS both show, and the server uses the country's). Completeness and formats are judged by the
 pipeline, not here, so every outcome traces to a named check.
 {% endcomment %}
 
-{% block page_title %}{% translate "Onboarding form" %}{% endblock %}
+{% block page_title %}{% if resubmission %}{% translate "Full resubmission" %}{% else %}{% translate "Onboarding form" %}{% endif %}{% endblock %}
 
 {% block content %}
 <section class="section stack-24">
   <div class="stack-8">
+    {% if resubmission %}
+    <span class="label">{% blocktranslate with reference=vendor.reference %}{{ reference }} · Full resubmission{% endblocktranslate %}</span>
+    <h1>{% blocktranslate with name=vendor.name %}Update the details for {{ name }}{% endblocktranslate %}</h1>
+    <p class="lede">{% translate "Every field is open and filled in with what you sent. Change what you need; every check runs again on the whole submission. A change to the bank account, PAN or GSTIN is checked by our team." %}</p>
+    {% else %}
     <span class="label">{% blocktranslate with reference=vendor.reference %}{{ reference }} · Onboarding form{% endblocktranslate %}</span>
     <h1>{% blocktranslate with name=vendor.name %}Tell us about {{ name }}{% endblocktranslate %}</h1>
     <p class="lede">{% translate "5 sections, about 5 minutes. After you submit, reply to our email with your documents attached. Every check then shows on your status page." %}</p>
+    {% endif %}
   </div>
 
   <ul class="notices">
@@ -88,7 +95,7 @@ pipeline, not here, so every outcome traces to a named check.
 
     <fieldset class="fieldset card">
       <legend><span class="label">05 · {% translate "Documents" %}</span></legend>
-      <p>{% translate "Send the files by replying to our email, after you submit. Start each file name with its type, for example PAN_acme.pdf." %}</p>
+      <p>{% if resubmission %}{% translate "To send a new or missing file, reply to our email with it attached. Start each file name with its type, for example GST_acme.pdf." %}{% else %}{% translate "Send the files by replying to our email, after you submit. Start each file name with its type, for example PAN_acme.pdf." %}{% endif %}</p>
       <ul class="list small" data-pack="IN">
         <li><span class="mono">PAN</span> · {% translate "PAN card" %}</li>
         <li><span class="mono">GST</span> · {% translate "GST certificate, or the declaration if not registered" %}</li>
@@ -104,7 +111,7 @@ pipeline, not here, so every outcome traces to a named check.
     </fieldset>
 
     <div class="form-actions">
-      <button class="btn" type="submit">{% translate "Submit details" %}</button>
+      <button class="btn" type="submit">{% if resubmission %}{% translate "Submit resubmission" %}{% else %}{% translate "Submit details" %}{% endif %}</button>
       <span class="secondary small">{% translate "This link works for one submission." %}</span>
     </div>
   </form>

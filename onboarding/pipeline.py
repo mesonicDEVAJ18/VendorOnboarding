@@ -13,10 +13,10 @@ Emails go out after the commit; callers never send inside ``atomic()``.
 from django.db import transaction
 from django.db.models import Max
 
-from . import access
+from . import access, clock
 from .rules import engine
 from .audit import record, snapshot
-from .models import Document, Outcome, Submission, Vendor
+from .models import Document, Outcome, ResubmissionRequest, Submission, Vendor
 
 # Every Submission column that holds a vendor-entered value (versioned, diffed, copied forward).
 SUBMISSION_FIELDS = [
@@ -143,4 +143,58 @@ def submit_correction(vendor, values: dict, *, token, kind=Submission.Kind.CORRE
         access.consume(token)
         submission = new_version(vendor, kind=kind, values=values, actor="vendor")
         engine.run(submission, trigger=kind, actor="vendor")
+    return submission
+
+
+# --- Full resubmission (issue 3.3) ---------------------------------------------------------
+
+
+def open_grant(vendor) -> ResubmissionRequest | None:
+    """The granted request whose full resubmission hasn't been sent yet, if any."""
+    return vendor.resubmission_requests.filter(granted_at__isnull=False, submission__isnull=True).first()
+
+
+def request_resubmission(vendor, *, sections: list[str], reason: str) -> ResubmissionRequest:
+    """The vendor asks to change fields outside the fix list. Auto-granted and logged.
+
+    One open grant at a time: asking again returns the open one.
+    Raises CorrectionClosed unless the vendor is ``action_needed``.
+    """
+    with transaction.atomic():
+        vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
+        if vendor.status != Vendor.Status.ACTION_NEEDED:
+            raise CorrectionClosed(f"{vendor.reference} is {vendor.status}; nothing to resubmit.")
+        existing = open_grant(vendor)
+        if existing is not None:
+            return existing
+        request = ResubmissionRequest.objects.create(vendor=vendor, fields_requested=list(sections), reason=reason)
+        record("resubmission.requested", actor="vendor", target=request,
+               after={"fields_requested": request.fields_requested, "reason": reason})
+        before = snapshot(request, ["granted_at"])
+        request.granted_at = clock.now()
+        request.save(update_fields=["granted_at"])
+        record("resubmission.granted", actor="system", target=request, before=before,
+               after={**snapshot(request, ["granted_at"]), "automatic": True})
+    return request
+
+
+def submit_resubmission(vendor, values: dict, *, token) -> Submission:
+    """The full form opened by a granted request: a ``full_resubmission`` version, every stage re-run.
+
+    Spends the correction link and closes the grant. Raises CorrectionClosed without
+    an open grant or once the vendor is no longer ``action_needed``.
+    """
+    with transaction.atomic():
+        vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
+        grant = open_grant(vendor)
+        if grant is None or vendor.status != Vendor.Status.ACTION_NEEDED:
+            raise CorrectionClosed(f"{vendor.reference} has no open resubmission.")
+        access.consume(token)
+        submission = new_version(vendor, kind=Submission.Kind.FULL_RESUBMISSION, values=values, actor="vendor")
+        before = snapshot(grant, ["submission"])
+        grant.submission = submission
+        grant.save(update_fields=["submission"])
+        record("resubmission.used", actor="vendor", target=grant, before=before,
+               after={**snapshot(grant, ["submission"]), "version": submission.version})
+        engine.run(submission, trigger=Submission.Kind.FULL_RESUBMISSION, actor="vendor")
     return submission

@@ -393,13 +393,28 @@ class AccessToken(models.Model):
 
 
 class ResubmissionRequest(models.Model):
-    """A vendor's request to change fields that were not flagged. Auto-granted."""
+    """A vendor's request to change fields that were not flagged. Auto-granted (issue 3.3).
+
+    A granted request with no ``submission`` yet keeps the full form open on the
+    vendor's correction link; the full resubmission it opened fills ``submission``.
+    """
+
+    class Section(models.TextChoices):
+        COMPANY = "company", "Company details"
+        CONTACT = "contact", "Contact"
+        TAX = "tax", "Tax IDs"
+        BANK = "bank", "Bank account"
+        DOCUMENTS = "documents", "Documents"
 
     vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="resubmission_requests")
-    fields_requested = models.JSONField(default=list, blank=True)
+    fields_requested = models.JSONField(default=list, blank=True, help_text="Form sections the vendor wants to change.")
     reason = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     granted_at = models.DateTimeField(null=True, blank=True)
+    submission = models.ForeignKey(
+        Submission, on_delete=models.PROTECT, null=True, blank=True, related_name="resubmission_requests",
+        help_text="The full resubmission this grant opened, once sent.",
+    )
 
     class Meta:
         ordering = ["-created_at"]

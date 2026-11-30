@@ -288,6 +288,7 @@ def vendor_detail(request, reference):
         "versions": tracker.versions(vendor),
         "documents": vendor.documents.order_by("-created_at"),
         "emails": vendor.emails.order_by("-created_at", "-pk"),
+        "requests": vendor.resubmission_requests.select_related("submission").order_by("-created_at"),
         "events": events[:100],
         "event_count": events.count(),
         "can_resend": request.user.is_admin_role and vendor.status == Vendor.Status.INVITED,

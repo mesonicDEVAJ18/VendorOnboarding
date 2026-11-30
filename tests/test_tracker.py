@@ -22,8 +22,8 @@ def test_home_is_the_tracker(reviewer_client):
 def test_kpis(loaded):
     kpis = tracker.kpis()
     assert kpis.total == 8
-    assert kpis.in_pipeline == 5  # 2 review, 1 action needed, 1 submitted, 1 invited
-    assert kpis.needs_judgement == 2
+    assert kpis.in_pipeline == 5  # 3 review, 1 submitted, 1 invited
+    assert kpis.needs_judgement == 3
     assert kpis.auto_approved_pct == 100  # 3 approved, all by the system
     assert kpis.median_to_decision[1] in {"min", "h", "days"}
 
@@ -31,11 +31,11 @@ def test_kpis(loaded):
 def test_rows_name_the_stage_and_reason(loaded):
     rows = {row.vendor.pk: row for row in tracker.rows(Vendor.objects.all())}
     clean = rows[loaded["clean"].pk]
-    assert clean.stage == "6/6 RISK" and clean.reason == "All 17 checks passed." and clean.inactive
+    assert clean.stage == "6/6 RISK" and clean.reason == "All 18 checks passed." and clean.inactive
     edge1 = rows[loaded["edge1_pan_gstin"].pk]
     assert edge1.stage == "4/6 CROSS-FIELD" and "carries PAN" in edge1.reason
     edge3 = rows[loaded["edge3_bank_swap"].pk]
-    assert edge3.stage == "2/6 COMPLETENESS" and "Missing document(s): GST" in edge3.reason
+    assert edge3.stage == "6/6 RISK" and "Bank account changed from an earlier version" in edge3.reason
     assert rows[loaded["edge4_unknown_sender"].pk].reason == "Form in; waiting for documents."
     invited = rows[loaded["invited_only"].pk]
     assert invited.stage == "1/6 INTAKE" and invited.reason == "Invite sent; waiting for the form."
@@ -53,7 +53,7 @@ def test_tracker_page(reviewer_client, loaded):
 
 def test_tracker_filters(reviewer_client, loaded):
     html = reviewer_client.get(reverse("tracker"), {"status": "under_review"}).content.decode()
-    assert "2 matches" in html and "Kestrel Logistics" in html and "Acme Technologies" not in html
+    assert "3 matches" in html and "Kestrel Logistics" in html and "Orbit Packaging" in html and "Acme Technologies" not in html
     html = reviewer_client.get(reverse("tracker"), {"since": "2000-01-01", "until": "2000-01-02"}).content.decode()
     assert "No vendor matches these filters." in html
     html = reviewer_client.get(reverse("tracker"), {"status": "nonsense"}).content.decode()

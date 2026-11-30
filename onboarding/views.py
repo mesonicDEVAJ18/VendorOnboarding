@@ -19,7 +19,9 @@ from .gmail import get_gmail_service
 from .models import EmailLog, Outcome, Vendor
 from .rules import engine
 from .rules.packs import pack_for
-from .vendor_forms import VendorForm, correction_values, initial_from, unlocked_fields
+from .vendor_forms import (
+    ResubmissionRequestForm, VendorForm, correction_values, initial_from, unlocked_fields,
+)
 
 # At most one new-link email per vendor in this window, however often the button is pressed.
 NEW_LINK_THROTTLE = timedelta(minutes=10)
@@ -183,6 +185,9 @@ def vendor_correction(request):
     if vendor.status != Vendor.Status.ACTION_NEEDED or latest is None:
         return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
 
+    if pipeline.open_grant(vendor) is not None:
+        return _full_resubmission(request, vendor, latest)
+
     flags = pipeline.flagged_fields(latest)
     unlocked = unlocked_fields(flags, latest.country)
     nothing_changed = False
@@ -207,6 +212,52 @@ def vendor_correction(request):
         "items": outcomes.fix_items(latest),
         "documents_flagged": any(flag.startswith("documents") for flag in flags),
         "nothing_changed": nothing_changed,
+        "resubmit_url": f"{request.path}resubmit/",
+    })
+
+
+def _full_resubmission(request, vendor, latest):
+    """A granted resubmission request opens the whole form, filled in with the latest version."""
+    raw = request.resolver_match.kwargs["token"]
+    form = VendorForm(request.POST or None, initial=initial_from(latest))
+    if request.method == "POST" and form.is_valid():
+        values = form.submission_fields(contact_email=vendor.invited_email)
+        try:
+            pipeline.submit_resubmission(vendor, values, token=request.access_token)
+        except (pipeline.CorrectionClosed, access.LinkError):
+            return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
+        return _to_status(request, vendor, gettext("Resubmission received. Every stage ran again."))
+    return render(request, "vendor/form.html", {
+        "vendor": vendor,
+        "form": form,
+        "invited_email": vendor.invited_email,
+        "india_states": pack_for("IN").states,
+        "resubmission": True,
+    })
+
+
+@access.vendor_link(access.Purpose.CORRECTION)
+@require_http_methods(["GET", "POST"])
+def vendor_resubmit(request):
+    """Ask to change fields outside the fix list (issue 3.3). Auto-granted and logged; opens the full form."""
+    vendor = request.vendor
+    raw = request.resolver_match.kwargs["token"]
+    if vendor.status != Vendor.Status.ACTION_NEEDED or pipeline.latest_submission(vendor) is None:
+        return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
+    correction_path = access.link_path(access.Purpose.CORRECTION, raw)
+    if pipeline.open_grant(vendor) is not None:
+        return redirect(correction_path)
+    form = ResubmissionRequestForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            pipeline.request_resubmission(vendor, sections=form.cleaned_data["sections"],
+                                          reason=form.cleaned_data["reason"])
+        except pipeline.CorrectionClosed:
+            return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
+        messages.success(request, gettext("Granted. The whole form is open: change what you need, then submit."))
+        return redirect(correction_path)
+    return render(request, "vendor/resubmit.html", {
+        "vendor": vendor, "form": form, "correction_url": correction_path,
     })
 
 

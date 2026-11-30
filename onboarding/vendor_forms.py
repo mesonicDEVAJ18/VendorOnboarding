@@ -13,7 +13,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 from django_countries import countries
 
-from .models import Submission
+from .models import ResubmissionRequest, Submission
 from .rules.packs import GSTIN, INDIA, PAN, TAX_ID, tax_value
 
 IDENTIFIER_HELP = _("Use English letters and digits, exactly as on your tax and bank records.")
@@ -235,3 +235,35 @@ def correction_values(submission, post, unlocked, *, contact_email):
     values = {name: getattr(submission, name) for name in SUBMISSION_FIELDS}
     values.update({column: posted[column] for column in writes})
     return form, values
+
+
+# --- Resubmission requests (issue 3.3) ---------------------------------------------------
+
+SECTION_LABELS = {
+    ResubmissionRequest.Section.COMPANY: _("Company details"),
+    ResubmissionRequest.Section.CONTACT: _("Contact"),
+    ResubmissionRequest.Section.TAX: _("Tax IDs"),
+    ResubmissionRequest.Section.BANK: _("Bank account"),
+    ResubmissionRequest.Section.DOCUMENTS: _("Document dates"),
+}
+
+
+class ResubmissionRequestForm(forms.Form):
+    """What the vendor wants to change outside the fix list, and why. Granted automatically."""
+
+    sections = forms.MultipleChoiceField(
+        label=_("What do you need to change?"), choices=list(SECTION_LABELS.items()),
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={"required": _("Choose at least one section.")},
+    )
+    reason = forms.CharField(
+        label=_("Why?"), max_length=1000, widget=forms.Textarea(attrs={"rows": 4}),
+        help_text=_("One or two sentences, for example: we moved our account to another bank."),
+        error_messages={"required": _("Tell us why, in a sentence or two.")},
+    )
+
+    def clean_reason(self):
+        reason = " ".join(self.cleaned_data["reason"].split())
+        if not reason:
+            raise forms.ValidationError(_("Tell us why, in a sentence or two."))
+        return reason

@@ -51,6 +51,14 @@ def bad_ifsc(vendor, site, capture):
     return vendor
 
 
+@pytest.fixture
+def bad_phone(vendor, site, capture):
+    """Action needed: the phone number isn't in international format."""
+    decide(vendor, site, capture, phone="98765 43210")
+    assert vendor.status == Vendor.Status.ACTION_NEEDED
+    return vendor
+
+
 def test_only_flagged_fields_are_shown(client, bad_ifsc, site):
     response = client.get(fix_path(site))
     assert response.status_code == 200
@@ -62,25 +70,26 @@ def test_only_flagged_fields_are_shown(client, bad_ifsc, site):
     assert escape(message) in html
 
 
-def test_correction_stores_a_new_version_and_reruns_everything(client, bad_ifsc, site, capture):
+def test_correction_stores_a_new_version_and_reruns_everything(client, bad_phone, site, capture):
     path = fix_path(site)
     with capture(execute=True):
-        response = client.post(path, {"bank_id_value": "hdfc0001234", "legal_name": "Forged Ltd",
-                                      "pan": "ZZZZZ9999Z"})
+        response = client.post(path, {"phone": "+91 98765 43210", "legal_name": "Forged Ltd",
+                                      "pan": "ZZZZZ9999Z", "account_number": "1"})
     assert response.status_code == 302 and response.url.startswith("/v/status/")
 
-    latest = pipeline.latest_submission(bad_ifsc)
-    previous = bad_ifsc.submissions.get(version=latest.version - 1)
+    latest = pipeline.latest_submission(bad_phone)
+    previous = bad_phone.submissions.get(version=latest.version - 1)
     assert latest.kind == Submission.Kind.CORRECTION
-    assert latest.changed_fields == ["bank_id_value"]
-    assert latest.bank_id_value == "HDFC0001234"
+    assert latest.changed_fields == ["phone"]
+    assert latest.phone == "+91 98765 43210"
     # Locked fields posted anyway are ignored.
     assert latest.legal_name == previous.legal_name and latest.tax_ids == previous.tax_ids
+    assert latest.account_number == previous.account_number
     # Every registered check ran again on the merged submission.
     assert sorted(latest.check_results.values_list("code", flat=True)) == sorted(c.code for c in engine.checks())
 
-    bad_ifsc.refresh_from_db()
-    assert bad_ifsc.status == Vendor.Status.APPROVED
+    bad_phone.refresh_from_db()
+    assert bad_phone.status == Vendor.Status.APPROVED
     assert any("Approved" in m.subject for m in site.outbox())
 
     status = client.get(response.url)
@@ -106,11 +115,23 @@ def test_unchanged_post_stores_nothing(client, bad_ifsc, site):
     assert client.get(path).status_code == 200  # the link is not spent
 
 
-def test_still_wrong_correction_sends_a_new_fix_list(client, bad_ifsc, site, capture):
+def test_correcting_the_bank_identifier_goes_to_review(client, bad_ifsc, site, capture):
+    """Any change to bank details goes to a person, even the fix we asked for (RISK_DETAILS_CHANGED)."""
     with capture(execute=True):
-        client.post(fix_path(site), {"bank_id_value": "HDFC00012"})
+        client.post(fix_path(site), {"bank_id_value": "hdfc0001234"})
+    latest = pipeline.latest_submission(bad_ifsc)
+    assert latest.bank_id_value == "HDFC0001234" and latest.changed_fields == ["bank_id_value"]
+    assert latest.check_results.get(code="FORMAT_BANK_ID").outcome == Outcome.PASS
+    assert latest.check_results.get(code="RISK_DETAILS_CHANGED").outcome == Outcome.REVIEW
     bad_ifsc.refresh_from_db()
-    assert bad_ifsc.status == Vendor.Status.ACTION_NEEDED
+    assert bad_ifsc.status == Vendor.Status.UNDER_REVIEW
+
+
+def test_still_wrong_correction_sends_a_new_fix_list(client, bad_phone, site, capture):
+    with capture(execute=True):
+        client.post(fix_path(site), {"phone": "98765"})
+    bad_phone.refresh_from_db()
+    assert bad_phone.status == Vendor.Status.ACTION_NEEDED
     assert len([m for m in site.outbox() if "to fix" in m.subject]) == 2
 
 

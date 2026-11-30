@@ -33,7 +33,7 @@ def test_clean_indian_company_is_approved(vendor):
     expected = {"INTAKE_SENDER", "INTAKE_FILE_TYPES", "COMPLETE_FIELDS", "COMPLETE_DOCUMENTS", "FORMAT_PAN",
                 "FORMAT_GSTIN", "FORMAT_TAX_ID", "FORMAT_BANK_ID", "FORMAT_ACCOUNT_NUMBER", "FORMAT_ACCOUNT_MATCH",
                 "FORMAT_EMAIL", "FORMAT_PHONE", "CROSS_PAN_GSTIN", "CROSS_GSTIN_STATE", "CROSS_PAN_ENTITY",
-                "CROSS_HOLDER_NAME", "DOC_EXPIRY"}
+                "CROSS_HOLDER_NAME", "DOC_EXPIRY", "RISK_DETAILS_CHANGED"}
     assert set(results) == expected
 
 

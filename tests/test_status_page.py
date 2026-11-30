@@ -30,7 +30,7 @@ def page(client, path):
 def test_live_from_the_invite(client, vendor, status_path):
     html = page(client, status_path)
     assert "Waiting for your details and documents." in html
-    assert html.count("Waiting for your form.") == 5  # every stage with checks; risk has none yet
+    assert html.count("Waiting for your form.") == 6  # every stage
     assert '<span class="rail__counter">1/6</span>' in html and '<span class="rail__name">Risk</span>' in html
     assert "rail__step--decision" in html and "Decided once your details and documents are in." in html
     assert "is-reached" not in html  # nothing has run yet: the line is empty

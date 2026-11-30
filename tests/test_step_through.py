@@ -48,7 +48,7 @@ def test_rail_has_six_stages_and_the_decision(reviewer_client, with_documents):
     steps = step_classes(html)
     assert sorted(steps) == [0, 1, 2, 3, 4, 5, 6]
     assert "rail__step--pass" in steps[0] and "rail__step--review" in steps[3]
-    assert "rail__step--none" in steps[5]  # risk checks arrive with 4.1
+    assert "rail__step--pass" in steps[5]  # first version: nothing earlier to compare
     assert "rail__step--decided" in steps[6] and "rail__step--decision" in steps[6]
     assert 'class="pill pill--review"' in html
     # Whole run: the line reaches the decision; the first stage that didn't pass is selected.

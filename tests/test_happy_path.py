@@ -73,7 +73,7 @@ def test_happy_path(client, team_admin, site, clock, django_capture_on_commit_ca
                  attachments={"PAN_acme.pdf": b"pan", "GST_acme.pdf": b"gst", "BANK_cheque.pdf": b"bank"})
     assert call("post", status).status_code == 302
     html = client.get(status).content.decode()
-    assert "Approved. Every check passed." in html and html.count("Passed.") == 5
+    assert "Approved. Every check passed." in html and html.count("Passed.") == 6
 
     # 5. Approved: decided by the system on version 2, every check passed.
     vendor.refresh_from_db()

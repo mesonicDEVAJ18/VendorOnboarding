@@ -33,6 +33,10 @@ class Fixture:
     values: dict | None = None  # form values; None = invited only
     documents: tuple[str, ...] = ()
     sender: str | None = None  # documents sent from another address (edge case 4)
+    # Flow 3: after the first decision, request a full resubmission (sections, reason, changed values),
+    # then email these documents.
+    resubmission: dict | None = None
+    later_documents: tuple[str, ...] = ()
     expected: str = ""
     then: list[str] = field(default_factory=list)  # what later flows add
 
@@ -76,12 +80,17 @@ def fixtures() -> list[Fixture]:
         ),
         Fixture(
             "edge3_bank_swap", "Orbit Packaging", "ap@orbitpack.example",
-            "Edge 3, version 1: pending for a missing GST certificate.",
+            "Edge 3: pending for a missing GST certificate; the full resubmission also swaps the bank account.",
             india(legal_name="Orbit Packaging Pvt Ltd", trade_name="", account_holder_name="Orbit Packaging Pvt Ltd",
                   **samples.india_ids(6)),
-            ("PAN_orbit.pdf", "BANK_orbit.pdf"), expected=Vendor.Status.ACTION_NEEDED,
-            then=["3.3: full resubmission with the GST certificate and a new bank account",
-                  "4.1: stage 5 flags the bank change -> review"],
+            ("PAN_orbit.pdf", "BANK_orbit.pdf"), expected=Vendor.Status.UNDER_REVIEW,
+            resubmission={
+                "sections": ["bank", "documents"],
+                "reason": "We moved our payments to a new account; the GST certificate follows by email.",
+                "values": {"account_number": samples.india_ids(16)["account_number"],
+                           "account_number_confirm": samples.india_ids(16)["account_number"]},
+            },
+            later_documents=("GST_orbit.pdf",),
         ),
         Fixture(
             "edge4_unknown_sender", "Saffron Textiles", "owner@saffrontextiles.example",
@@ -137,12 +146,32 @@ def _load_one(fixture: Fixture) -> Vendor:
 
     send_form_received(vendor, submission)
     if fixture.documents:
-        FakeGmailService.deliver(
-            sender=fixture.sender or vendor.invited_email,
-            subject=f"Re: {vendor.reference} · Details received: now send your documents",
-            attachments={name: PDF + name.encode() for name in fixture.documents},
-        )
-        intake.poll(reference=vendor.reference, throttle=False)
+        _email_documents(vendor, fixture.documents, sender=fixture.sender)
+    if fixture.resubmission:
+        _resubmit(vendor, fixture.resubmission)
+    if fixture.later_documents:
+        _email_documents(vendor, fixture.later_documents)
     vendor.refresh_from_db()
     return vendor
+
+
+def _email_documents(vendor, names, *, sender=None):
+    FakeGmailService.deliver(
+        sender=sender or vendor.invited_email,
+        subject=f"Re: {vendor.reference} · Details received: now send your documents",
+        attachments={name: PDF + name.encode() for name in names},
+    )
+    intake.poll(reference=vendor.reference, throttle=False)
+
+
+def _resubmit(vendor, plan):
+    """Flow 3: the pending email's correction link → resubmission request (auto-granted) → full form."""
+    token = vendor.access_tokens.filter(
+        purpose=access.Purpose.CORRECTION, used_at__isnull=True, expires_at__gt=clock.now()).last()
+    if token is None:  # the pending email goes out on commit; inside a test transaction it hasn't yet
+        token = access.issue(vendor, access.Purpose.CORRECTION, actor="system").token
+    pipeline.request_resubmission(vendor, sections=plan["sections"], reason=plan["reason"])
+    latest = pipeline.latest_submission(vendor)
+    values = {name: getattr(latest, name) for name in pipeline.SUBMISSION_FIELDS}
+    pipeline.submit_resubmission(vendor, {**values, **plan["values"]}, token=token)
 

@@ -2,7 +2,7 @@
 {% load ui %}
 {% comment %}
 One vendor (issue 2.11): summary, verification runs (#61: one per submission version; links to the step-through),
-documents (hashes only), emails and the audit trail. Context from team_views.vendor_detail.
+resubmission requests (3.3), documents (hashes only), emails and the audit trail. Context from team_views.vendor_detail.
 {% endcomment %}
 
 {% block page_title %}{{ vendor.reference }} · {{ vendor.name }}{% endblock %}
@@ -61,6 +61,26 @@ documents (hashes only), emails and the audit trail. Context from team_views.ven
       <p class="secondary">No submission yet. Every stage waits for the form.</p>
       {% endif %}
     </div>
+
+    {% if requests %}
+    <div class="stack-16">
+      <div class="stack-4">
+        <h2 class="h2-alt">{{ requests|length }} resubmission request{{ requests|length|pluralize }}</h2>
+        <p class="secondary small">Granted automatically and logged; each opens the full form once.</p>
+      </div>
+      <ul class="list">
+        {% for r in requests %}
+        <li class="stack-4">
+          <div class="row" style="justify-content:space-between">
+            <span class="mono small">{{ r.fields_requested|join:" · "|upper }}</span>
+            <span class="mono small secondary">Granted {{ r.granted_at|date:"j M, H:i" }} · {% if r.submission %}<a href="{% url 'step_through' vendor.reference r.submission.version %}">Run {{ r.submission.version }}</a>{% else %}Form open{% endif %}</span>
+          </div>
+          <p class="ink">{{ r.reason }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
 
     <div class="stack-16">
       <h2 class="h2-alt">{{ documents|length }} document{{ documents|length|pluralize }}</h2>
