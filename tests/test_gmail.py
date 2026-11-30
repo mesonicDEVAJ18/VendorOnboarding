@@ -10,12 +10,13 @@ from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
 from googleapiclient.errors import HttpError
 
-from onboarding.gmail import GmailError, GmailService, get_gmail_service
+from onboarding.gmail import GmailError, get_gmail_service
+from onboarding.gmail.fake import FakeGmailService
 from onboarding.gmail.google import GoogleGmailService
 from onboarding.gmail.message import parse_message
-from onboarding.models import AuditEvent, EmailLog, Vendor
+from onboarding.models import AuditEvent, EmailLog
 
-STUB = "tests.test_gmail.StubGmailService"
+FAKE = "onboarding.gmail.fake.FakeGmailService"
 
 
 def b64(data: bytes) -> str:
@@ -51,44 +52,6 @@ def gmail_payload(message_id, *, sender="Ops <ops@acme.example>", subject="Re: V
     }
 
 
-class StubGmailService(GmailService):
-    """In-memory transport, to test the shared logging without a network."""
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.sent = []
-        self.inbox = {}  # message_id -> payload, newest first like Gmail
-        self.attachments = {}  # (message_id, attachment_id) -> bytes
-        self.fail = set()  # transport method names that raise GmailError
-
-    def _maybe_fail(self, name):
-        if name in self.fail:
-            raise GmailError(f"{name} failed")
-
-    def _send_raw(self, raw, thread_id):
-        self._maybe_fail("send")
-        self.sent.append((raw, thread_id))
-        return {"id": f"sent-{len(self.sent)}", "threadId": thread_id or f"t-{len(self.sent)}"}
-
-    def _list_message_ids(self, query):
-        self._maybe_fail("list")
-        return list(self.inbox)
-
-    def _get_message(self, message_id):
-        self._maybe_fail(f"get:{message_id}")
-        return self.inbox[message_id]
-
-    def _get_attachment_data(self, message_id, attachment_id):
-        try:
-            return self.attachments[(message_id, attachment_id)]
-        except KeyError:
-            raise GmailError("404 attachment not found") from None
-
-    def _get_profile(self):
-        self._maybe_fail("profile")
-        return {"emailAddress": self.sender}
-
-
 @pytest.fixture(autouse=True)
 def gmail_settings(settings):
     settings.GMAIL_SENDER = "onboarding@example.com"
@@ -98,13 +61,8 @@ def gmail_settings(settings):
 
 
 @pytest.fixture
-def vendor(db):
-    return Vendor.objects.create(name="Acme Technologies", invited_email="ops@acme.example")
-
-
-@pytest.fixture
 def stub(db):
-    return StubGmailService()
+    return FakeGmailService()
 
 
 def decode_raw(raw):
@@ -127,7 +85,7 @@ def test_send_logs_and_audits(stub, vendor):
     assert event.vendor == vendor and event.target == log
     assert event.after["status"] == "sent"
 
-    msg = decode_raw(stub.sent[0][0])
+    msg = decode_raw(stub.sent[0].raw)
     assert msg["To"] == "ops@acme.example"
     assert msg["From"] == "Vendor Onboarding <onboarding@example.com>"
     assert msg["Subject"] == "Welcome VND-0001"
@@ -138,9 +96,9 @@ def test_send_logs_and_audits(stub, vendor):
 def test_reply_threads_the_message(stub):
     stub.send(to=["a@x.example", "b@x.example"], subject="Re: VND-0001", text="ok",
               kind=EmailLog.Kind.PENDING, thread_id="thread-9", in_reply_to="<m1@mail.example>")
-    raw, thread_id = stub.sent[0]
-    msg = decode_raw(raw)
-    assert thread_id == "thread-9"
+    sent = stub.sent[0]
+    msg = decode_raw(sent.raw)
+    assert sent.thread_id == "thread-9"
     assert msg["In-Reply-To"] == msg["References"] == "<m1@mail.example>"
     assert msg["To"] == "a@x.example, b@x.example"
 
@@ -173,7 +131,7 @@ def test_header_injection_is_refused(stub):
 def test_send_needs_a_sender(db, settings):
     settings.GMAIL_SENDER = ""
     with pytest.raises(ImproperlyConfigured):
-        StubGmailService().send(to="a@x.example", subject="s", text="t", kind=EmailLog.Kind.INVITE)
+        FakeGmailService().send(to="a@x.example", subject="s", text="t", kind=EmailLog.Kind.INVITE)
 
 
 # --- Reading the inbox -------------------------------------------------------------
@@ -267,8 +225,8 @@ def test_stale_attachment_id_is_resolved_by_filename(stub):
 
 
 def test_factory_uses_configured_backend(settings):
-    settings.GMAIL_SERVICE = STUB
-    assert isinstance(get_gmail_service(), StubGmailService)
+    settings.GMAIL_SERVICE = FAKE
+    assert isinstance(get_gmail_service(), FakeGmailService)
 
 
 def test_real_backend_class_resolves(settings):
@@ -345,7 +303,7 @@ def test_google_attachment_is_decoded(google):
 
 
 def test_gmail_check_round_trip(settings, db, capsys, monkeypatch):
-    stub = StubGmailService()
+    stub = FakeGmailService()
     stub.inbox["m1"] = gmail_payload("m1", attachments=[("PAN_test.pdf", "att-1", 4)])
     stub.attachments[("m1", "att-1")] = b"data"
     monkeypatch.setattr("onboarding.management.commands.gmail_check.get_gmail_service", lambda: stub)
@@ -359,7 +317,7 @@ def test_gmail_check_round_trip(settings, db, capsys, monkeypatch):
 
 
 def test_gmail_check_reports_failure(db, monkeypatch):
-    stub = StubGmailService()
+    stub = FakeGmailService()
     stub.fail.update({"profile", "send"})
     monkeypatch.setattr("onboarding.management.commands.gmail_check.get_gmail_service", lambda: stub)
     with pytest.raises(CommandError):
