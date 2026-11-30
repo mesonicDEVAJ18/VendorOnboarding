@@ -262,3 +262,10 @@ def test_admin_index_is_themed(staff_client):
     assert 'id="header"' not in html
     assert '<a class="site-header__link" href="/tracker/">Tracker</a>' in html
     assert "Devaj Rathore" in html
+
+
+def test_footer_shows_no_clock():
+    """#58: the footer shows facts only; the time changed on every load."""
+    html = render_to_string("team/base.html", {"user": _team_user()}, request=_request())
+    footer = html[html.index('class="site-footer"'):]
+    assert not re.search(r"\d{1,2}:\d{2}", footer) and " IST" not in footer
