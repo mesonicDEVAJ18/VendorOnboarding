@@ -1,0 +1,1 @@
+{% load ui %}{# Usage: {% include "components/status_pill.html" with status=vendor.status %} or {% status_pill vendor.status %} #}<span class="pill pill--{{ status|pill_variant }}" data-status="{{ status }}">{% if label %}{{ label }}{% else %}{{ status|pill_label }}{% endif %}</span>

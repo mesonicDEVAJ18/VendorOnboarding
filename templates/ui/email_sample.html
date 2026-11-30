@@ -1,0 +1,16 @@
+{% extends "email/base.html" %}
+{% block preheader %}Sample: three fixes needed for {{ vendor.reference }}.{% endblock %}
+{% block heading %}Three fields need a fix{% endblock %}
+{% block content %}
+<p style="margin:0 0 16px 0;">Your submission for {{ vendor.name }} ran through 6 checks. Three need a change before we can continue.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #e6e6e6;">
+  {% for item in fix_items %}
+  <tr>
+    <td style="padding:12px 0;border-bottom:1px solid #e6e6e6;">
+      <div style="font-family:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:16px;letter-spacing:0.06em;text-transform:uppercase;color:#858585;">{{ item.field }}</div>
+      <div style="margin-top:4px;color:#171717;">{{ item.reason }}</div>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% comment %}
+Django admin = the onboarding tracker, restyled to the theme (static/css/admin.css).
+- The global header and footer replace the admin's own (components/site_header.html, site_footer.html).
+- dark-mode-vars is emptied: the design study is white-page only, so no dark stylesheet or theme.js.
+- CSS loads in extrahead (after every page's extrastyle CSS) so it wins without !important.
+  theme.css is NOT loaded here: its element resets would break the admin's layouts.
+{% endcomment %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Vendor Onboarding{% endblock %}
+
+{% block dark-mode-vars %}{% endblock %}
+
+{% block extrahead %}
+<meta name="theme-color" content="#F4F4F4">
+<link rel="icon" href="{% static 'img/mark.svg' %}" type="image/svg+xml">
+<link rel="preload" href="{% static 'fonts/Geist-Variable.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{% static 'fonts/GeistMono-Variable.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin.css' %}">
+<link rel="stylesheet" href="{% static 'css/chrome.css' %}">
+{% endblock %}
+
+{% block header %}{% include "components/site_header.html" with audience="team" %}{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block footer %}{% if not is_popup %}{% include "components/site_footer.html" with audience="team" %}{% endif %}{% endblock %}

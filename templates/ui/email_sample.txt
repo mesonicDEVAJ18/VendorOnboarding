@@ -1,0 +1,5 @@
+{% extends "email/base.txt" %}
+{% block heading %}Three fields need a fix{% endblock %}
+{% block content %}Your submission for {{ vendor.name }} ran through 6 checks. Three need a change before we can continue.
+{% for item in fix_items %}
+- {{ item.field }}: {{ item.reason }}{% endfor %}{% endblock %}

@@ -1,0 +1,33 @@
+{% load static i18n %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE|default:'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F4F4F4">
+  <title>{% block title %}Vendor Onboarding{% endblock %}</title>
+  <link rel="icon" href="{% static 'img/mark.svg' %}" type="image/svg+xml">
+  <link rel="preload" href="{% static 'fonts/Geist-Variable.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/GeistMono-Variable.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+  <link rel="stylesheet" href="{% static 'css/chrome.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% comment %}
+  The global header and footer (components/site_header.html, site_footer.html) appear on every page.
+  Child templates choose the audience ("team" or "vendor") rather than replacing them.
+  {% endcomment %}
+  <a class="visually-hidden" href="#main">{% translate "Skip to content" %}</a>
+  {% block header %}{% include "components/site_header.html" with audience=audience|default:"team" %}{% endblock %}
+  <main id="main" class="page">
+    <div class="{% block container_class %}container{% endblock %}">
+      {% include "components/notices.html" %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+  {% block footer %}{% include "components/site_footer.html" with audience=audience|default:"team" %}{% endblock %}
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

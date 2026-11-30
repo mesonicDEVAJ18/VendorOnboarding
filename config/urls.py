@@ -3,7 +3,14 @@ from django.urls import path
 
 from . import views
 
+admin.site.site_header = "Vendor Onboarding"
+admin.site.site_title = "Vendor Onboarding"
+admin.site.index_title = "Onboarding tracker"
+admin.site.site_url = None  # no public site at "/"; hides the admin's "View site" link
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("healthz/", views.healthz, name="healthz"),
+    path("ui/", views.styleguide, name="styleguide"),
+    path("ui/email/", views.styleguide_email, name="styleguide_email"),
 ]

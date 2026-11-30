@@ -1,0 +1,69 @@
+{% load ui i18n %}{% comment %}
+Global footer, on every page: product pages (base.html) and the Django admin (admin/base_site.html).
+  audience="team"   link columns for the team (Always English).
+  audience="vendor" no team links (vendors must never see internal pages); translatable strings.
+The credit row is the same everywhere.
+{% endcomment %}
+<footer class="site-footer" data-audience="{{ audience|default:'team' }}">
+  <div class="site-wrap">
+    <div class="site-footer__top">
+      <div class="site-footer__brand">
+        {% include "components/mark.html" only %}
+        {% if audience == "vendor" %}
+          <p class="site-footer__tagline">{% translate "Every check has a name and a reason, and every step is recorded in an audit trail." %}</p>
+          {% if vendor.reference %}<div class="site-footer__facts"><span class="site-footer__fact">{% blocktranslate with reference=vendor.reference %}Reference {{ reference }}{% endblocktranslate %}</span></div>{% endif %}
+        {% else %}
+          <p class="site-footer__tagline">Rule-based vendor onboarding, from invite to decision. No LLM: every outcome traces to a named check.</p>
+          <div class="site-footer__facts">
+            <span class="site-footer__fact">6 stages</span>
+            <span class="site-footer__fact">5 outcomes</span>
+            <span class="site-footer__fact">100% audited</span>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if audience != "vendor" and user.is_authenticated %}
+      <nav class="site-footer__cols" aria-label="Footer">
+        <div>
+          <span class="site-footer__label">Team</span>
+          {% team_nav as nav_items %}
+          <ul class="site-footer__list">
+            {% for item in nav_items %}
+            <li>{% if item.href %}<a class="site-footer__link" href="{{ item.href }}">{{ item.label }}</a>{% else %}<span class="site-footer__link site-footer__link--soon">{{ item.label }}</span>{% endif %}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div>
+          <span class="site-footer__label">Records</span>
+          {% first_url "admin:onboarding_vendor_changelist" as vendors_url %}
+          {% first_url "admin:onboarding_submission_changelist" as submissions_url %}
+          {% first_url "admin:onboarding_emaillog_changelist" as emails_url %}
+          <ul class="site-footer__list">
+            <li><a class="site-footer__link" href="{{ vendors_url }}">Vendors</a></li>
+            <li><a class="site-footer__link" href="{{ submissions_url }}">Submissions</a></li>
+            <li><a class="site-footer__link" href="{{ emails_url }}">Email log</a></li>
+          </ul>
+        </div>
+        <div>
+          <span class="site-footer__label">System</span>
+          {% first_url "styleguide" as styleguide_url %}
+          {% first_url "healthz" as healthz_url %}
+          <ul class="site-footer__list">
+            <li><a class="site-footer__link" href="{{ styleguide_url }}">Style guide</a></li>
+            <li><a class="site-footer__link" href="{{ healthz_url }}">Health check</a></li>
+          </ul>
+        </div>
+      </nav>
+      {% endif %}
+    </div>
+
+    <div class="site-footer__bottom">
+      <span class="site-footer__credit">
+        {% if audience == "vendor" %}{% translate "Designed and built by" %}{% else %}Designed and built by{% endif %} Devaj Rathore
+        · <a class="site-footer__credit-link" href="https://github.com/mesonicDEVAJ18" rel="noopener" target="_blank">GitHub ↗</a>
+        · <a class="site-footer__credit-link" href="https://www.linkedin.com/in/devajrathore" rel="noopener" target="_blank">LinkedIn ↗</a>
+      </span>
+      <span>{% now "Y" %} · Vendor Onboarding{% if audience != "vendor" %} · {% now "d M · H:i T" %}{% endif %}</span>
+    </div>
+  </div>
+</footer>

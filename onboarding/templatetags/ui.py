@@ -1,0 +1,101 @@
+"""Template helpers for the theme (`{% load ui %}`).
+
+The status → pill mapping lives here, in one place, so every screen (tracker,
+review queue, status page, style guide) shows a status the same way.
+Design study p.11: olive for approved, red tint for review, grey for pending,
+ink for rejected. The study has no auto-closed pill; it uses the rejected one.
+"""
+
+from django import template
+from django.urls import NoReverseMatch, reverse
+from django.utils.translation import gettext_lazy as _
+
+from onboarding.models import Decision, Vendor
+
+register = template.Library()
+
+APPROVED, REVIEW, PENDING, REJECTED = "approved", "review", "pending", "rejected"
+VARIANTS = (APPROVED, REVIEW, PENDING, REJECTED)
+
+_S = Vendor.Status
+PILL_VARIANTS = {
+    _S.INVITED.value: PENDING,
+    _S.SUBMITTED.value: PENDING,
+    _S.ACTION_NEEDED.value: PENDING,
+    _S.UNDER_REVIEW.value: REVIEW,
+    _S.APPROVED.value: APPROVED,
+    _S.REJECTED.value: REJECTED,
+    _S.AUTO_CLOSED.value: REJECTED,
+}
+
+# Short labels, as the study's table shows them ("Review", "Pending").
+# Lazy, because the vendor status page is translated (issue 6.2).
+PILL_LABELS = {
+    _S.INVITED.value: _("Invited"),
+    _S.SUBMITTED.value: _("Submitted"),
+    _S.ACTION_NEEDED.value: _("Pending"),
+    _S.UNDER_REVIEW.value: _("Review"),
+    _S.APPROVED.value: _("Approved"),
+    _S.REJECTED.value: _("Rejected"),
+    _S.AUTO_CLOSED.value: _("Auto-closed"),
+}
+
+# Decision.Status shares its values with Vendor.Status; fail loudly if they drift.
+assert set(Decision.Status.values) <= set(PILL_VARIANTS), "Decision status without a pill"
+
+
+@register.filter
+def pill_variant(status) -> str:
+    """CSS modifier for a Vendor/Decision status: approved, review, pending or rejected."""
+    return PILL_VARIANTS.get(str(status), PENDING)
+
+
+@register.filter
+def pill_label(status) -> str:
+    """Short label for a status pill; unknown values are shown as given."""
+    return PILL_LABELS.get(str(status), status)
+
+
+# --- Global header / footer navigation ------------------------------------------------
+# Each team link tries its own page first, then a stand-in in the Django admin (the
+# onboarding tracker) until that page is built. No route at all → shown as "soon".
+
+TEAM_NAV = [
+    ("Tracker", ("tracker", "admin:index")),
+    ("Review queue", ("review_queue",)),
+    ("Analytics", ("analytics",)),
+    ("Audit trail", ("audit_trail", "admin:onboarding_auditevent_changelist")),
+]
+
+
+def _reverse_first(names) -> str:
+    for name in names:
+        try:
+            return reverse(name)
+        except NoReverseMatch:
+            continue
+    return ""
+
+
+@register.simple_tag
+def first_url(*names) -> str:
+    """`{% first_url "invite_vendor" "admin:onboarding_vendor_add" as url %}`: first route that exists, else ""."""
+    return _reverse_first(names)
+
+
+@register.simple_tag(takes_context=True)
+def team_nav(context) -> list[dict]:
+    """Team nav items: label, href ("" if not built yet), active (longest matching path prefix)."""
+    request = context.get("request")
+    path = getattr(request, "path", "") or ""
+    items = [{"label": label, "href": _reverse_first(names), "active": False} for label, names in TEAM_NAV]
+    matches = [item for item in items if item["href"] and path.startswith(item["href"])]
+    if matches:
+        max(matches, key=lambda item: len(item["href"]))["active"] = True
+    return items
+
+
+@register.inclusion_tag("components/status_pill.html")
+def status_pill(status, label=None):
+    """`{% status_pill vendor.status %}` renders the pill; `label=` overrides the text."""
+    return {"status": status, "label": label}

@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% block heading %}{% endblock %}
+
+{% block content %}{% endblock %}
+{% block cta %}{% if cta_url %}
+{{ cta_label }}: {{ cta_url }}
+{% endif %}{% endblock %}
+--
+{% block footer %}{% translate "Vendor Onboarding" %}{% if vendor.reference %} · {% blocktranslate with reference=vendor.reference %}Reference {{ reference }}{% endblocktranslate %}{% endif %}
+{% translate "Keep the reference in the subject when you reply." %}{% endblock %}
+{% endautoescape %}

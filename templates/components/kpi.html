@@ -1,0 +1,5 @@
+{# Usage: {% include "components/kpi.html" with label="In pipeline" value=142 unit="" alert=False %} #}
+<div class="kpi{% if alert %} kpi--alert{% endif %}">
+  <span class="label">{{ label }}</span>
+  <span class="kpi__value">{{ value }}{% if unit %}<span class="kpi__unit">{{ unit }}</span>{% endif %}</span>
+</div>

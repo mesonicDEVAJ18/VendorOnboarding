@@ -1,0 +1,8 @@
+{# Django messages as hairline notices. Message tags map to notice--success / --error / --info. #}
+{% if messages %}
+<ul class="notices" role="status">
+  {% for message in messages %}
+  <li class="notice fade-in{% if message.level_tag %} notice--{{ message.level_tag }}{% endif %}">{{ message }}</li>
+  {% endfor %}
+</ul>
+{% endif %}

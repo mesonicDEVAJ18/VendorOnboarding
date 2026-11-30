@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% comment %}
+Team shell: the global header shows the reviewer-view nav (design study p.11). Always English.
+
+Nav links resolve by URL name (onboarding/templatetags/ui.py: TEAM_NAV). Until a page is built, its
+link falls back to the matching admin page, or shows as "soon". Later issues only register the names:
+tracker (2.11), review_queue (4.3), analytics (4.6), audit_trail (2.11), invite_vendor (2.2), logout (1.1).
+{% endcomment %}
+
+{% block title %}{% block page_title %}Team{% endblock %} · Vendor Onboarding{% endblock %}
+
+{% block body_class %}team{% endblock %}
+
+{% block header %}{% include "components/site_header.html" with audience="team" %}{% endblock %}
+
+{% block footer %}{% include "components/site_footer.html" with audience="team" %}{% endblock %}

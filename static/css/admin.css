@@ -1,0 +1,498 @@
+/*
+ * Vendor Onboarding · Django admin restyle (the onboarding tracker).
+ * Loaded from templates/admin/base_site.html in {% block extrahead %} (after tokens.css, before
+ * chrome.css), so it comes after base.css, changelists.css, forms.css and widgets.css and wins
+ * on equal specificity. The header and footer are the global ones from chrome.css.
+ *
+ * Same rules as theme.css: no box-shadow, no font-weight above 500, hairlines not boxes,
+ * pills for actions, mono caps for metadata, light palette only.
+ */
+
+/* --- Admin variables → theme tokens ---------------------------------------- */
+/* Light only: the dark-mode stylesheet is not loaded (see base_site.html), and these
+   selectors also cover html[data-theme="dark"] in case it is set from localStorage. */
+
+:root,
+html[data-theme="light"],
+html[data-theme="dark"],
+html[data-theme="auto"] {
+  --vo-ink: #171717;
+  --vo-graphite: #2d2d2d;
+  --vo-body: #3a3a3a;
+  --vo-mid: #858585;
+  --vo-muted: #b8b8b8;
+  --vo-n50: #f5f5f5;
+  --vo-cream: #f3f2ef;
+  --vo-line: rgba(0, 0, 0, .10);
+  --vo-red-tint: rgba(239, 74, 74, .10);
+  --vo-red-ink: #a32d2d;
+  --vo-olive: #5c6a4a;
+  --vo-blue: #005eff;
+  --vo-label: rgb(45 45 45 / .62);
+  --vo-mono: "Geist Mono", ui-monospace, monospace;
+
+  --primary: #f5f5f5;
+  --secondary: #171717;
+  --accent: #171717;
+  --primary-fg: #171717;
+
+  --body-fg: #3a3a3a;
+  --body-bg: #fff;
+  --body-quiet-color: #858585;
+  --body-medium-color: #2d2d2d;
+  --body-loud-color: #171717;
+
+  --header-color: #171717;
+  --header-branding-color: #171717;
+  --header-bg: #fff;
+  --header-link-color: rgba(0, 0, 0, .7);
+
+  --breadcrumbs-fg: #858585;
+  --breadcrumbs-link-fg: #2d2d2d;
+  --breadcrumbs-bg: #fff;
+
+  --link-fg: #171717;
+  --link-hover-color: #000;
+  --link-selected-fg: #171717;
+
+  --hairline-color: rgba(0, 0, 0, .10);
+  --border-color: rgba(0, 0, 0, .18);
+
+  --error-fg: #a32d2d;
+
+  --message-success-bg: #fff;
+  --message-warning-bg: #f3f2ef;
+  --message-error-bg: rgba(239, 74, 74, .10);
+
+  --darkened-bg: #f5f5f5;
+  --selected-bg: #f2f2f2;
+  --selected-row: #edf2ff;
+
+  --button-fg: #f5f5f5;
+  --button-bg: #000;
+  --button-hover-bg: #2d2d2d;
+  --default-button-bg: #000;
+  --default-button-hover-bg: #2d2d2d;
+  --close-button-bg: #f5f5f5;
+  --close-button-hover-bg: #e8e8e8;
+  --delete-button-bg: #a32d2d;
+  --delete-button-hover-bg: #8a2626;
+
+  --object-tools-fg: #f5f5f5;
+  --object-tools-bg: #000;
+  --object-tools-hover-bg: #2d2d2d;
+
+  --font-family-primary: "Geist", system-ui, sans-serif;
+  --font-family-monospace: "Geist Mono", ui-monospace, monospace;
+
+  color-scheme: light;
+}
+
+.theme-toggle { display: none; }
+
+/* --- Base ------------------------------------------------------------------ */
+
+body {
+  font-family: var(--font-family-primary);
+  font-size: 15px;
+  color: var(--vo-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5,
+#content h1, #content h2, .module h2, .module caption, .inline-group h2, #site-name,
+th, thead th.required, .object-tools, label.required, .required label, .aligned label,
+.selector h2, .selector-chosen-title, .calendar caption, #nav-sidebar .current-app .section:link,
+#changelist-filter h2, #changelist-filter h3, .paginator .this-page, strong, b {
+  font-weight: 500;
+}
+
+#content h1 {
+  font-size: 32px;
+  line-height: 33px;
+  letter-spacing: -0.96px;
+  color: var(--vo-ink);
+  margin-bottom: 24px;
+}
+
+#content h2 { letter-spacing: -0.02em; color: var(--vo-graphite); }
+
+:focus-visible { outline: 2px solid var(--vo-blue); outline-offset: 2px; }
+
+a:link, a:visited { color: var(--link-fg); text-decoration-thickness: .8px; text-underline-offset: 3px; }
+
+/* --- Breadcrumbs (the header is the global one in chrome.css) ----------- */
+
+div.breadcrumbs {
+  padding: 12px var(--inset);
+  background: #fff;
+  border-bottom: .8px solid var(--vo-line);
+  color: var(--vo-mid);
+  font-family: var(--vo-mono);
+  font-size: 12px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+div.breadcrumbs a { color: var(--vo-graphite); }
+
+/* --- Modules → 16px hairline cards ----------------------------------------- */
+
+.module,
+#changelist-filter,
+.inline-group,
+.dashboard .module,
+.login #container,
+.selector-available, .selector-chosen,
+.calendarbox, .clockbox {
+  border: .8px solid var(--vo-line);
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.module h2, .module caption, .inline-group h2,
+.selector-available h2, .selector-chosen h2, .selector-available-title, .selector-chosen-title {
+  background: #fff;
+  color: var(--vo-label);
+  font-family: var(--vo-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 14px 16px;
+  border-bottom: .8px solid var(--vo-line);
+}
+
+.module caption a:link, .module caption a:visited, .module h2 a:link, .module h2 a:visited { color: var(--vo-graphite); }
+
+fieldset.module { padding: 0; }
+
+/* --- Tables: hairlines, no zebra ------------------------------------------- */
+
+tr:nth-child(odd), tr:nth-child(even), tr.alt,
+tr:nth-child(even) .errorlist, tr:nth-child(odd) + .row-form-errors,
+tr:nth-child(odd) + .row-form-errors .errorlist { background: #fff; }
+
+td, th {
+  border-bottom: .8px solid var(--vo-line);
+  font-size: 14px;
+  line-height: 20px;
+  padding: 12px 16px;
+}
+
+thead th, tfoot td, #changelist table thead th {
+  background: #fff;
+  color: var(--vo-label);
+  font-family: var(--vo-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-top: 0;
+  border-bottom: .8px solid var(--vo-line);
+  padding: 12px 16px;
+}
+thead th.sorted { background: #fff; }
+thead th a:link, thead th a:visited { color: var(--vo-label); }
+
+#result_list tbody tr:hover { background: rgba(0, 0, 0, .015); }
+#result_list tr.selected, #changelist table tbody tr.selected { background: var(--selected-row); }
+#result_list td, #result_list th { vertical-align: middle; }
+
+/* --- Buttons → pills ------------------------------------------------------- */
+
+.button, input[type=submit], input[type=button], .submit-row input, a.button,
+#changelist .actions .button, #toolbar form input[type="submit"], .submit-row a.closelink {
+  border-radius: 999px;
+  background: var(--button-bg);
+  color: var(--button-fg);
+  border: 0;
+  height: 40px;
+  padding: 0 24px;
+  font-family: var(--vo-mono);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  line-height: 40px;
+  box-shadow: none;
+}
+
+a.button { display: inline-block; padding: 0 24px; }
+
+#changelist .actions .button, #toolbar form input[type="submit"] {
+  height: 32px;
+  line-height: 32px;
+  padding: 0 16px;
+  font-size: 12px;
+  background: #fff;
+  color: var(--vo-ink);
+  border: .8px solid var(--vo-line);
+}
+#changelist .actions .button:hover, #toolbar form input[type="submit"]:hover { background: var(--vo-n50); }
+
+.submit-row {
+  background: #fff;
+  border: .8px solid var(--vo-line);
+  border-radius: 16px;
+  padding: 16px;
+  gap: 12px;
+  align-items: center;
+}
+
+.submit-row a.deletelink, a.deletelink:link, a.deletelink:visited {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--vo-red-tint);
+  color: var(--vo-red-ink);
+  font-family: var(--vo-mono);
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.submit-row a.deletelink:hover { background: rgba(239, 74, 74, .16); color: var(--vo-red-ink); }
+
+.submit-row a.closelink { background: #fff; color: var(--vo-ink); border: .8px solid var(--vo-line); }
+
+.object-tools { margin-top: -56px; }
+.object-tools a:link, .object-tools a:visited {
+  border-radius: 999px;
+  padding: 0 18px;
+  height: 32px;
+  line-height: 32px;
+  font-family: var(--vo-mono);
+  font-size: 12px;
+  letter-spacing: .02em;
+  background-color: #000;
+  color: #f5f5f5;
+}
+.object-tools a.viewsitelink, .object-tools a.addlink { padding-right: 32px; background-position: right 12px center; }
+
+/* --- Forms ----------------------------------------------------------------- */
+
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=number],
+input[type=tel], textarea, select, .vTextField {
+  border: .8px solid var(--border-color);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-family: var(--font-family-primary);
+  font-size: 15px;
+  color: var(--vo-ink);
+  background: #fff;
+}
+select { height: auto; min-height: 38px; line-height: 20px; padding-right: 32px; }
+select[multiple] { min-height: 150px; padding-right: 12px; }
+input:focus, textarea:focus, select:focus { border-color: transparent; outline: 2px solid var(--vo-blue); outline-offset: 1px; }
+
+.aligned label, form .aligned label, .form-row label, .login .form-row label {
+  font-family: var(--vo-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--vo-label);
+}
+label.required, .required label, .aligned label.required { color: var(--vo-graphite); }
+
+.form-row { border-bottom: .8px solid var(--vo-line); padding: 14px 16px; }
+.help, p.help, form p.help, div.help, form div.help, div.help li { color: var(--vo-mid); font-size: 13px; }
+
+.errornote, ul.errorlist li {
+  background: var(--vo-red-tint);
+  color: var(--vo-red-ink);
+  border: 0;
+  border-radius: 10px;
+}
+.errors input, .errors select, .errors textarea, td ul.errorlist + input { border-color: #ef4a4a; }
+
+/* --- Messages -------------------------------------------------------------- */
+
+ul.messagelist li {
+  border: .8px solid var(--vo-line);
+  border-radius: 12px;
+  margin: 0 0 8px;
+  padding: 14px 20px 14px 44px;
+  font-size: 14px;
+  color: var(--vo-graphite);
+  background-color: #fff;
+  background-position: 18px 16px;
+  box-shadow: none;
+}
+ul.messagelist li.warning { background-color: var(--vo-cream); border-color: transparent; }
+ul.messagelist li.error { background-color: var(--vo-red-tint); border-color: transparent; color: var(--vo-red-ink); }
+
+/* --- Changelist: filters, search, pagination ------------------------------- */
+
+#changelist-filter { margin-left: 24px; }
+#changelist-filter h2 {
+  font-family: var(--vo-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--vo-label);
+  background: #fff;
+  border-bottom: .8px solid var(--vo-line);
+  padding: 14px 16px;
+}
+#changelist-filter h3 { font-size: 14px; color: var(--vo-graphite); }
+#changelist-filter details summary { font-family: var(--vo-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--vo-label); }
+#changelist-filter li.selected a:link, #changelist-filter li.selected a:visited { color: var(--vo-ink); text-decoration: underline; }
+#changelist-filter a:link, #changelist-filter a:visited { color: var(--vo-mid); }
+
+#changelist #toolbar { background: #fff; border-top: 0; border-bottom: .8px solid var(--vo-line); padding: 12px 16px; }
+#changelist .actions { background: #fff; border-top: 0; border-bottom: .8px solid var(--vo-line); padding: 12px 16px; }
+#changelist .actions.selected { background: var(--selected-row); }
+#changelist-search img { display: none; }
+
+.paginator { border-top: 0; font-family: var(--vo-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--vo-label); padding: 16px; }
+.paginator a:link, .paginator a:visited { border-radius: 999px; background: var(--vo-n50); color: var(--vo-graphite); padding: 4px 10px; }
+.paginator a.end { margin-right: 6px; }
+.paginator .this-page { color: var(--vo-ink); }
+
+/* Date hierarchy chips. */
+.xfull .toplinks, ul.toplinks { font-family: var(--vo-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+
+/* --- Nav sidebar ----------------------------------------------------------- */
+
+#nav-sidebar { border-right: .8px solid var(--vo-line); }
+#nav-sidebar .module { border: 0; border-radius: 0; border-bottom: .8px solid var(--vo-line); }
+#nav-sidebar .current-app .section:link, #nav-sidebar .current-app .section:visited { color: var(--vo-ink); }
+#nav-sidebar .current-model { background: var(--vo-n50); }
+.toggle-nav-sidebar { border: 0; border-right: .8px solid var(--vo-line); background: #fff; color: var(--vo-mid); }
+.toggle-nav-sidebar:hover, .toggle-nav-sidebar:focus { background: var(--vo-n50); }
+#nav-filter { border-radius: 999px; }
+
+/* --- Widgets: no shadows anywhere ------------------------------------------ */
+
+.calendarbox, .clockbox, .selector, .selector-available, .selector-chosen,
+.select2-container--admin-autocomplete .select2-dropdown, .timelist, .calendar {
+  box-shadow: none;
+}
+.calendar caption, .calendarbox h2 { background: #fff; color: var(--vo-ink); }
+.calendar td.selected a, .calendar td a:active { background: var(--vo-ink); color: #fff; border-radius: 999px; }
+.calendar td a:focus, .calendar td a:hover { background: var(--vo-n50); color: var(--vo-ink); border-radius: 999px; }
+.calendar td.today a { font-weight: 500; }
+.selector-chooser { background: var(--vo-n50); border-radius: 999px; }
+
+/* --- Login ----------------------------------------------------------------- */
+/* The admin makes #container the login card; here the page stays full width so the global
+   header and footer span it, and #content becomes the card. */
+
+.login { background: #fff; }
+.login #container {
+  max-width: none;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: #fff;
+}
+.login #container > .main { display: block; }
+.login #content-start { display: block; padding: 0 20px; }
+.login #content {
+  max-width: 420px;
+  margin: 72px auto 96px;
+  padding: 32px;
+  border: .8px solid var(--vo-line);
+  border-radius: 16px;
+}
+.login #content::before {
+  content: "Team sign-in";
+  display: block;
+  margin-bottom: 8px;
+  font: 400 12px/16px var(--vo-mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--vo-label);
+}
+.login #content::after {
+  content: "Vendors don't sign in: they use the secure link in their email.";
+  display: block;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: .8px solid var(--vo-line);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--vo-mid);
+}
+.login .form-row { padding: 10px 0; border-bottom: 0; }
+.login .form-row input { width: 100%; }
+.login .submit-row { border: 0; padding: 16px 0 0; }
+.login .submit-row input { width: 100%; }
+.login ul.messagelist { max-width: 420px; margin: 24px auto 0; }
+
+/* --- Dashboard: app modules side by side ------------------------------------ */
+/* Title on top; app modules in a grid; recent actions in a 280px column on the right. */
+
+.dashboard.colMS, .dashboard .colMS { margin-right: 0; }
+.dashboard #content {
+  width: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px 32px;
+  align-items: start;
+}
+.dashboard #content > h1 { grid-column: 1 / -1; margin-bottom: 0; }
+.dashboard #content > br.clear { display: none; }
+.dashboard #content-main {
+  float: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.dashboard #content-main > .module { margin: 0; }
+.dashboard td, .dashboard th { word-break: normal; overflow-wrap: normal; }
+/* The vendor-onboarding app is the tracker: it leads. */
+.dashboard #content-main > .app-onboarding { order: -1; grid-row: span 3; }
+.dashboard #content-related { float: none; width: auto; margin: 0; }
+@media (max-width: 1024px) {
+  .dashboard #content { grid-template-columns: 1fr; }
+}
+
+/* --- Recent actions (index sidebar) ---------------------------------------- */
+
+#content-related { background: transparent; }
+#content-related .module { background: #fff; }
+#content-related .module h2 {
+  font-family: var(--vo-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--vo-label);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border-bottom: .8px solid var(--vo-line);
+}
+#content-related h3 { font-family: var(--vo-mono); font-size: 12px; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; }
+
+/* --- Icons: monochrome (the admin's are green, yellow and blue) ------------ */
+/* Boolean yes/no icons keep their colour: there it is the signal. */
+
+a.addlink, a.changelink, a.viewlink, a.inlineviewlink, .related-widget-wrapper-link img,
+.object-tools a.addlink, .object-tools a.viewsitelink, #changelist-filter details summary::before,
+#content-related .actionlist li {
+  filter: grayscale(1);
+}
+.related-widget-wrapper-link img { opacity: .7; }
+
+/* --- Footer and content ----------------------------------------------------- */
+
+#footer { padding: 0; }
+/* Line content up with the global header's inset; with the nav sidebar open, a tighter gutter. */
+#content { padding: 32px var(--inset) 64px; }
+.main.shifted #content { padding-inline: 40px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}

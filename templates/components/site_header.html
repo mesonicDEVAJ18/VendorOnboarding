@@ -1,0 +1,42 @@
+{% load ui i18n %}{% comment %}
+Global header, on every page: product pages (base.html) and the Django admin (admin/base_site.html).
+  audience="team"   the reviewer-view nav (design study p.11), shown to logged-in team members. Always English.
+  audience="vendor" mark + vendor reference only; no team links. Strings are translatable.
+Anonymous visitors (the admin login page) see the mark alone.
+{% endcomment %}
+<header class="site-header" data-audience="{{ audience|default:'team' }}">
+  <div class="site-wrap site-header__inner">
+    {% if audience == "vendor" %}
+      {% include "components/mark.html" only %}
+      <span></span>
+      <div class="site-header__end">
+        {# Issue 6.1 adds the language switcher here. #}
+        {% if vendor.reference %}<span class="site-header__meta">{{ vendor.reference }}</span>{% endif %}
+      </div>
+    {% else %}
+      {% first_url "tracker" "admin:index" as home_url %}
+      {% include "components/mark.html" with href=home_url only %}
+      {% if user.is_authenticated %}
+        {% team_nav as nav_items %}
+        <nav class="site-header__nav" aria-label="Team">
+          <ul class="site-header__links">
+            {% for item in nav_items %}
+            <li>{% if item.href %}<a class="site-header__link" href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>{% else %}<span class="site-header__link site-header__link--soon" aria-disabled="true" title="Not built yet">{{ item.label }}</span>{% endif %}</li>
+            {% endfor %}
+          </ul>
+        </nav>
+        <div class="site-header__end">
+          <span class="site-header__meta" title="{{ user.get_username }}">{{ user.get_short_name|default:user.get_username }} · {% if user.is_admin_role %}Admin{% else %}Reviewer{% endif %}</span>
+          {% first_url "logout" "admin:logout" as logout_url %}
+          <form class="site-header__logout" method="post" action="{{ logout_url }}">{% csrf_token %}<button type="submit" class="site-header__text-btn">Log out</button></form>
+          {% if user.is_admin_role %}
+            {% first_url "invite_vendor" as invite_url %}
+            {% if invite_url %}<a class="site-header__cta" href="{{ invite_url }}">Invite vendor</a>{% else %}<span class="site-header__cta" aria-disabled="true" title="Arrives with issue 2.2">Invite vendor</span>{% endif %}
+          {% endif %}
+        </div>
+      {% else %}
+        <span></span><span></span>
+      {% endif %}
+    {% endif %}
+  </div>
+</header>

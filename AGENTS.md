@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3) and Gmail service (0.4) are in place; no flows exist yet.
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4) and base UI theme (0.6) are in place; no flows exist yet.
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -30,7 +30,7 @@ docs/design.pdf              System design (source of truth for behaviour)
 docs/Zamp_Design_Study.pdf   UI/UX source of truth
 pyproject.toml, uv.lock      Dependencies (uv) and pytest config
 manage.py                    Django entry point
-config/                      Project package: settings (all from env), urls, /healthz/, SMTP guard backend
+config/                      Project package: settings (all from env), urls, /healthz/, /ui/ style guide, SMTP guard backend
 accounts/                    Custom User model (team logins) with role: admin or reviewer; scoping is 1.1
 onboarding/                  Domain models (Vendor, Submission, CheckResult, Decision, Document, EmailLog,
                              AccessToken, ResubmissionRequest, AuditEvent) and a plain admin
@@ -38,6 +38,16 @@ onboarding/audit.py          Audit helper: record(), snapshot(), diff(); admin e
 onboarding/gmail/            Gmail service: get_gmail_service() → send(), fetch_inbox(), get_attachment()
                              base.py logs + audits every message; google.py is the real Gmail API backend
 onboarding/management/       gmail_authorize (OAuth consent → .env), gmail_check (live round trip)
+onboarding/emails.py         render_email(prefix, context) → subject, text, html (renders only; send via Gmail service)
+onboarding/templatetags/ui.py  {% load ui %}: status → pill mapping (pill_variant, pill_label, {% status_pill %})
+templates/                   base.html · team/base.html · vendor/base.html · email/base.{html,txt} ·
+                             components/ (site_header, site_footer, status_pill, kpi, notices, mark) ·
+                             admin/base_site.html · ui/ (style guide)
+static/css/tokens.css        Fonts + design-study tokens only (no element rules); loaded everywhere, admin too
+static/css/theme.css         Product pages: type, layout and every component
+static/css/chrome.css        Global header + footer + mark, shared by product pages and the admin
+static/css/admin.css         Django admin restyle (loaded by templates/admin/base_site.html)
+static/fonts/                Geist + Geist Mono variable woff2, self-hosted (OFL.txt must ship with them)
 tests/                       pytest suite
 .env.example                 Every env key with placeholders; copy to .env
 .env                         Secrets, gitignored (SECRET_KEY, DATABASE_URL, SUBMISSION_FORM_URL…). Never commit or print it.
@@ -54,6 +64,14 @@ tests/                       pytest suite
 - Write audit events only through `onboarding.audit.record(action, actor=…, target=…, before=…, after=…)`, inside the same `transaction.atomic()` as the action. Actions are dotted lowercase `noun.verb` names (`vendor.invited`). The actor is `"system"` (default), `"vendor"` or a team `User`. Use `snapshot()` and `diff()` to capture before/after values. Admin classes that edit records extend `AuditedAdmin`.
 - `Vendor.reference` is set to `VND-{pk:04d}` on first save. `Vendor.invited_email` raises `ValueError` if changed after creation.
 - Submission fields are typed columns. Tax IDs are a JSON list of `{"type", "value"}` pairs with a GIN index; look them up with `tax_ids__contains=[{"type": "PAN", "value": ...}]`.
+- **UI building blocks** (issue 0.6). Check `/ui/` (staff only) to see every component before building a screen.
+  - Team pages extend `team/base.html` (always English, no `{% trans %}`). Vendor pages extend `vendor/base.html` (every string translatable; pass `vendor` to show its reference). Use the classes in `static/css/theme.css`, not new one-off styles.
+  - **One global header and footer** (`components/site_header.html`, `site_footer.html`) on every page, the Django admin included; pages pick `audience="team"` or `"vendor"`, never their own chrome. Vendors never see team links. The footer credits Devaj Rathore with GitHub and LinkedIn links; keep it.
+  - The team nav (`TEAM_NAV` in `onboarding/templatetags/ui.py`) resolves by URL name, falls back to the admin stand-in (Tracker → admin index, Audit trail → audit events), else shows "soon". Register these names: `tracker`, `review_queue`, `analytics`, `audit_trail`, `invite_vendor`, `logout`. "Invite vendor" shows only to `user.is_admin_role`.
+  - The admin index shows its app modules side by side in a grid (vendor onboarding first), with recent actions on the right.
+  - Show a status with `{% load ui %}{% status_pill vendor.status %}`; never pick pill colours by hand.
+  - Emails: write `email/<name>.txt` + `.html` extending `email/base.txt` / `email/base.html` (inline styles only, and optionally `<name>_subject.txt`), render with `onboarding.emails.render_email()`, then send through the Gmail service.
+  - `tests/test_ui.py` fails on any `box-shadow` other than `none` or any `font-weight` above 500 in the stylesheets.
 
 ## What the submission must do
 

@@ -1,0 +1,220 @@
+{% extends "team/base.html" %}
+{% load ui %}
+
+{% block page_title %}Style guide{% endblock %}
+
+{% block content %}
+<section class="section hero">
+  <div class="hero__copy stack-24">
+    <span class="label">Issue 0.6 · Base UI theme</span>
+    <h1>Style guide</h1>
+    <p class="lede">Every component the product UI uses, on one page. 2 fonts, 13 colour tokens, 4 status pills, 0 shadows.</p>
+    <div class="row">
+      <a class="btn" href="#components">See components</a>
+      <a class="link-arrow" href="{% url 'admin:index' %}">Open the tracker</a>
+    </div>
+  </div>
+  <div class="hero__art art art--atmosphere" aria-hidden="true">
+    <div class="card card--tight hero__float stack-16">
+      <div class="row" style="justify-content:space-between"><span class="label">VND-0042 · 6/6 Risk</span>{% status_pill "under_review" %}</div>
+      <p class="ink">Bank account changed on resubmission</p>
+      <div class="diff small"><span class="diff__before mono">…6789</span><span class="diff__arrow">→</span><span class="diff__after mono">…1230</span></div>
+    </div>
+  </div>
+</section>
+
+{# --- Reviewer view (design study p.11) --- #}
+<section class="section" aria-labelledby="sg-reviewer">
+  <div class="section-head">
+    <h2 id="sg-reviewer">The reviewer's view</h2>
+    <span class="label">{{ rows|length }} sample rows</span>
+  </div>
+  <div class="kpis">
+    {% include "components/kpi.html" with label="In pipeline" value=142 %}
+    {% include "components/kpi.html" with label="Auto-approved" value=81 unit="%" %}
+    {% include "components/kpi.html" with label="Needs judgement" value=7 alert=True %}
+    {% include "components/kpi.html" with label="Median time to decision" value="1.6" unit="days" %}
+  </div>
+  <div class="table-scroll" style="margin-top:32px">
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Vendor</th><th scope="col">Stage</th><th scope="col">Status</th><th scope="col">Reason</th><th scope="col">Last action</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr{% if row.inactive %} class="is-inactive"{% endif %}>
+          <td class="name">{{ row.vendor }}</td>
+          <td class="mono">{{ row.stage }}</td>
+          <td>{% status_pill row.status %}</td>
+          <td>{{ row.reason }}</td>
+          <td class="mono">{{ row.last }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{# --- Type --- #}
+<section class="section split-25-75" id="components" aria-labelledby="sg-type">
+  <div class="stack-8"><span class="label">01 · Type</span><h3 id="sg-type">Geist, tight and medium</h3><p class="secondary small">Headings at weight 500, never bold.</p></div>
+  <div class="stack-24">
+    <div class="stack-8"><span class="label">Section H2 · 40/39 · −1.4px</span><h2>Six checks, one clear status</h2></div>
+    <div class="stack-8"><span class="label">Section H2 alt · 32/33</span><p class="h2-alt" role="heading" aria-level="2">Bank account changed on resubmission</p></div>
+    <div class="stack-8"><span class="label">Step H4 · 38/40</span><p class="h4" role="heading" aria-level="4">Review</p></div>
+    <div class="stack-8"><span class="label">Card H3 · 22/26</span><h3>PAN inside the GSTIN differs</h3></div>
+    <div class="stack-8"><span class="label">Body · 16/24</span><p>Reasons are plain sentences. The vendor is told exactly what to fix, and every step is recorded in an audit trail.</p></div>
+    <div class="stack-8"><span class="label">Mono label · uppercase · +0.06em</span><p class="label label--lg">6/6 Risk · 14:02 IST · VND-0042</p></div>
+  </div>
+</section>
+
+{# --- Colour --- #}
+<section class="section split-25-75" aria-labelledby="sg-colour">
+  <div class="stack-8"><span class="label">02 · Colour</span><h3 id="sg-colour">Monochrome first</h3><p class="secondary small">{{ swatches|length }} tokens. Accents only point at something.</p></div>
+  <div class="grid-3">
+    {% for name, token, hex in swatches %}
+    <div class="swatch">
+      <div class="swatch__chip" style="background:var({{ token }})"></div>
+      <div><div class="ink small">{{ name }}</div><div class="label">{{ hex }} · {{ token }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# --- Buttons and chips --- #}
+<section class="section split-25-75" aria-labelledby="sg-actions">
+  <div class="stack-8"><span class="label">03 · Actions</span><h3 id="sg-actions">Pills, not squares</h3><p class="secondary small">1 primary action per view.</p></div>
+  <div class="stack-24">
+    <div class="row">
+      <button class="btn" type="button">Invite vendor</button>
+      <button class="btn btn--ghost" type="button">Refresh</button>
+      <button class="btn btn--sm" type="button">Approve</button>
+      <button class="btn" type="button" disabled>Submitting</button>
+      <a class="link-arrow" href="#sg-actions">View audit trail</a>
+    </div>
+    <div class="row">
+      <span class="chip">All</span>
+      <span class="chip chip--active">Under review · 7</span>
+      <span class="chip">Action needed · 12</span>
+      <span class="chip chip--alert">Fraud signal</span>
+      <span class="chip chip--lg">India rule pack</span>
+    </div>
+  </div>
+</section>
+
+{# --- Status pills and outcomes --- #}
+<section class="section split-25-75" aria-labelledby="sg-status">
+  <div class="stack-8"><span class="label">04 · Status</span><h3 id="sg-status">One accent each</h3><p class="secondary small">{{ statuses|length }} statuses, 4 pill styles.</p></div>
+  <div class="stack-24">
+    <table class="table">
+      <thead><tr><th scope="col">Status value</th><th scope="col">Pill</th><th scope="col">Style</th></tr></thead>
+      <tbody>
+        {% for value, label in statuses %}
+        <tr><td class="mono">{{ value }}</td><td>{% status_pill value %}</td><td class="mono">{{ value|pill_variant }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="row">
+      {% for value, label in outcomes %}<span class="outcome outcome--{{ value }}">{{ label }}</span>{% endfor %}
+    </div>
+  </div>
+</section>
+
+{# --- Cards --- #}
+<section class="section split-25-75" aria-labelledby="sg-cards">
+  <div class="stack-8"><span class="label">05 · Cards</span><h3 id="sg-cards">Soft cards, hairlines</h3><p class="secondary small">16px radius, 0.8px border, 0 shadows.</p></div>
+  <div class="grid-2">
+    <div class="card stack-8"><span class="label">Built audited</span><h3>Every action, recorded</h3><p>12 audit events for VND-0042, each with before and after values.</p></div>
+    <div class="card card--cream stack-8"><span class="label">Cream surface</span><h3>Warm, quiet</h3><p>For grouping without adding a border.</p></div>
+    <div class="card card--olive stack-8"><span class="label">Approved</span><h3>81% auto-approved</h3><p>Olive is the approved accent.</p></div>
+    <div class="card card--indigo stack-8"><span class="label">Indigo</span><h3>1.6 days to decision</h3><p>The median, invite to decision.</p></div>
+    <div class="card card--pink stack-8"><span class="label">Pink</span><h3>3 fraud signals caught</h3><p>Duplicates, bank swaps, unknown senders.</p></div>
+    <div class="art" style="min-height:220px;padding:24px;display:flex;align-items:end">
+      <div class="card card--tight" style="width:100%"><span class="label">On colour field</span><p class="ink">Product UI floats on art as a white card.</p></div>
+    </div>
+  </div>
+</section>
+
+{# --- Stage list --- #}
+<section class="section split-25-75" aria-labelledby="sg-stages">
+  <div class="stack-8"><span class="label">06 · Pipeline</span><h3 id="sg-stages">Stages 0–5</h3><p class="secondary small">{{ stages|length }} stages, each with a named check and a reason.</p></div>
+  <ol class="stages">
+    {% for s in stages %}
+    <li class="stage{% if s.inactive %} is-inactive{% endif %}">
+      <span class="stage__counter">{{ s.counter }}</span>
+      <div><div class="stage__name">{{ s.name }}</div><p class="stage__reason">{{ s.reason }}</p></div>
+      {% if s.outcome %}<span class="outcome outcome--{{ s.outcome }}">{{ s.outcome }}</span>{% else %}<span class="outcome">—</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+{# --- Evidence and diff --- #}
+<section class="section split-25-75" aria-labelledby="sg-diff">
+  <div class="stack-8"><span class="label">07 · Evidence</span><h3 id="sg-diff">Before → after</h3><p class="secondary small">Version 1 → version 2.</p></div>
+  <dl class="pairs">
+    <dt>Account number</dt><dd><span class="diff"><span class="diff__before mono">50100123456789</span><span class="diff__arrow">→</span><span class="diff__after mono">91802004561230</span></span></dd>
+    <dt>Holder name</dt><dd><span class="diff"><span class="diff__before">Acme Technologies Pvt Ltd</span><span class="diff__arrow">→</span><span class="diff__after">Rahul Sharma</span></span></dd>
+    <dt>IFSC</dt><dd class="mono">HDFC0001234</dd>
+  </dl>
+</section>
+
+{# --- Forms --- #}
+<section class="section split-25-75" aria-labelledby="sg-forms">
+  <div class="stack-8"><span class="label">08 · Forms</span><h3 id="sg-forms">Fields</h3><p class="secondary small">Identifiers in English letters. 2 entries for the account number.</p></div>
+  <form class="form card" onsubmit="return false">
+    <fieldset class="fieldset">
+      <legend class="label">Company</legend>
+      <div class="field">
+        <label class="field__label" for="sg-legal">Legal name</label>
+        <input id="sg-legal" type="text" value="Acme Technologies Pvt Ltd">
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label class="field__label" for="sg-entity">Entity type</label>
+          <select id="sg-entity"><option>Company</option><option>LLP / partnership</option><option>Individual</option></select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="sg-email">Contact email</label>
+          <input id="sg-email" type="email" value="accounts@acme.example" readonly>
+          <span class="field__help">The invited address. It cannot be changed.</span>
+        </div>
+      </div>
+      <div class="field has-error">
+        <label class="field__label" for="sg-ifsc">IFSC</label>
+        <input id="sg-ifsc" class="mono" type="text" value="HDFC00123" aria-invalid="true" aria-describedby="sg-ifsc-err">
+        <span class="field__error" id="sg-ifsc-err">IFSC code should be 11 characters, like HDFC0001234.</span>
+      </div>
+      <div class="field">
+        <label class="field__label" for="sg-trade">Trade name <span class="optional">(optional)</span></label>
+        <textarea id="sg-trade" placeholder="Name the business trades under"></textarea>
+      </div>
+      <label class="check"><input type="checkbox" checked> <span>I am not GST-registered and will send a declaration instead.</span></label>
+    </fieldset>
+    <div class="form-actions"><button class="btn" type="submit">Submit</button><a class="link-arrow" href="#sg-forms">Request a full resubmission</a></div>
+  </form>
+</section>
+
+{# --- Notices --- #}
+<section class="section split-25-75" aria-labelledby="sg-notices">
+  <div class="stack-8"><span class="label">09 · Notices</span><h3 id="sg-notices">Messages</h3><p class="secondary small">3 kinds, from Django messages.</p></div>
+  <ul class="notices">
+    <li class="notice notice--success">Invite sent to accounts@acme.example for VND-0042.</li>
+    <li class="notice notice--info">Version 2 received. All 6 stages are running again.</li>
+    <li class="notice notice--error">This link expired 2 days ago. Request a new one below.</li>
+  </ul>
+</section>
+
+{# --- Email --- #}
+<section class="section split-25-75" aria-labelledby="sg-email">
+  <div class="stack-8"><span class="label">10 · Email</span><h3 id="sg-email">Email layout</h3><p class="secondary small">600px, inline styles, 1 pill CTA.</p></div>
+  <div class="stack-16">
+    <p class="label">Subject · {{ email.subject }}</p>
+    <iframe src="{% url 'styleguide_email' %}" title="Sample email" class="card card--flush" style="width:100%;height:640px;border:.8px solid var(--line)"></iframe>
+    <details>
+      <summary class="label" style="cursor:pointer">Plain-text twin</summary>
+      <pre class="card small" style="white-space:pre-wrap;margin-top:12px">{{ email.text }}</pre>
+    </details>
+  </div>
+</section>
+{% endblock %}
