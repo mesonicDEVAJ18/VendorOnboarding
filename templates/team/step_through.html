@@ -1,21 +1,21 @@
 {% extends "team/base.html" %}
 {% load ui static %}
 {% comment %}
-Stage step-through (issue 2.10): every check of one run (one submission version), stage by stage.
+Stage step-through (issue 2.10): every check of one verification run (one submission version, #61), stage by stage.
 Without ?stage the whole run shows; Prev/Next (?stage=N) reveal stages 0..N one at a time, server-side.
 "Replay" (static/js/step_through.js) reveals them in order with 200 ms fades; reduced motion shows the final state.
 Team view: internal notes and evidence are shown here, never to the vendor.
 {% endcomment %}
 
-{% block page_title %}{{ vendor.reference }} v{{ submission.version }} · Step-through{% endblock %}
+{% block page_title %}{{ vendor.reference }} · Verification run {{ submission.version }}{% endblock %}
 
 {% block content %}
 <section class="section split-25-75">
   <div class="stack-24">
     <div class="stack-8">
-      <span class="label">{{ vendor.reference }} · Run</span>
+      <span class="label">{{ vendor.reference }} · Verification run {{ submission.version }}</span>
       <h1 class="h2-alt">{{ vendor.name }}</h1>
-      <p class="secondary small">Version {{ submission.version }} · {{ submission.get_kind_display }} · {{ submission.created_at|date:"j M, H:i" }}</p>
+      <p class="secondary small">{{ submission.kind|run_label }} · <span class="mono">{{ submission.created_at|date:"j M, H:i" }}</span></p>
     </div>
     <div class="stack-8">
       <span class="label">Result</span>
@@ -33,10 +33,10 @@ Team view: internal notes and evidence are shown here, never to the vendor.
     </div>
     {% if versions|length > 1 %}
     <div class="stack-8">
-      <span class="label">Versions</span>
+      <span class="label">Verification runs</span>
       <ul class="list small">
         {% for number, kind in versions %}
-        <li{% if number == submission.version %} aria-current="page"{% endif %}><a href="{% url 'step_through' vendor.reference number %}">v{{ number }}</a> · <span class="secondary">{{ kind|cut:"_"|capfirst }}</span></li>
+        <li{% if number == submission.version %} aria-current="page"{% endif %}><a href="{% url 'step_through' vendor.reference number %}">Run {{ number }}</a> · <span class="secondary">{{ kind|run_label }}</span></li>
         {% endfor %}
       </ul>
     </div>
@@ -46,7 +46,7 @@ Team view: internal notes and evidence are shown here, never to the vendor.
   <div class="stack-24">
     {% if changes %}
     <div class="card stack-16">
-      <span class="label">Changed from v{{ submission.version|add:"-1" }}</span>
+      <span class="label">Changed since run {{ submission.version|add:"-1" }}</span>
       <dl class="pairs">
         {% for change in changes %}
         <dt>{{ change.field }}</dt>

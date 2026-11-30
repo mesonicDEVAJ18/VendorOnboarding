@@ -3,7 +3,7 @@
 {% comment %}
 Vendor status page (issue 2.8). Live from the invite: stages 0–5 show as waiting until inputs arrive.
 No polling and no WebSockets (invariant 14): Refresh posts here, reads the inbox for this vendor, then reloads.
-Context: vendor, submission (latest version or None), headline, stages (from views.vendor_stages), fix_count,
+Context: vendor, submission (latest version = latest verification run, or None), headline, stages (from views.vendor_stages), fix_count,
 documents (usable, received), checked_at. Review/reject reasons never appear here (invariant 5).
 {% endcomment %}
 
@@ -30,7 +30,7 @@ documents (usable, received), checked_at. Review/reject reasons never appear her
 <section class="section stack-16" aria-labelledby="stages-title">
   <div class="row" style="justify-content:space-between">
     <h2 class="h2-alt" id="stages-title">{% translate "6 stages" %}</h2>
-    {% if submission %}<span class="label">{% blocktranslate with version=submission.version kind=submission.get_kind_display %}Version {{ version }} · {{ kind }}{% endblocktranslate %}</span>{% endif %}
+    {% if submission %}<span class="label">{% blocktranslate with run=submission.version kind=submission.kind|run_label %}Verification run {{ run }} · {{ kind }}{% endblocktranslate %}</span>{% endif %}
   </div>
   <ol class="stages">
     {% for stage in stages %}

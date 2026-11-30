@@ -63,7 +63,8 @@ def test_tracker_filters(reviewer_client, loaded):
 def test_vendor_detail(reviewer_client, loaded):
     vendor = loaded["clean"]
     html = reviewer_client.get(reverse("vendor_detail", args=[vendor.reference])).content.decode()
-    assert "2 versions" in html and "Documents received" in html
+    assert "2 verification runs" in html and "Form submitted" in html and "Documents received" in html
+    assert "A verification run starts each time something arrives" in html
     assert "3 documents" in html and "Archived" in html
     assert "OUT · invite" in html and "IN · inbound" in html and "OUT · approval" in html
     assert "decision.made" in html and reverse("record_pack", args=[vendor.reference]) in html

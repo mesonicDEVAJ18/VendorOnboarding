@@ -40,7 +40,7 @@ def test_after_the_form_the_document_stages_wait(client, vendor, status_path):
     html = page(client, status_path)
     assert "Details in. Waiting for your documents." in html
     assert "Runs when your documents arrive." in html
-    assert "Version 1 · Initial" in html and "Passed." in html
+    assert "Verification run 1 · Form submitted" in html and "Passed." in html
 
 
 def test_refresh_reads_this_vendors_mail_and_reruns(client, vendor, status_path, fake_gmail):
@@ -53,7 +53,7 @@ def test_refresh_reads_this_vendors_mail_and_reruns(client, vendor, status_path,
     assert "New email received. Every stage ran again." in html
     assert "Approved. Every check passed." in html
     assert "3 documents received" in html and "BANK_acme_cheque.pdf" in html
-    assert "Version 2 · Documents received" in html
+    assert "Verification run 2 · Documents received" in html
     vendor.refresh_from_db()
     assert vendor.status == Vendor.Status.APPROVED
 

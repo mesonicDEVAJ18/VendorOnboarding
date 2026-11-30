@@ -284,3 +284,14 @@ def test_header_shows_the_whole_email_smaller_as_it_grows(email, modifier):
     css = _css("css/chrome.css")
     meta = re.search(r"\.site-header__meta\s*\{[^}]*\}", css).group(0)
     assert "ellipsis" not in meta and "overflow" not in meta
+
+
+@pytest.mark.parametrize("kind, label", [
+    ("initial", "Form submitted"), ("documents", "Documents received"), ("correction", "Correction"),
+    ("full_resubmission", "Full resubmission"), ("renewal", "Document renewal"),
+])
+def test_run_label(kind, label):
+    """#61: a version is shown as a verification run, captioned by what arrived."""
+    from onboarding.templatetags.ui import run_label
+
+    assert str(run_label(kind)) == label

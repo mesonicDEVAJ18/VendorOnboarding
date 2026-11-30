@@ -1,7 +1,7 @@
 {% extends "team/base.html" %}
 {% load ui %}
 {% comment %}
-One vendor (issue 2.11): summary, version history (each version is one run; links to the step-through),
+One vendor (issue 2.11): summary, verification runs (#61: one per submission version; links to the step-through),
 documents (hashes only), emails and the audit trail. Context from team_views.vendor_detail.
 {% endcomment %}
 
@@ -39,15 +39,18 @@ documents (hashes only), emails and the audit trail. Context from team_views.ven
     </div>
 
     <div class="stack-16">
-      <h2 class="h2-alt">{{ versions|length }} version{{ versions|length|pluralize }}</h2>
+      <div class="stack-4">
+        <h2 class="h2-alt">{{ versions|length }} verification run{{ versions|length|pluralize }}</h2>
+        <p class="secondary small">A verification run starts each time something arrives; every check runs on everything received so far.</p>
+      </div>
       {% if versions %}
       <table class="table">
-        <thead><tr><th scope="col">Version</th><th scope="col">Changed</th><th scope="col">Checks</th><th scope="col">Decision</th></tr></thead>
+        <thead><tr><th scope="col">Run</th><th scope="col">What arrived</th><th scope="col">Checks</th><th scope="col">Decision</th></tr></thead>
         <tbody>
           {% for v in versions %}
           <tr>
-            <td class="name"><a href="{% url 'step_through' vendor.reference v.submission.version %}">v{{ v.submission.version }}</a><div class="small secondary">{{ v.submission.get_kind_display }} · <span class="mono">{{ v.submission.created_at|date:"j M, H:i" }}</span></div></td>
-            <td class="small">{{ v.submission.changed_fields|join:", "|truncatechars:90|default:"—" }}</td>
+            <td class="name"><a href="{% url 'step_through' vendor.reference v.submission.version %}">Run {{ v.submission.version }}</a><div class="small secondary mono">{{ v.submission.created_at|date:"j M, H:i" }}</div></td>
+            <td class="small"><span class="ink">{{ v.submission.kind|run_label }}</span><div class="secondary">{{ v.submission.changed_fields|join:", "|truncatechars:90|default:"No field changed" }}</div></td>
             <td class="mono">{{ v.checks }} · {{ v.counts.pass }} pass{% if v.counts.warn %} · {{ v.counts.warn }} warn{% endif %}{% if v.counts.fix %} · {{ v.counts.fix }} fix{% endif %}{% if v.counts.review %} · {{ v.counts.review }} review{% endif %}{% if v.counts.reject %} · {{ v.counts.reject }} reject{% endif %}</td>
             <td>{% if v.decision %}{% status_pill v.decision.status %}{% else %}<span class="secondary small">Waiting for documents</span>{% endif %}</td>
           </tr>

@@ -70,9 +70,9 @@ def test_later_version_shows_what_changed(reviewer_client, with_documents):
     run_version(vendor, kind=Submission.Kind.FULL_RESUBMISSION, account_number="50100999999999",
                 account_number_confirm="50100999999999")
     html = reviewer_client.get(url(vendor, 2)).content.decode()
-    assert "Changed from v1" in html
+    assert "Changed since run 1" in html
     assert "50100123456789" in html and "50100999999999" in html and "diff__before" in html
-    assert f'href="{url(vendor, 1)}">v1' in html
+    assert f'href="{url(vendor, 1)}">Run 1</a> · <span class="secondary">Form submitted' in html
 
 
 def test_unknown_version_is_404(reviewer_client, vendor):

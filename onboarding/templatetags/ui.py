@@ -115,3 +115,22 @@ def meta_size(email) -> str:
         if length <= limit:
             return modifier
     return "site-header__email--xs"
+
+
+# --- Verification runs (#61) ---------------------------------------------------------------
+# In the UI a submission version is a "verification run": every check runs on everything
+# received so far, each time something arrives. Captions say what arrived.
+
+RUN_LABELS = {
+    "initial": _("Form submitted"),
+    "documents": _("Documents received"),
+    "correction": _("Correction"),
+    "full_resubmission": _("Full resubmission"),
+    "renewal": _("Document renewal"),
+}
+
+
+@register.filter
+def run_label(kind) -> str:
+    """What started a verification run, from Submission.kind."""
+    return RUN_LABELS.get(str(kind), str(kind).replace("_", " ").capitalize())
