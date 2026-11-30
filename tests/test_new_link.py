@@ -154,7 +154,14 @@ def test_new_link_is_post_only(client, vendor):
 
 
 def test_new_link_supersedes_the_old_one(client, vendor, site):
-    old = access.issue(vendor, Purpose.STATUS)
+    old = access.issue(vendor, Purpose.FORM)
     request_new_link(client, old.raw)
     assert client.get(path_of(old)).status_code == 410
+    assert client.get(emailed_path(site.outbox()[0])).status_code == 200
+
+
+def test_status_links_do_not_supersede_each_other(client, vendor, site):
+    old = access.issue(vendor, Purpose.STATUS)
+    request_new_link(client, old.raw)
+    assert client.get(path_of(old)).status_code == 200  # read-only: still works until it expires
     assert client.get(emailed_path(site.outbox()[0])).status_code == 200

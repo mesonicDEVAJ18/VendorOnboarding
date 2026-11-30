@@ -17,7 +17,8 @@ Rules:
 - A link lives ``settings.VENDOR_LINK_TTL`` (5 days), measured with ``clock.now()``.
 - Form and correction links are spent when the vendor submits (``consume``). Status
   links can be opened until they expire, so the status page's Refresh works.
-- Issuing a link expires the vendor's earlier live links for the same purpose.
+- Issuing a form or correction link expires the vendor's earlier live ones for that
+  purpose. Status links never supersede each other: each stays usable until it expires.
 - The token is random, signed with a purpose-specific salt (a form token does not
   even verify on a status URL), and stored only as a SHA-256 hash.
 """
@@ -106,13 +107,18 @@ def link_url(purpose, raw: str) -> str:
 
 
 def issue(vendor, purpose, *, actor=None) -> IssuedLink:
-    """Create a link for ``vendor`` and ``purpose``; earlier live ones for it expire."""
+    """Create a link for ``vendor`` and ``purpose``. Earlier live form/correction links expire."""
     purpose = Purpose(purpose)
     raw = _signer(purpose).sign(secrets.token_urlsafe(32))
     with transaction.atomic():
         now = clock.now()
-        live = AccessToken.objects.select_for_update().filter(
-            vendor=vendor, purpose=purpose, expires_at__gt=now, used_at__isnull=True
+        # A new form or correction link replaces the old one (only one can be filled in).
+        # Status links are read-only, so each email's link keeps working until it expires:
+        # an approval email must not break the status page the vendor already has open.
+        live = AccessToken.objects.none() if purpose not in SINGLE_USE else (
+            AccessToken.objects.select_for_update().filter(
+                vendor=vendor, purpose=purpose, expires_at__gt=now, used_at__isnull=True
+            )
         )
         for old in live:
             before = snapshot(old, ["expires_at"])

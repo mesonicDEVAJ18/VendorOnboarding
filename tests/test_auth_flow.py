@@ -157,8 +157,8 @@ def test_no_token_or_hash_ever_reaches_the_audit_log(client, vendor, site, clock
     link = access.issue(vendor, Purpose.FORM)
     raws.append(link.raw)
     access.consume(link.token)
-    raws.append(access.issue(vendor, Purpose.STATUS).raw)
-    raws.append(access.issue(vendor, Purpose.STATUS).raw)  # supersedes
+    raws.append(access.issue(vendor, Purpose.FORM).raw)
+    raws.append(access.issue(vendor, Purpose.FORM).raw)  # supersedes
     clock.advance(timedelta(days=6))
     client.post(reverse("vendor_new_link", args=[raws[-1]]))
 
