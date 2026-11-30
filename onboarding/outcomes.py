@@ -1,7 +1,7 @@
 """What happens after a status is decided (registered with ``engine.on_decision``).
 
 Handlers run after the decision commits, outside any transaction, so they may email.
-Flow 2 wires approval (issue 2.7). Flow 3 adds action needed (3.1), Flow 4 adds
+Flow 2 wires approval (issue 2.7), Flow 3 action needed (3.1). Flow 4 adds
 rejection (4.2) and review alerts (4.3).
 """
 
@@ -39,4 +39,42 @@ def send_approval(vendor, decision) -> EmailLog:
     return get_gmail_service().send(
         to=vendor.invited_email, subject=email.subject, text=email.text, html=email.html,
         kind=EmailLog.Kind.APPROVAL, vendor=vendor,
+    )
+
+
+@on_decision(Decision.Status.ACTION_NEEDED)
+def action_needed(vendor, decision):
+    """The pending email: every fix item with its reason, and a correction link (issue 3.1)."""
+    send_pending(vendor, decision)
+
+
+def fix_items(submission) -> list[str]:
+    """The vendor messages of a run's fix items, in stage order.
+
+    Only ``fix`` results: review and reject reasons stay internal (invariant 5), and
+    their rows store no vendor message anyway.
+    """
+    if submission is None:
+        return []
+    results = submission.check_results.filter(outcome=Outcome.FIX).order_by("stage", "id")
+    return [r.vendor_message for r in results if r.vendor_message]
+
+
+def send_pending(vendor, decision) -> EmailLog:
+    """Email the fix list with a fresh correction link (it supersedes the previous one)."""
+    correction = access.issue(vendor, access.Purpose.CORRECTION, actor="system")
+    status = access.issue(vendor, access.Purpose.STATUS, actor="system")
+    items = fix_items(decision.submission)
+    with translation.override(vendor.language):
+        email = render_email("email/pending", {
+            "vendor": vendor,
+            "items": items,
+            "status_url": status.url,
+            "cta_url": correction.url,
+            "cta_label": translation.gettext("Fix the flagged items"),
+            "days": settings.VENDOR_LINK_TTL.days,
+        })
+    return get_gmail_service().send(
+        to=vendor.invited_email, subject=email.subject, text=email.text, html=email.html,
+        kind=EmailLog.Kind.PENDING, vendor=vendor,
     )

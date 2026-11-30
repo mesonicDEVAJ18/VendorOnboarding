@@ -1,0 +1,11 @@
+{% extends "email/base.txt" %}
+{% load i18n %}
+{% block heading %}{% translate "A few things to fix" %}{% endblock %}
+{% block content %}{% blocktranslate with name=vendor.name %}We checked the details for {{ name }}. These need fixing before we can finish:{% endblocktranslate %}
+{% for item in items %}{{ forloop.counter }}. {{ item }}
+{% endfor %}
+{% translate "The link below opens only the fields we flagged. Every check runs again when you submit. To change anything else, open it and choose Request a full resubmission." %}
+{% blocktranslate count days=days %}The link works for {{ days }} day.{% plural %}The link works for {{ days }} days.{% endblocktranslate %}{% endblock %}
+{% block cta %}{{ block.super }}
+{% translate "See every check on your status page" %}: {{ status_url }}
+{% endblock %}

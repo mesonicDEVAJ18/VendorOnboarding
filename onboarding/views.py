@@ -27,8 +27,9 @@ NEW_LINK_THROTTLE = timedelta(minutes=10)
 def new_link_purpose(token):
     """Which link to send in place of ``token``.
 
-    A spent form or correction link, a form link once the form is in, or a finished
-    onboarding, gets a status link: there is nothing left to fill in. Otherwise the vendor gets the same kind again.
+    A spent form or correction link, a form link once the form is in, a correction
+    link once nothing needs fixing, or a finished onboarding, gets a status link:
+    there is nothing left to fill in. Otherwise the vendor gets the same kind again.
     """
     if token.vendor.status in access.FINAL_STATUSES:
         return access.Purpose.STATUS
@@ -36,6 +37,8 @@ def new_link_purpose(token):
         return access.Purpose.STATUS
     if token.purpose == access.Purpose.FORM and token.vendor.submissions.exists():
         return access.Purpose.STATUS  # the form is in; a second one would be a correction (Flow 3)
+    if token.purpose == access.Purpose.CORRECTION and token.vendor.status != Vendor.Status.ACTION_NEEDED:
+        return access.Purpose.STATUS  # nothing is waiting to be fixed any more
     return access.Purpose(token.purpose)
 
 
@@ -167,7 +170,7 @@ def send_form_received(vendor, submission):
 HEADLINES = {
     Vendor.Status.INVITED: gettext_lazy("Waiting for your details and documents."),
     Vendor.Status.SUBMITTED: gettext_lazy("Details in. Waiting for your documents."),
-    Vendor.Status.ACTION_NEEDED: gettext_lazy("A few things need fixing. They're listed below."),
+    Vendor.Status.ACTION_NEEDED: gettext_lazy("A few things need fixing. They're listed below, and we've emailed you a link to fix them."),
     Vendor.Status.UNDER_REVIEW: gettext_lazy("Our team is checking a few details. Nothing is needed from you."),
     Vendor.Status.APPROVED: gettext_lazy("Approved. Every check passed."),
     Vendor.Status.REJECTED: gettext_lazy("We can't onboard this vendor. We've emailed you."),
