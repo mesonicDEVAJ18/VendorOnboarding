@@ -6,6 +6,8 @@ but belongs to no real business.
 
 from datetime import date, timedelta
 
+from .rules.validators import gstin_check_char
+
 # GSTIN = state code 27 (Maharashtra) + PAN + entity 1 + Z + check digit.
 ACME_PAN = "AAACA1234F"
 ACME_GSTIN = "27AAACA1234F1ZA"
@@ -59,3 +61,21 @@ def german_gmbh(**overrides) -> dict:
 
 INDIA_DOCUMENTS = ("PAN_acme.pdf", "GST_acme.pdf", "BANK_acme_cheque.pdf")
 GENERIC_DOCUMENTS = ("TRC_beispiel.pdf", "BANK_beispiel_letter.pdf")
+
+
+PAN_LETTER = {"company": "C", "individual": "P", "sole_proprietor": "P", "llp_partnership": "F"}
+
+
+def india_ids(n: int, *, entity_type="company", state_code="27") -> dict:
+    """Distinct, valid-format IDs for the n-th fictional Indian vendor (PAN, GSTIN, account, IFSC)."""
+    letters = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+    pan = f"AA{letters[n % 24]}{PAN_LETTER.get(entity_type, 'C')}{letters[(n * 7) % 24]}{1000 + n:04d}{letters[(n * 3) % 24]}"
+    gstin = f"{state_code}{pan}1Z"
+    gstin += gstin_check_char(gstin)
+    account = f"{50100000000000 + n * 7919}"
+    return {
+        "tax_ids": [{"type": "PAN", "value": pan}, {"type": "GSTIN", "value": gstin}],
+        "account_number": account,
+        "account_number_confirm": account,
+        "bank_id_value": f"HDFC000{1000 + n:04d}",
+    }

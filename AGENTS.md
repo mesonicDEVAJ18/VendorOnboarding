@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. **Flow 1 (authentication, epic #2) is done**: team login and the role map (1.1), team management (1.2), vendor access tokens (1.3), the expired-link page (1.4) and its tests (1.5). **Flow 2 (happy path, epic #3) is in progress**: invite vendor (2.2), the vendor form (2.3), the rules engine framework (2.4), inbox intake (2.5), the stage 1–4 checks (2.6), approval + archive (2.7) and the vendor status page (2.8) are done.
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. **Flow 1 (authentication, epic #2) is done**: team login and the role map (1.1), team management (1.2), vendor access tokens (1.3), the expired-link page (1.4) and its tests (1.5). **Flow 2 (happy path, epic #3) is in progress**: invite vendor (2.2), the vendor form (2.3), the rules engine framework (2.4), inbox intake (2.5), the stage 1–4 checks (2.6), approval + archive (2.7) the vendor status page (2.8) and the fixture vendors (2.1) are done.
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -40,7 +40,8 @@ onboarding/                  Domain models (Vendor, Submission, CheckResult, Dec
 onboarding/audit.py          Audit helper: record(), snapshot(), diff(); admin edits are audited
 onboarding/gmail/            Gmail service: get_gmail_service() → send(), fetch_inbox(), get_attachment()
                              base.py logs + audits every message; google.py is the real Gmail API backend
-onboarding/management/       gmail_authorize (OAuth consent → .env), gmail_check (live round trip), process_inbox
+onboarding/management/       gmail_authorize (OAuth consent → .env), gmail_check (live round trip), process_inbox,
+                             load_fixtures
 onboarding/emails.py         render_email(prefix, context) → subject, text, html (renders only; send via Gmail service)
 onboarding/templatetags/ui.py  {% load ui %}: status → pill mapping (pill_variant, pill_label, {% status_pill %})
 static/js/vendor_form.js     Shows the chosen country's rule-pack blocks on the vendor form (progressive)
@@ -67,6 +68,7 @@ onboarding/rules/checks/     One module per stage (stage0–stage4; stage 5 is i
 onboarding/rules/validators.py  PAN, GSTIN (+ mod-36 check digit), IFSC, SWIFT, routing (ABA), sort code, IBAN (mod-97),
                              account numbers, tax ID, E.164 phone, email
 onboarding/rules/names.py    normalise() / names_match(): case, punctuation, M/s and legal suffixes ignored
+onboarding/fixture_vendors.py  The fixture vendors (2.1): fixtures(), load(); driven through the real services with fake Gmail
 onboarding/samples.py        Fictional vendors with valid-format IDs (india_company(), german_gmbh()) for tests and fixtures
 onboarding/rules/packs.py    Country rule packs: INDIA, GENERIC, pack_for(country), INDIA_STATES (GST codes), IBAN_COUNTRIES
 onboarding/urls.py           Vendor routes (/v/...)
@@ -499,7 +501,7 @@ Run everything through uv. Local setup: copy `.env.example` to `.env`, fill it i
 - Authorise Gmail (a person runs this once, locally; it opens a browser): `uv run python manage.py gmail_authorize` (writes `GMAIL_REFRESH_TOKEN` to `.env`; add `--print` to copy it to Render)
 - Check Gmail live: `uv run python manage.py gmail_check [--send-to ADDRESS] [--fetch]`
 - Read the inbox now (matches replies, stores documents, re-runs the pipeline): `uv run python manage.py process_inbox [--reference VND-0042]`
-- Load the fixture vendors: _TBD (issue 2.1)_
+- Load the fixture vendors: `uv run python manage.py load_fixtures [KEY ...]` (8 vendors: a clean one per pack and one per edge case, run through the real pipeline with fake Gmail, so no email leaves the machine; prints each status-page link). Existing ones are kept, because records are append-only; for a clean slate run `uv run python manage.py flush` first. Edge 3 stops at version 1 (missing GST) until Flow 3/4 add the resubmission and the bank-change check.
 - Run the daily job: _TBD (issue 5.2)_
 
 ## Open items

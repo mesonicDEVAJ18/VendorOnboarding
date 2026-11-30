@@ -1,0 +1,148 @@
+"""Fixture vendors (issue 2.1): one clean vendor per pack plus one per edge case.
+
+Each one is driven through the real services (invite -> form -> emailed documents →
+inbox intake -> pipeline -> decision -> emails -> archive) with the fake Gmail swapped
+in, so every record, email log and audit event is what production would write.
+All data is fictional, with valid-format IDs (onboarding.samples).
+
+Records are append-only, so vendors are never deleted: a fixture whose invited
+address already exists is skipped. For a clean slate run ``manage.py flush`` first.
+"""
+
+from dataclasses import dataclass, field
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import transaction
+from django.test import override_settings
+
+from . import access, clock, intake, invites, pipeline, samples
+from .audit import record
+from .gmail.fake import FakeGmailService
+from .models import Vendor
+
+PDF = b"%PDF-1.4\n% fixture document (fictional)\n"
+
+
+@dataclass
+class Fixture:
+    key: str
+    name: str
+    email: str
+    summary: str
+    values: dict | None = None  # form values; None = invited only
+    documents: tuple[str, ...] = ()
+    sender: str | None = None  # documents sent from another address (edge case 4)
+    expected: str = ""
+    then: list[str] = field(default_factory=list)  # what later flows add
+
+
+def fixtures() -> list[Fixture]:
+    india = samples.india_company
+    return [
+        Fixture(
+            "clean", "Acme Technologies", "ops@acme-tech.example",
+            "Clean Indian company: every stage passes.",
+            india(**samples.india_ids(1)), samples.INDIA_DOCUMENTS, expected=Vendor.Status.APPROVED,
+        ),
+        Fixture(
+            "clean_generic", "Beispiel Software", "finance@beispiel.example",
+            "Clean German GmbH on the generic pack (IBAN, SWIFT, tax residency certificate).",
+            samples.german_gmbh(trc_expiry=clock.now().date() + timedelta(days=300)),
+            samples.GENERIC_DOCUMENTS, expected=Vendor.Status.APPROVED,
+        ),
+        Fixture(
+            "edge1_pan_gstin", "Kestrel Logistics", "accounts@kestrel.example",
+            "Edge 1: PAN and GSTIN both valid, but the PAN inside the GSTIN is another one.",
+            india(legal_name="Kestrel Logistics Pvt Ltd", trade_name="", account_holder_name="Kestrel Logistics Pvt Ltd",
+                  **{**samples.india_ids(2), "tax_ids": [
+                      {"type": "PAN", "value": samples.india_ids(3)["tax_ids"][0]["value"]},
+                      samples.india_ids(2)["tax_ids"][1]]}),
+            samples.INDIA_DOCUMENTS, expected=Vendor.Status.UNDER_REVIEW,
+        ),
+        Fixture(
+            "edge2a_suffixes", "Harbor Foods", "billing@harborfoods.example",
+            "Edge 2a: bank says HARBOR FOODS PRIVATE LIMITED, form says Harbor Foods Pvt. Ltd.: passes.",
+            india(legal_name="Harbor Foods Pvt. Ltd.", trade_name="", account_holder_name="HARBOR FOODS PRIVATE LIMITED",
+                  **samples.india_ids(4)),
+            samples.INDIA_DOCUMENTS, expected=Vendor.Status.APPROVED,
+        ),
+        Fixture(
+            "edge2b_individual", "Lotus Interiors", "hello@lotusinteriors.example",
+            "Edge 2b: the account is held by an individual, Rahul Sharma.",
+            india(legal_name="Lotus Interiors Pvt Ltd", trade_name="", account_holder_name="Rahul Sharma",
+                  **samples.india_ids(5)),
+            samples.INDIA_DOCUMENTS, expected=Vendor.Status.UNDER_REVIEW,
+        ),
+        Fixture(
+            "edge3_bank_swap", "Orbit Packaging", "ap@orbitpack.example",
+            "Edge 3, version 1: pending for a missing GST certificate.",
+            india(legal_name="Orbit Packaging Pvt Ltd", trade_name="", account_holder_name="Orbit Packaging Pvt Ltd",
+                  **samples.india_ids(6)),
+            ("PAN_orbit.pdf", "BANK_orbit.pdf"), expected=Vendor.Status.ACTION_NEEDED,
+            then=["3.3: full resubmission with the GST certificate and a new bank account",
+                  "4.1: stage 5 flags the bank change -> review"],
+        ),
+        Fixture(
+            "edge4_unknown_sender", "Saffron Textiles", "owner@saffrontextiles.example",
+            "Edge 4: documents arrive from an address that wasn't invited; they are held.",
+            india(legal_name="Saffron Textiles Pvt Ltd", trade_name="", account_holder_name="Saffron Textiles Pvt Ltd",
+                  **samples.india_ids(7)),
+            samples.INDIA_DOCUMENTS, sender="assistant@gmail.example", expected=Vendor.Status.SUBMITTED,
+            then=["4.4: confirmation email to the invited address; confirmed -> processed, declined -> review"],
+        ),
+        Fixture(
+            "invited_only", "Nimbus Analytics", "team@nimbus.example",
+            "Invited, nothing back yet: every stage waits.", expected=Vendor.Status.INVITED,
+            then=["5.3: reminder after X days, auto-close after Y"],
+        ),
+    ]
+
+
+@dataclass
+class Loaded:
+    fixture: Fixture
+    vendor: Vendor
+    created: bool
+    status_url: str
+
+
+def load(*, only=None) -> list[Loaded]:
+    """Create every fixture vendor that doesn't exist yet. Returns one row per fixture."""
+    sender = settings.GMAIL_SENDER or "onboarding@example.com"
+    loaded = []
+    with override_settings(GMAIL_SERVICE="onboarding.gmail.fake.FakeGmailService", GMAIL_SENDER=sender):
+        for fixture in fixtures():
+            if only and fixture.key not in only:
+                continue
+            existing = Vendor.objects.filter(invited_email=fixture.email).order_by("-created_at").first()
+            vendor, created = (existing, False) if existing else (_load_one(fixture), True)
+            status = access.issue(vendor, access.Purpose.STATUS, actor="system")
+            loaded.append(Loaded(fixture, vendor, created, status.url))
+    return loaded
+
+
+def _load_one(fixture: Fixture) -> Vendor:
+    vendor, _ = invites.invite(name=fixture.name, email=fixture.email, language="en", actor=None)
+    with transaction.atomic():
+        record("fixture.loaded", target=vendor, after={"fixture": fixture.key, "summary": fixture.summary})
+    if fixture.values is None:
+        return vendor
+
+    form = vendor.access_tokens.filter(purpose=access.Purpose.FORM, used_at__isnull=True).latest("created_at")
+    values = {**fixture.values, "contact_email": vendor.invited_email}
+    submission = pipeline.submit_form(vendor, values, token=form)
+
+    from .views import send_form_received
+
+    send_form_received(vendor, submission)
+    if fixture.documents:
+        FakeGmailService.deliver(
+            sender=fixture.sender or vendor.invited_email,
+            subject=f"Re: {vendor.reference} · Details received: now send your documents",
+            attachments={name: PDF + name.encode() for name in fixture.documents},
+        )
+        intake.poll(reference=vendor.reference, throttle=False)
+    vendor.refresh_from_db()
+    return vendor
+
