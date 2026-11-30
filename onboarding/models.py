@@ -278,6 +278,7 @@ class EmailLog(models.Model):
         SENDER_CONFIRM = "sender_confirm", "Sender confirmation"
         TEAM_ALERT = "team_alert", "Team alert"
         NEW_LINK = "new_link", "New link"
+        ACCOUNT = "account", "Team account"
         INBOUND = "inbound", "Inbound"
         TEST = "test", "Service check"
 

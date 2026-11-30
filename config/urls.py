@@ -1,5 +1,7 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+
+from accounts.views import admin_login
 
 from . import views
 
@@ -9,7 +11,10 @@ admin.site.index_title = "Onboarding tracker"
 admin.site.site_url = None  # no public site at "/"; hides the admin's "View site" link
 
 urlpatterns = [
+    # Team login lives at /login/ (accounts); the admin's own login page redirects there.
+    path("admin/login/", admin_login),
     path("admin/", admin.site.urls),
+    path("", include("accounts.urls")),
     path("healthz/", views.healthz, name="healthz"),
     path("ui/", views.styleguide, name="styleguide"),
     path("ui/email/", views.styleguide_email, name="styleguide_email"),

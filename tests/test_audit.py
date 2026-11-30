@@ -20,16 +20,6 @@ from onboarding.models import (
 User = get_user_model()
 
 
-@pytest.fixture
-def vendor(db):
-    return Vendor.objects.create(name="Acme Technologies", invited_email="ops@acme.example")
-
-
-@pytest.fixture
-def reviewer(db):
-    return User.objects.create_user("rev", "rev@example.com", "pw-123456!")
-
-
 def make_document(vendor):
     return Document.objects.create(
         vendor=vendor, doc_type=DocumentType.PAN, filename="PAN_acme.pdf",
@@ -141,18 +131,18 @@ def test_diff_keeps_only_changed_keys():
 
 
 def vendor_form(vendor, **changes):
-    data = {"name": vendor.name, "language": vendor.language, "status": vendor.status, "invited_by": ""}
+    data = {"name": vendor.name, "language": vendor.language, "invited_by": ""}
     return {**data, **changes}
 
 
 def test_admin_change_records_before_and_after(admin_client, admin_user, vendor):
     response = admin_client.post(
-        f"/admin/onboarding/vendor/{vendor.pk}/change/", vendor_form(vendor, status="approved")
+        f"/admin/onboarding/vendor/{vendor.pk}/change/", vendor_form(vendor, language="hi")
     )
     assert response.status_code == 302
     event = AuditEvent.objects.get(action="admin.vendor.changed")
-    assert event.before == {"status": "invited"}
-    assert event.after == {"status": "approved"}
+    assert event.before == {"language": "en"}
+    assert event.after == {"language": "hi"}
     assert event.actor_type == AuditEvent.Actor.REVIEWER
     assert event.actor_user == admin_user
     assert event.vendor == vendor
@@ -161,7 +151,7 @@ def test_admin_change_records_before_and_after(admin_client, admin_user, vendor)
 def test_admin_save_without_changes_records_nothing(admin_client, vendor):
     response = admin_client.post(f"/admin/onboarding/vendor/{vendor.pk}/change/", vendor_form(vendor))
     assert response.status_code == 302
-    assert not AuditEvent.objects.exists()
+    assert not AuditEvent.objects.filter(action__startswith="admin.").exists()
 
 
 def test_admin_add_records_created(admin_client, vendor):

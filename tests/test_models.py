@@ -21,11 +21,6 @@ from onboarding.models import (
 User = get_user_model()
 
 
-@pytest.fixture
-def vendor(db):
-    return Vendor.objects.create(name="Acme Technologies", invited_email="ops@acme.example")
-
-
 def make_submission(vendor, version=1, **fields):
     return Submission.objects.create(vendor=vendor, version=version, **fields)
 
@@ -40,7 +35,7 @@ def test_migrations_are_up_to_date():
 
 @pytest.mark.django_db
 def test_user_role_defaults_to_reviewer():
-    user = User.objects.create_user("rev", "rev@example.com", "pw-123456!")
+    user = User.objects.create_user("rev@example.com", "pw-123456!")
     assert user.role == User.Role.REVIEWER
     assert not user.is_admin_role
 
@@ -54,8 +49,8 @@ def test_user_admin_shows_role(admin_client, path):
 
 @pytest.mark.django_db
 def test_admin_role_and_superuser_are_admins():
-    admin = User.objects.create_user("adm", "adm@example.com", "pw-123456!", role=User.Role.ADMIN)
-    superuser = User.objects.create_superuser("root", "root@example.com", "pw-123456!")
+    admin = User.objects.create_user("adm@example.com", "pw-123456!", role=User.Role.ADMIN)
+    superuser = User.objects.create_superuser("root@example.com", "pw-123456!")
     assert admin.is_admin_role
     assert superuser.is_admin_role
 

@@ -1,0 +1,50 @@
+"""What each team role may do: the only source of team permissions (AGENTS.md invariant 8).
+
+Django's groups and per-user permissions are not used. ``RoleBackend``
+(accounts/backends.py) reads this map and ignores both, and the admin hides
+them. Changing what a role can do is a reviewed code change here, never a
+setting someone can toggle in the UI.
+
+Nobody gets ``delete_*``: records are append-only or deactivated, never removed.
+Status changes only through a Decision, so no role edits submissions, checks,
+decisions, documents, emails, links or the audit trail by hand.
+"""
+
+from types import MappingProxyType
+
+from .models import User
+
+# Everything the tracker shows, read-only.
+_TRACKER_VIEW = frozenset(
+    f"onboarding.view_{model}"
+    for model in (
+        "vendor", "submission", "checkresult", "decision", "document",
+        "emaillog", "resubmissionrequest", "auditevent",
+    )
+)
+
+REVIEWER = _TRACKER_VIEW
+
+ADMIN = REVIEWER | {
+    # Invite vendors (issue 2.2 adds the invite page; until then, the admin's add form).
+    "onboarding.add_vendor",
+    "onboarding.change_vendor",
+    # Vendor links: who was sent what, and when it expires. Never the hash.
+    "onboarding.view_accesstoken",
+    # Manage team members (issue 1.2).
+    "accounts.view_user",
+    "accounts.add_user",
+    "accounts.change_user",
+}
+
+ROLE_PERMISSIONS = MappingProxyType({
+    User.Role.REVIEWER.value: REVIEWER,
+    User.Role.ADMIN.value: frozenset(ADMIN),
+})
+
+assert set(ROLE_PERMISSIONS) == set(User.Role.values), "Every role needs a permission set"
+
+
+def permissions_for(role: str) -> frozenset[str]:
+    """The permission strings ("app.codename") a role grants; none for an unknown role."""
+    return ROLE_PERMISSIONS.get(role, frozenset())

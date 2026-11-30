@@ -73,7 +73,8 @@ class VendorAdmin(AuditedAdmin):
     list_display = ("reference", "name", "invited_email", "status", "language", "created_at")
     list_filter = ("status", "language")
     search_fields = ("reference", "name", "invited_email")
-    readonly_fields = ("reference", "created_at", "updated_at")
+    # Status changes only through a Decision, so every outcome traces to a named check.
+    readonly_fields = ("reference", "status", "created_at", "updated_at")
 
     def get_readonly_fields(self, request, obj=None):
         # The invited email cannot be edited after the invite.

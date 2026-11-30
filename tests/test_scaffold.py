@@ -37,12 +37,12 @@ def test_healthz(client):
 
 
 @pytest.mark.django_db
-def test_admin_login_page(client):
-    response = client.get("/admin/login/")
-    assert response.status_code == 200
+def test_login_page(client):
+    assert client.get("/login/").status_code == 200
+    assert client.get("/admin/login/?next=/admin/")["Location"] == "/login/?next=/admin/"
 
 
 @pytest.mark.django_db
 def test_create_superuser():
-    user = get_user_model().objects.create_superuser("admin", "admin@example.com", "pw-123456!")
+    user = get_user_model().objects.create_superuser("admin@example.com", "pw-123456!")
     assert user.is_staff and user.is_superuser

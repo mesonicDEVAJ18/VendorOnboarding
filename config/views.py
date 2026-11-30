@@ -1,12 +1,12 @@
 from types import SimpleNamespace
 
-from django.contrib.admin.views.decorators import staff_member_required
 from django.db import connection
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET
 
+from accounts.access import team_required
 from onboarding.emails import render_email
 from onboarding.models import Outcome, Vendor
 
@@ -22,7 +22,7 @@ def healthz(request):
     return JsonResponse({"status": "ok"})
 
 
-# --- Style guide (staff only) ----------------------------------------------------
+# --- Style guide (team only) ----------------------------------------------------
 # Renders every theme component with sample data, so issue 0.6 can be checked before
 # any real screen exists and later issues have a reference. Sample data only: no queries.
 
@@ -79,7 +79,7 @@ def _sample_email():
     })
 
 
-@staff_member_required
+@team_required
 @require_GET
 def styleguide(request):
     return render(request, "ui/styleguide.html", {
@@ -93,7 +93,7 @@ def styleguide(request):
     })
 
 
-@staff_member_required
+@team_required
 @require_GET
 @xframe_options_sameorigin
 def styleguide_email(request):

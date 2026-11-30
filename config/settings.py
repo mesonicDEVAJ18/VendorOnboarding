@@ -52,6 +52,13 @@ if RENDER_EXTERNAL_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
 
+# Absolute base for links in emails (vendor links, set-password links). Emails can be
+# sent outside a request (the daily job), so links never come from the request's host.
+SITE_URL = (
+    os.environ.get("SITE_URL", "").strip()
+    or (f"https://{RENDER_EXTERNAL_HOSTNAME}" if RENDER_EXTERNAL_HOSTNAME else "http://localhost:8000")
+).rstrip("/")
+
 
 # --- Applications -----------------------------------------------------------
 
@@ -114,6 +121,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --- Auth -------------------------------------------------------------------
 
 AUTH_USER_MODEL = "accounts.User"
+
+# Team members log in by email. Permissions come only from the role map
+# (accounts/roles.py); Django's groups and per-user permissions are ignored.
+AUTHENTICATION_BACKENDS = ["accounts.backends.RoleBackend"]
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "home"  # the tracker
+LOGOUT_REDIRECT_URL = "login"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

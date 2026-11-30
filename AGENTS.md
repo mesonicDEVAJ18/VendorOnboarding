@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4) and base UI theme (0.6) are in place; no flows exist yet.
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. Flow 1 (authentication, epic #2) is in progress: team login and the role map (1.1) are done.
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -31,7 +31,9 @@ docs/Zamp_Design_Study.pdf   UI/UX source of truth
 pyproject.toml, uv.lock      Dependencies (uv) and pytest config
 manage.py                    Django entry point
 config/                      Project package: settings (all from env), urls, /healthz/, /ui/ style guide, SMTP guard backend
-accounts/                    Custom User model (team logins) with role: admin or reviewer; scoping is 1.1
+accounts/                    Team members: User (email login, role admin/reviewer), roles.py (the role → permission map),
+                             backends.py (RoleBackend), access.py (team_required / admin_required + mixins),
+                             views.py (/login/, /logout/, / → tracker), signals.py (login audit), admin.py
 onboarding/                  Domain models (Vendor, Submission, CheckResult, Decision, Document, EmailLog,
                              AccessToken, ResubmissionRequest, AuditEvent) and a plain admin
 onboarding/audit.py          Audit helper: record(), snapshot(), diff(); admin edits are audited
@@ -48,13 +50,23 @@ static/css/theme.css         Product pages: type, layout and every component
 static/css/chrome.css        Global header + footer + mark, shared by product pages and the admin
 static/css/admin.css         Django admin restyle (loaded by templates/admin/base_site.html)
 static/fonts/                Geist + Geist Mono variable woff2, self-hosted (OFL.txt must ship with them)
-tests/                       pytest suite
+onboarding/clock.py          clock.now(): the one source of time; tests freeze/advance it (invariant 13)
+onboarding/gmail/fake.py     FakeGmailService: in-memory mailbox for tests and local runs (issue 0.5)
+tests/                       pytest suite; conftest.py has shared fixtures (reviewer, team_admin, vendor, fake_gmail, clock)
 .env.example                 Every env key with placeholders; copy to .env
 .env                         Secrets, gitignored (SECRET_KEY, DATABASE_URL, SUBMISSION_FORM_URL…). Never commit or print it.
 ```
 
 - `config/settings.py` reads everything from the environment. `SECRET_KEY` and `DATABASE_URL` are required, and there is no SQLite fallback.
 - `EMAIL_BACKEND` is a guard (`config.email.GmailServiceOnlyBackend`) that raises if anything calls `django.core.mail`. Send through the Gmail service instead.
+- `SITE_URL` is the absolute base for every link in an email. Never build email links from the request's host.
+- **Team permissions come only from the role** (issue 1.1). `accounts/roles.py` maps each role to a fixed set of `app.codename` permissions, and `accounts.backends.RoleBackend` reads only that map. **Never use Django Groups or per-user permissions**: the Groups admin is unregistered, the member form hides them, and the backend ignores them. No role gets `delete_*`. To change what a role can do, edit `roles.py` (and its tests).
+  - Team members log in by **email** (`USERNAME_FIELD = "email"`, stored lowercase; there is no username). `is_staff` is always true; `is_active` is the on/off switch.
+  - **Superuser is break-glass**, created only with `createsuperuser` (it gets the admin role). It bypasses the role map, so no UI may grant it.
+  - Guard every team view with `accounts.access.team_required` / `admin_required` (or `TeamRequiredMixin` / `AdminRequiredMixin`): anonymous → `/login/?next=`, wrong role → 403.
+  - Vendor status is read-only in the admin: it changes only through a `Decision`.
+- **Time:** read the time with `onboarding.clock.now()`, not `timezone.now()`, for anything that expires, throttles or schedules.
+- **Fake Gmail:** `GMAIL_SERVICE=onboarding.gmail.fake.FakeGmailService` keeps mail in memory (`FakeGmailService.outbox(to=...)`, `.fail.add("send")`). In tests use the `fake_gmail` fixture.
 - **Gmail service** (`onboarding.gmail`). Get it with `get_gmail_service()`; `settings.GMAIL_SERVICE` names the backend class, so a fake can be swapped in. Never call the Google client directly.
   - `send(to=, subject=, text=, kind=, html=, vendor=, thread_id=, in_reply_to=)` returns an `EmailLog`. **An API failure does not raise**: it returns a log with `status=FAILED` and the error, so check `log.status`. Call `send()` after your change commits (`transaction.on_commit`) or outside `atomic()`.
   - `fetch_inbox(query=None)` returns new `InboundMessage`s, oldest first, each already logged (`EmailLog` in/received, `vendor` empty; stage 0 matches the vendor). Messages already logged are skipped, and a partial unique constraint enforces it. The default query is `settings.GMAIL_INBOX_QUERY` (`subject:VND`, not sent by us).
@@ -64,7 +76,7 @@ tests/                       pytest suite
 - Write audit events only through `onboarding.audit.record(action, actor=…, target=…, before=…, after=…)`, inside the same `transaction.atomic()` as the action. Actions are dotted lowercase `noun.verb` names (`vendor.invited`). The actor is `"system"` (default), `"vendor"` or a team `User`. Use `snapshot()` and `diff()` to capture before/after values. Admin classes that edit records extend `AuditedAdmin`.
 - `Vendor.reference` is set to `VND-{pk:04d}` on first save. `Vendor.invited_email` raises `ValueError` if changed after creation.
 - Submission fields are typed columns. Tax IDs are a JSON list of `{"type", "value"}` pairs with a GIN index; look them up with `tax_ids__contains=[{"type": "PAN", "value": ...}]`.
-- **UI building blocks** (issue 0.6). Check `/ui/` (staff only) to see every component before building a screen.
+- **UI building blocks** (issue 0.6). Check `/ui/` (team only) to see every component before building a screen.
   - Team pages extend `team/base.html` (always English, no `{% trans %}`). Vendor pages extend `vendor/base.html` (every string translatable; pass `vendor` to show its reference). Use the classes in `static/css/theme.css`, not new one-off styles.
   - **One global header and footer** (`components/site_header.html`, `site_footer.html`) on every page, the Django admin included; pages pick `audience="team"` or `"vendor"`, never their own chrome. Vendors never see team links. The footer credits Devaj Rathore with GitHub and LinkedIn links; keep it.
   - The team nav (`TEAM_NAV` in `onboarding/templatetags/ui.py`) resolves by URL name, falls back to the admin stand-in (Tracker → admin index, Audit trail → audit events), else shows "soon". Register these names: `tracker`, `review_queue`, `analytics`, `audit_trail`, `invite_vendor`, `logout`. "Invite vendor" shows only to `user.is_admin_role`.
@@ -445,7 +457,7 @@ Run everything through uv. Local setup: copy `.env.example` to `.env`, fill it i
 - Run the dev server: `uv run python manage.py runserver`
 - Make migrations: `uv run python manage.py makemigrations`
 - Apply migrations: `uv run python manage.py migrate`
-- Create a team login: `uv run python manage.py createsuperuser`
+- Create the first (break-glass) admin: `uv run python manage.py createsuperuser` (asks for email + password). Add everyone else from the admin's Team members page.
 - Run the tests: `uv run pytest` (pytest-django creates and drops a `test_vendor_onboarding` database, so the DB user needs `CREATEDB`)
 - Authorise Gmail (a person runs this once, locally; it opens a browser): `uv run python manage.py gmail_authorize` (writes `GMAIL_REFRESH_TOKEN` to `.env`; add `--print` to copy it to Render)
 - Check Gmail live: `uv run python manage.py gmail_check [--send-to ADDRESS] [--fetch]`

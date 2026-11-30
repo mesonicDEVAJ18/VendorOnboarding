@@ -113,7 +113,7 @@ def _request(path="/"):
 
 
 def _team_user():
-    return get_user_model()(username="asha", first_name="Asha", role="admin")
+    return get_user_model()(email="asha@example.com", first_name="Asha", role="admin")
 
 
 def test_base_links_stylesheets_and_preloads_fonts():
@@ -155,7 +155,7 @@ def test_team_nav_falls_back_to_admin_until_pages_exist():
 
 
 def test_reviewer_does_not_see_invite_vendor():
-    user = get_user_model()(username="ravi", role="reviewer")
+    user = get_user_model()(email="ravi@example.com", role="reviewer")
     html = render_to_string("team/base.html", {"user": user}, request=_request())
     assert "Invite vendor" not in html
 
@@ -205,17 +205,17 @@ def test_render_email_without_subject_template(tmp_path, settings):
 
 @pytest.fixture
 def staff_client(client, db):
-    user = get_user_model().objects.create_superuser("admin", "admin@example.com", "pw-123456!")
+    user = get_user_model().objects.create_superuser("admin@example.com", "pw-123456!")
     client.force_login(user)
     return client
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("name", ["styleguide", "styleguide_email"])
-def test_styleguide_is_staff_only(client, name):
+def test_styleguide_is_team_only(client, name):
     response = client.get(reverse(name))
     assert response.status_code == 302
-    assert response["Location"].startswith(reverse("admin:login"))
+    assert response["Location"].startswith(reverse("login"))
 
 
 def test_styleguide_renders_every_component(staff_client):
@@ -239,9 +239,12 @@ def test_styleguide_email_preview(staff_client):
 
 
 @pytest.mark.django_db
-def test_admin_login_is_themed(client):
-    html = client.get(reverse("admin:login")).content.decode()
-    assert "css/admin.css" in html and "css/chrome.css" in html and "css/theme.css" not in html
+def test_login_page_is_themed(client):
+    # The admin's own login page redirects to the themed team login (issue 1.1).
+    response = client.get(reverse("admin:login"), follow=True)
+    assert response.redirect_chain[-1][0].startswith(reverse("login"))
+    html = response.content.decode()
+    assert "css/theme.css" in html and "css/chrome.css" in html
     assert 'class="site-header"' in html and 'class="site-footer"' in html
     assert "Review queue" not in html  # anonymous: mark only
     for link in CREDIT_LINKS:

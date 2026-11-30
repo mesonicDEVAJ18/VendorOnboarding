@@ -1,22 +1,63 @@
-"""Shared fixtures: a vendor and the fake Gmail mailbox."""
+"""Shared fixtures: people, a vendor, the fake Gmail mailbox and the clock."""
 
 import pytest
+from django.contrib.auth import get_user_model
 
+from onboarding import clock as clock_module
 from onboarding.gmail.fake import FakeGmailService
 from onboarding.models import Vendor
+
+PASSWORD = "pw-123456!"
 
 
 @pytest.fixture(autouse=True)
 def _isolate_global_state():
-    """The fake mailbox is process-wide; start every test clean."""
+    """The fake mailbox and the clock are process-wide; start every test clean."""
     FakeGmailService.reset()
+    clock_module.unfreeze()
     yield
     FakeGmailService.reset()
+    clock_module.unfreeze()
+
+
+# --- People ------------------------------------------------------------------------
+
+
+@pytest.fixture
+def reviewer(db):
+    return get_user_model().objects.create_user(
+        email="rev@example.com", password=PASSWORD, first_name="Ravi", role="reviewer"
+    )
+
+
+@pytest.fixture
+def team_admin(db):
+    return get_user_model().objects.create_user(
+        email="lead@example.com", password=PASSWORD, first_name="Asha", role="admin"
+    )
+
+
+@pytest.fixture
+def reviewer_client(client, reviewer):
+    client.force_login(reviewer)
+    return client
+
+
+@pytest.fixture
+def team_admin_client(client, team_admin):
+    client.force_login(team_admin)
+    return client
+
+
+# --- Vendors -----------------------------------------------------------------------
 
 
 @pytest.fixture
 def vendor(db):
     return Vendor.objects.create(name="Acme Technologies", invited_email="ops@acme.example")
+
+
+# --- Gmail and time ----------------------------------------------------------------
 
 
 @pytest.fixture
@@ -27,3 +68,18 @@ def fake_gmail(settings):
     settings.GMAIL_SENDER = "onboarding@example.com"
     settings.GMAIL_SENDER_NAME = "Vendor Onboarding"
     return FakeGmailService
+
+
+class _Clock:
+    """Test handle on onboarding.clock: ``clock.advance(timedelta(days=6))``."""
+
+    now = staticmethod(clock_module.now)
+    advance = staticmethod(clock_module.advance)
+    freeze = staticmethod(clock_module.freeze)
+
+
+@pytest.fixture
+def clock():
+    """Freeze the clock at the real current time; move it with ``clock.advance()``."""
+    clock_module.freeze(clock_module.now())
+    return _Clock()
