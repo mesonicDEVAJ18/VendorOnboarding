@@ -31,8 +31,21 @@ def test_live_from_the_invite(client, vendor, status_path):
     html = page(client, status_path)
     assert "Waiting for your details and documents." in html
     assert html.count("Waiting for your form.") == 5  # every stage with checks; risk has none yet
-    assert "1/6 Intake" in html and "6/6 Risk" in html
+    assert '<span class="rail__counter">1/6</span>' in html and '<span class="rail__name">Risk</span>' in html
+    assert "rail__step--decision" in html and "Decided once your details and documents are in." in html
+    assert "is-reached" not in html  # nothing has run yet: the line is empty
     assert "0 documents received" in html
+
+
+def test_rail_fills_and_ends_in_the_decision_pill(client, vendor, status_path):
+    for name in samples.INDIA_DOCUMENTS:
+        Document.objects.create(vendor=vendor, doc_type=name.split("_")[0], filename=name,
+                                gmail_message_id="m", gmail_attachment_id=name)
+    submit(vendor)
+    html = page(client, status_path)
+    assert html.count("is-reached") == 7 and html.count("is-linked") == 6
+    assert "rail__step--decided" in html and 'class="pill pill--approved"' in html
+    assert "data-step-link" not in html and "<script" not in html  # static: no links, no script
 
 
 def test_after_the_form_the_document_stages_wait(client, vendor, status_path):
@@ -89,6 +102,7 @@ def test_review_reasons_stay_internal(client, vendor, status_path):
     html = page(client, status_path)
     assert "Our team is checking a few details." in html and "Checked." in html
     assert "Rahul" not in html and "holder" not in html.lower() and "CROSS_" not in html
+    assert "rail__step--review" not in html and "rail__step--checked" in html  # no red node names the stage
 
 
 def test_rejected_vendor_sees_no_detail(client, vendor, status_path):

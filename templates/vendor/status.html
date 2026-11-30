@@ -3,7 +3,7 @@
 {% comment %}
 Vendor status page (issue 2.8). Live from the invite: stages 0–5 show as waiting until inputs arrive.
 No polling and no WebSockets (invariant 14): Refresh posts here, reads the inbox for this vendor, then reloads.
-Context: vendor, submission (latest version = latest verification run, or None), headline, stages (from views.vendor_stages), fix_count,
+Context: vendor, submission (latest version = latest verification run, or None), headline, stages (rail steps from views.vendor_stages: six stages + the decision, #62), fix_count,
 documents (usable, received), checked_at. Review/reject reasons never appear here (invariant 5).
 {% endcomment %}
 
@@ -27,29 +27,13 @@ documents (usable, received), checked_at. Review/reject reasons never appear her
   </form>
 </section>
 
-<section class="section stack-16" aria-labelledby="stages-title">
+<section class="section stack-24" aria-labelledby="stages-title">
   <div class="row" style="justify-content:space-between">
-    <h2 class="h2-alt" id="stages-title">{% translate "6 stages" %}</h2>
+    <h2 class="h2-alt" id="stages-title">{% translate "Progress" %}</h2>
     {% if submission %}<span class="label">{% blocktranslate with run=submission.version kind=submission.kind|run_label %}Verification run {{ run }} · {{ kind }}{% endblocktranslate %}</span>{% endif %}
   </div>
-  <ol class="stages">
-    {% for stage in stages %}
-    <li class="stage{% if stage.state == 'waiting' or stage.state == 'none' %} is-inactive{% endif %}">
-      <span class="stage__counter">{{ stage.counter }}</span>
-      <div>
-        <div class="stage__name">{{ stage.name }}</div>
-        {% if stage.items %}
-        <ul class="stage__reason stack-4">{% for item in stage.items %}<li>{{ item }}</li>{% endfor %}</ul>
-        {% else %}
-        <p class="stage__reason">{{ stage.note }}</p>
-        {% endif %}
-      </div>
-      <span class="outcome{% if stage.state == 'passed' %} outcome--pass{% elif stage.state == 'fix' %} outcome--fix{% endif %}">
-        {% if stage.state == "passed" %}{% translate "Passed" %}{% elif stage.state == "fix" %}{% translate "Fix" %}{% elif stage.state == "checked" %}{% translate "Checked" %}{% elif stage.state == "waiting" %}{% translate "Waiting" %}{% else %}—{% endif %}
-      </span>
-    </li>
-    {% endfor %}
-  </ol>
+  {% translate "Stages" as rail_label %}
+  {% include "components/stage_rail.html" with steps=stages label=rail_label only %}
 </section>
 
 <section class="section stack-16" aria-labelledby="docs-title">

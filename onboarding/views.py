@@ -11,7 +11,7 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, clock, intake, pipeline
+from . import access, clock, intake, pipeline, rail
 from .audit import record
 from .emails import render_email
 from .gmail import get_gmail_service
@@ -181,37 +181,46 @@ STAGE_NAMES = {
 
 
 def vendor_stages(vendor, submission):
-    """The six stages as the vendor may see them (AGENTS.md invariant 5).
+    """The rail's steps as the vendor may see them (AGENTS.md invariant 5, #62).
 
     Fix and warn items show their message. Review and reject never say which check
-    fired: the stage just reads "Checked". After a rejection no detail is shown.
+    fired: the node is a neutral "Checked". After a rejection no detail is shown.
+    The last step is the decision.
     """
     rejected = vendor.status in (Vendor.Status.REJECTED, Vendor.Status.AUTO_CLOSED)
     has_documents = vendor.documents.filter(held=False).exists()
-    stages = []
+    labels = {"pass": gettext("Passed"), "warn": gettext("Passed"), "fix": gettext("Fix"),
+              "checked": gettext("Checked"), "waiting": gettext("Waiting"), "none": "—"}
+    steps = []
     for view in engine.stage_views(submission):
         outcome = view.outcome
         if not view.has_checks:
-            state, note = "none", gettext("No checks at this stage yet.")
+            node, note = "none", gettext("No checks at this stage yet.")
         elif view.waiting and outcome is None:
-            state = "waiting"
+            node = "waiting"
             note = gettext("Waiting for your form.") if submission is None else (
                 gettext("Runs when your documents arrive.") if not has_documents else gettext("Waiting."))
         elif rejected or outcome in (Outcome.REVIEW, Outcome.REJECT):
-            state, note = "checked", gettext("Checked.")
+            node, note = "checked", gettext("Checked.")
         elif outcome == Outcome.FIX:
-            state, note = "fix", ""
+            node, note = "fix", ""
         else:
-            state, note = "passed", gettext("Passed.")
-        items = [] if rejected or state == "checked" else [
+            node, note = outcome, gettext("Passed.")
+        fix_messages = [] if rejected or node == "checked" else [
             r.vendor_message for r in view.results if r.outcome in (Outcome.FIX, Outcome.WARN) and r.vendor_message
         ]
-        stages.append({
-            "counter": f"{view.counter} {STAGE_NAMES[view.stage.value]}", "name": STAGE_NAMES[view.stage.value],
-            "state": state, "note": note, "items": items,
-            "checks": len(view.results),
+        steps.append({
+            "index": view.stage.value, "counter": view.counter, "name": STAGE_NAMES[view.stage.value],
+            "node": node, "label": labels[node], "note": note if not fix_messages else "", "messages": fix_messages,
         })
-    return stages
+    decided = submission is not None and submission.decisions.exists()
+    steps.append({
+        "index": rail.DECISION, "counter": "", "name": gettext("Decision"),
+        "node": "decided" if decided else "waiting",
+        "status": vendor.status if decided else None, "label": gettext("Waiting"),
+        "note": "" if decided else gettext("Decided once your details and documents are in."),
+    })
+    return rail.finish(steps)
 
 
 @access.vendor_link(access.Purpose.STATUS)
@@ -231,7 +240,7 @@ def vendor_status(request):
     submission = pipeline.latest_submission(vendor)
     documents = vendor.documents.filter(held=False).order_by("doc_type", "-created_at")
     stages = vendor_stages(vendor, submission)
-    fixes = sum(len(stage["items"]) for stage in stages if stage["state"] == "fix")
+    fixes = sum(len(stage.get("messages", [])) for stage in stages if stage["node"] == "fix")
     return render(request, "vendor/status.html", {
         "vendor": vendor,
         "submission": submission,

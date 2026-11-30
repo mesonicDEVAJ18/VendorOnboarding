@@ -10,13 +10,14 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.access import admin_required, team_required
 
-from . import archive, clock, intake, invites, tracker
+from . import archive, clock, intake, invites, rail, tracker
 from .audit import record
 from .forms import InviteForm
 from .models import AuditEvent, EmailLog, Submission, Vendor
@@ -162,16 +163,21 @@ def version_changes(submission) -> list[dict]:
 
 @team_required
 def step_through(request, reference, version):
-    """Every check of one run, stage by stage. ?stage=N reveals stages 0..N (Prev/Next), none = all."""
+    """One verification run on a vertical rail (#62): six stages then the decision.
+
+    ``?stage=N`` (0–5, 6 = decision) selects a step and moves the progress cursor there,
+    so Prev/Next and stage links step through without JS. With no ``?stage`` the whole run
+    shows and the first stage that didn't pass is selected. static/js/step_through.js does
+    the same in the page (Play, arrow keys) and keeps the URL in step.
+    """
     vendor = get_object_or_404(Vendor, reference=reference)
     submission = get_object_or_404(Submission, vendor=vendor, version=version)
-    views = engine.stage_views(submission)
-    try:
-        current = min(max(int(request.GET["stage"]), 0), len(views) - 1)
-    except (KeyError, ValueError):
-        current = None
-    stages = []
-    for view in views:
+    decision = submission.decisions.order_by("-created_at").first()
+    base = reverse("step_through", args=[reference, version])
+
+    steps, panels = [], []
+    for view in engine.stage_views(submission):
+        index = view.stage.value
         checks = []
         for result in view.results:
             registered = engine.get_check(result.code)
@@ -180,28 +186,54 @@ def step_through(request, reference, version):
                 "outcome": result.outcome, "note": result.internal_note, "vendor_message": result.vendor_message,
                 "fields": result.fields, "evidence": _evidence_pairs(result.evidence), "duration_us": result.duration_us,
             })
-        index = view.stage.value
         ran = {r.code for r in view.results}
         pending = sum(1 for c in engine.REGISTRY if c.stage == index and c.code not in ran)
-        stages.append({
-            "pending": pending,
-            "index": index, "counter": view.counter, "name": view.stage.label, "outcome": view.outcome,
-            "waiting": view.waiting and not view.results, "has_checks": view.has_checks, "checks": checks,
-            "duration_us": sum(c["duration_us"] for c in checks),
-            "revealed": current is None or index <= current, "open": current is None or index == current,
-        })
-    decision = submission.decisions.order_by("-created_at").first()
+        duration = sum(c["duration_us"] for c in checks)
+        node = rail.stage_node(view)
+        if node == "none":
+            note = "No checks at this stage yet"
+        elif node == "waiting":
+            note = "Waiting for documents"
+        else:
+            note = f"{len(checks)} check{'s' if len(checks) != 1 else ''} · {duration} µs"
+            if pending:
+                note += f" · {pending} waiting for documents"
+        label = {"none": "—", "waiting": "Waiting"}.get(node, node.capitalize())
+        steps.append({"index": index, "counter": view.counter, "name": view.stage.label, "node": node,
+                      "label": label, "note": note, "href": f"{base}?stage={index}"})
+        panels.append({"index": index, "counter": f"{view.counter} {view.stage.label.upper()}", "name": view.stage.label,
+                       "node": node, "label": label, "note": note, "checks": checks, "pending": pending})
+    steps.append({
+        "index": rail.DECISION, "counter": "", "name": "Decision", "node": "decided" if decision else "waiting",
+        "status": decision.status if decision else None, "label": "Waiting",
+        "note": (f"{'Reviewer' if decision.decided_by else 'System'} · {timezone.localtime(decision.created_at):%d %b, %H:%M}"
+                 if decision else "No decision until documents arrive"),
+        "href": f"{base}?stage={rail.DECISION}",
+    })
+
+    try:
+        requested = min(max(int(request.GET["stage"]), 0), rail.DECISION)
+    except (KeyError, ValueError):
+        requested = None
+    first_open = next((p["index"] for p in panels if p["node"] in ("fix", "review", "reject")), rail.DECISION)
+    selected = first_open if requested is None else requested
+    cursor = rail.DECISION if requested is None else requested
+    rail.finish(steps, cursor=cursor, selected=selected)
+
+    results = [c for p in panels for c in p["checks"]]
     return render(request, "team/step_through.html", {
         "vendor": vendor,
         "submission": submission,
-        "versions": vendor.submissions.order_by("version").values_list("version", "kind"),
-        "stages": stages,
-        "current": current,
-        "prev_stage": None if current in (None, 0) else current - 1,
-        "next_stage": 0 if current is None else (current + 1 if current < len(stages) - 1 else None),
+        "runs": vendor.submissions.order_by("version").values_list("version", "kind"),
+        "steps": steps,
+        "panels": panels,
+        "selected": selected,
+        "prev_href": f"{base}?stage={selected - 1}" if selected > 0 else "",
+        "next_href": f"{base}?stage={selected + 1}" if selected < rail.DECISION else "",
         "decision": decision,
-        "check_count": sum(len(s["checks"]) for s in stages),
-        "total_us": sum(s["duration_us"] for s in stages),
+        "check_count": len(results),
+        "outcome_counts": {o: sum(c["outcome"] == o for c in results) for o in ("pass", "warn", "fix", "review", "reject")},
+        "total_us": sum(c["duration_us"] for c in results),
         "changes": version_changes(submission) if submission.version > 1 else [],
     })
 

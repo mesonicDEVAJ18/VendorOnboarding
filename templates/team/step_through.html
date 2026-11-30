@@ -1,49 +1,58 @@
 {% extends "team/base.html" %}
 {% load ui static %}
 {% comment %}
-Stage step-through (issue 2.10): every check of one verification run (one submission version, #61), stage by stage.
-Without ?stage the whole run shows; Prev/Next (?stage=N) reveal stages 0..N one at a time, server-side.
-"Replay" (static/js/step_through.js) reveals them in order with 200 ms fades; reduced motion shows the final state.
+Stage step-through (issue 2.10, redesigned in #62): one verification run as the design study's step accordion (p.06).
+  left   sticky run facts and the run switcher
+  middle the vertical rail: six stages then the decision; the line fills up to the selected step
+  right  a detail card for the selected step, swapped per step (every check: outcome, internal note, evidence)
+Without JS, every stage and Prev/Next is a ?stage=N link. static/js/step_through.js switches in place, adds Play/Pause
+and arrow keys, and keeps the URL in step; under prefers-reduced-motion Play shows the final state at once.
 Team view: internal notes and evidence are shown here, never to the vendor.
+Context from team_views.step_through: steps, panels, selected, prev_href, next_href, decision, runs, changes, counts.
 {% endcomment %}
 
 {% block page_title %}{{ vendor.reference }} · Verification run {{ submission.version }}{% endblock %}
 
 {% block content %}
-<section class="section split-25-75">
-  <div class="stack-24">
+<section class="section stepper" data-stepper data-selected="{{ selected }}">
+  <aside class="stepper__facts stack-24">
     <div class="stack-8">
       <span class="label">{{ vendor.reference }} · Verification run {{ submission.version }}</span>
-      <h1 class="h2-alt">{{ vendor.name }}</h1>
+      <h1 class="h2-alt"><a class="stepper__vendor" href="{% url 'vendor_detail' vendor.reference %}">{{ vendor.name }}</a></h1>
       <p class="secondary small">{{ submission.kind|run_label }} · <span class="mono">{{ submission.created_at|date:"j M, H:i" }}</span></p>
     </div>
-    <div class="stack-8">
-      <span class="label">Result</span>
-      <div>{% if decision %}{% status_pill decision.status %}{% else %}<span class="secondary">No decision: waiting for documents</span>{% endif %}</div>
-      <p class="mono small secondary">{{ check_count }} checks · {{ total_us }} µs</p>
-    </div>
-    <div class="stack-8">
-      <span class="label">Step</span>
-      <div class="row">
-        {% if prev_stage is not None %}<a class="btn btn--ghost btn--sm" href="?stage={{ prev_stage }}">Prev</a>{% endif %}
-        {% if next_stage is not None %}<a class="btn btn--sm" href="?stage={{ next_stage }}">{% if current is None %}Step through{% else %}Next{% endif %}</a>{% endif %}
-        {% if current is not None %}<a class="link-arrow small" href="?">Show all</a>{% endif %}
-      </div>
-      <button class="btn btn--ghost btn--sm" type="button" data-replay hidden>Replay</button>
-    </div>
-    {% if versions|length > 1 %}
-    <div class="stack-8">
+    <dl class="pairs small">
+      <dt>Result</dt><dd>{% if decision %}{% status_pill decision.status %}{% else %}<span class="secondary">Waiting for documents</span>{% endif %}</dd>
+      <dt>Checks</dt><dd class="mono">{{ check_count }}{% for outcome, n in outcome_counts.items %}{% if n %} · {{ n }} {{ outcome }}{% endif %}{% endfor %}</dd>
+      <dt>Time</dt><dd class="mono">{{ total_us }} µs</dd>
+    </dl>
+    {% if runs|length > 1 %}
+    <nav class="stack-8" aria-label="Verification runs">
       <span class="label">Verification runs</span>
       <ul class="list small">
-        {% for number, kind in versions %}
-        <li{% if number == submission.version %} aria-current="page"{% endif %}><a href="{% url 'step_through' vendor.reference number %}">Run {{ number }}</a> · <span class="secondary">{{ kind|run_label }}</span></li>
+        {% for number, kind in runs %}
+        <li{% if number == submission.version %} class="ink"{% endif %}>
+          {% if number == submission.version %}<span aria-current="page">Run {{ number }}</span>{% else %}<a href="{% url 'step_through' vendor.reference number %}">Run {{ number }}</a>{% endif %}
+          · <span class="secondary">{{ kind|run_label }}</span>
+        </li>
         {% endfor %}
       </ul>
-    </div>
+    </nav>
     {% endif %}
+  </aside>
+
+  <div class="stepper__track stack-24">
+    {% include "components/stage_rail.html" with steps=steps label="Stages of this run" only %}
+    <div class="stepper__controls" role="group" aria-label="Step through">
+      <a class="btn btn--ghost btn--sm" href="{{ prev_href|default:'#' }}" data-step-prev{% if not prev_href %} aria-disabled="true"{% endif %}>Prev</a>
+      <button class="btn btn--sm" type="button" data-step-play hidden>Play</button>
+      <a class="btn btn--ghost btn--sm" href="{{ next_href|default:'#' }}" data-step-next{% if not next_href %} aria-disabled="true"{% endif %}>Next</a>
+      <span class="mono small secondary" data-step-position>{% if selected == 6 %}Decision{% else %}Stage {{ selected|add:1 }} of 6{% endif %}</span>
+    </div>
+    <p class="secondary small stepper__hint" data-step-hint hidden>← → to step · Space to play</p>
   </div>
 
-  <div class="stack-24">
+  <div class="stepper__detail stack-24">
     {% if changes %}
     <div class="card stack-16">
       <span class="label">Changed since run {{ submission.version|add:"-1" }}</span>
@@ -56,43 +65,53 @@ Team view: internal notes and evidence are shown here, never to the vendor.
     </div>
     {% endif %}
 
-    <ol class="stages" data-stages>
-      {% for stage in stages %}
-      <li class="stage step{% if not stage.revealed or stage.waiting or not stage.has_checks %} is-inactive{% endif %}" data-stage="{{ stage.index }}">
-        <span class="stage__counter">{{ stage.counter }} {{ stage.name }}</span>
-        <div class="stack-16">
-          <div>
-            <div class="stage__name">{{ stage.name }}</div>
-            <p class="stage__reason secondary small mono">
-              {% if not stage.has_checks %}No checks at this stage yet
-              {% elif stage.waiting %}Waiting for documents
-              {% elif not stage.revealed %}Not reached yet
-              {% else %}{{ stage.checks|length }} check{{ stage.checks|pluralize }} · {{ stage.duration_us }} µs{% if stage.pending %} · {{ stage.pending }} waiting for documents{% endif %}{% endif %}
-            </p>
+    {% for panel in panels %}
+    <article class="card stack-16 step-panel" data-panel="{{ panel.index }}" aria-labelledby="panel-{{ panel.index }}"{% if panel.index != selected %} hidden{% endif %}>
+      <div class="row" style="justify-content:space-between">
+        <span class="label">{{ panel.counter }}</span>
+        <span class="outcome outcome--{{ panel.node }}">{{ panel.label }}</span>
+      </div>
+      <h2 class="h3" id="panel-{{ panel.index }}">{{ panel.name }}</h2>
+      <p class="mono small secondary">{{ panel.note }}</p>
+      {% if panel.checks %}
+      <ul class="list step__checks">
+        {% for c in panel.checks %}
+        <li class="stack-8">
+          <div class="check-head">
+            <div class="stack-4"><span class="ink">{{ c.title }}</span><span class="mono small secondary">{{ c.code }}</span></div>
+            <span class="outcome outcome--{{ c.outcome }}">{{ c.outcome }}</span>
           </div>
-          {% if stage.revealed and stage.open and stage.checks %}
-          <ul class="list step__checks">
-            {% for c in stage.checks %}
-            <li class="stack-8">
-              <div class="row" style="justify-content:space-between">
-                <span><span class="ink">{{ c.title }}</span> <span class="mono small secondary">{{ c.code }}</span></span>
-                <span class="outcome outcome--{{ c.outcome }}">{{ c.outcome }}</span>
-              </div>
-              <p>{{ c.note }}</p>
-              {% if c.vendor_message %}<p class="small secondary">Vendor sees: “{{ c.vendor_message }}”</p>{% endif %}
-              {% if c.evidence %}
-              <dl class="pairs small">{% for key, value in c.evidence %}<dt>{{ key }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}</dl>
-              {% endif %}
-              <p class="mono small secondary">{{ c.duration_us }} µs{% if c.fields %} · flags {{ c.fields|join:", " }}{% endif %}</p>
-            </li>
-            {% endfor %}
-          </ul>
+          <p>{{ c.note }}</p>
+          {% if c.vendor_message %}<p class="small secondary">Vendor sees: “{{ c.vendor_message }}”</p>{% endif %}
+          {% if c.evidence %}
+          <dl class="pairs small">{% for key, value in c.evidence %}<dt>{{ key }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}</dl>
           {% endif %}
-        </div>
-        <span class="outcome{% if stage.revealed and stage.outcome %} outcome--{{ stage.outcome }}{% endif %}">{% if stage.revealed and stage.outcome %}{{ stage.outcome }}{% else %}—{% endif %}</span>
-      </li>
-      {% endfor %}
-    </ol>
+          <p class="mono small secondary">{{ c.duration_us }} µs{% if c.fields %} · flags {{ c.fields|join:", " }}{% endif %}</p>
+        </li>
+        {% endfor %}
+      </ul>
+      {% elif panel.node == "waiting" %}
+      <p class="secondary">These checks run once the vendor's documents arrive.</p>
+      {% else %}
+      <p class="secondary">No checks at this stage yet.</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+
+    <article class="card stack-16 step-panel" data-panel="6" aria-labelledby="panel-6"{% if selected != 6 %} hidden{% endif %}>
+      <span class="label">Decision</span>
+      <h2 class="h3" id="panel-6">{% if decision %}{% status_pill decision.status %}{% else %}Waiting for documents{% endif %}</h2>
+      {% if decision %}
+      <dl class="pairs small">
+        <dt>Decided by</dt><dd>{% if decision.decided_by %}{{ decision.decided_by }}{% if decision.is_override %} · override{% endif %}{% else %}System{% endif %}</dd>
+        <dt>When</dt><dd class="mono">{{ decision.created_at|date:"j M Y, H:i" }}</dd>
+        <dt>Rule</dt><dd>Reject, then review, then fix, else approved. Warnings pass.</dd>
+        {% if decision.notes %}<dt>Notes</dt><dd>{{ decision.notes }}</dd>{% endif %}
+      </dl>
+      {% else %}
+      <p class="secondary">The status is decided once both the form and the documents are in.</p>
+      {% endif %}
+    </article>
   </div>
 </section>
 {% endblock %}

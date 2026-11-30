@@ -1,0 +1,26 @@
+{% load ui %}{% comment %}
+The vertical stage rail (#62): six stages and the decision on one progress line.
+With: steps (from onboarding.rail.finish), label (aria-label for the list).
+Strings arrive translated (vendor) or in English (team); this template adds none of its own.
+A step with an href is a link (team step-through: selects the stage); otherwise it is static (vendor page).
+Node states: pass · warn · fix · review · reject · checked · waiting · none · decided. One accent at most:
+review is the only red node; colour otherwise comes from the decision's status pill.
+{% endcomment %}
+<ol class="rail" aria-label="{{ label }}" data-rail>
+  {% for step in steps %}
+  <li class="rail__step rail__step--{{ step.node }}{% if step.reached %} is-reached{% endif %}{% if step.linked %} is-linked{% endif %}{% if step.ahead %} is-ahead{% endif %}{% if step.current %} is-current{% endif %}{% if step.index == 6 %} rail__step--decision{% endif %}" data-step="{{ step.index }}" data-node="{{ step.node }}">
+    <span class="rail__node" aria-hidden="true"></span>
+    <div class="rail__body">
+      {% if step.href %}<a class="rail__link" href="{{ step.href }}" data-step-link="{{ step.index }}"{% if step.current %} aria-current="step"{% endif %}>{% endif %}
+        {% if step.counter %}<span class="rail__counter">{{ step.counter }}</span>{% endif %}
+        <span class="rail__name">{{ step.name }}</span>
+      {% if step.href %}</a>{% endif %}
+      {% if step.note %}<p class="rail__note">{{ step.note }}</p>{% endif %}
+      {% if step.messages %}
+      <ul class="rail__items">{% for message in step.messages %}<li>{{ message }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+    <span class="rail__outcome">{% if step.status %}{% status_pill step.status %}{% else %}<span class="outcome outcome--{{ step.node }}">{{ step.label }}</span>{% endif %}</span>
+  </li>
+  {% endfor %}
+</ol>
