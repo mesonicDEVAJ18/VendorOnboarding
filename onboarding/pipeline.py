@@ -14,6 +14,7 @@ from django.db import transaction
 from django.db.models import Max
 
 from . import access
+from .rules import engine
 from .audit import record, snapshot
 from .models import Submission, Vendor
 
@@ -81,4 +82,5 @@ def submit_form(vendor, values: dict, *, token) -> Submission:
         access.consume(token)
         submission = new_version(vendor, kind=Submission.Kind.INITIAL, values=values, actor="vendor")
         set_status(vendor, Vendor.Status.SUBMITTED, actor="vendor")
+        engine.run(submission, trigger="form", actor="vendor")
     return submission

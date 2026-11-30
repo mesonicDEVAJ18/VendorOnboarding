@@ -1,0 +1,310 @@
+"""The rules engine (issue 2.4, design.pdf §6).
+
+Every check is a named, registered function. ``run()`` runs **every** check, in
+stage order, on the **complete** submission (AGENTS.md invariants 1 and 3), stores
+one ``CheckResult`` per check, then decides the status:
+
+    reject  > review > fix > approved      (warn counts as a pass)
+
+Writing a check::
+
+    @check("FORMAT_PAN", Stage.FORMAT, title="PAN format")
+    def format_pan(ctx):
+        if ok:
+            return passed("PAN is 10 characters in the right pattern.")
+        return fix(_("Your PAN should look like ABCDE1234F."), "PAN fails the pattern.", fields=["tax_ids"])
+
+A check returns a ``Result``. ``vendor_message`` is shown to the vendor (fix items
+only, in their language); ``internal_note`` is for the team. Review and reject
+reasons never reach the vendor (invariant 5).
+
+The run is live from the invite: until a documents email has arrived, checks
+marked ``needs_documents`` wait (no row is stored) and no status is decided.
+"""
+
+import time
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from django.db import transaction
+from django.utils import translation
+
+from .. import clock
+from ..audit import record
+from ..models import CheckResult, Decision, Document, DocumentType, Outcome, Stage, Submission, Vendor
+from .packs import RulePack, pack_for, tax_value
+
+# --- Results ----------------------------------------------------------------------------
+
+
+@dataclass
+class Result:
+    outcome: str
+    vendor_message: str = ""
+    internal_note: str = ""
+    fields: list[str] = field(default_factory=list)
+    evidence: dict = field(default_factory=dict)
+
+
+def passed(note="", **evidence) -> Result:
+    return Result(Outcome.PASS, internal_note=note, evidence=evidence)
+
+
+def warn(vendor_message, note, *, fields=(), **evidence) -> Result:
+    return Result(Outcome.WARN, str(vendor_message), note, list(fields), evidence)
+
+
+def fix(vendor_message, note, *, fields=(), **evidence) -> Result:
+    return Result(Outcome.FIX, str(vendor_message), note, list(fields), evidence)
+
+
+def review(note, *, fields=(), **evidence) -> Result:
+    """Internal only: the vendor never sees why (invariant 5)."""
+    return Result(Outcome.REVIEW, "", note, list(fields), evidence)
+
+
+def reject(note, *, fields=(), **evidence) -> Result:
+    """Internal only: the rejection email gives a generic reason (invariant 5)."""
+    return Result(Outcome.REJECT, "", note, list(fields), evidence)
+
+
+# --- Registry ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Check:
+    code: str
+    stage: int
+    func: object
+    title: str
+    needs_documents: bool = False
+
+
+REGISTRY: list[Check] = []
+
+
+def check(code: str, stage: int, *, title: str, needs_documents: bool = False):
+    """Register a check. Codes are unique, UPPER_SNAKE, and never reused for another meaning."""
+
+    def decorator(func):
+        if any(existing.code == code for existing in REGISTRY):
+            raise ValueError(f"Check {code} is registered twice.")
+        REGISTRY.append(Check(code, int(stage), func, title, needs_documents))
+        return func
+
+    return decorator
+
+
+def checks() -> list[Check]:
+    """Every registered check in stage order (registration order within a stage)."""
+    return sorted(REGISTRY, key=lambda c: c.stage)
+
+
+def get_check(code: str) -> Check | None:
+    return next((c for c in REGISTRY if c.code == code), None)
+
+
+# --- Context ----------------------------------------------------------------------------
+
+
+@dataclass
+class Context:
+    """Everything a check may read. Checks never query or write the database themselves,
+    except stage 5 (risk), which compares against the database as it is now."""
+
+    submission: Submission
+    previous: Submission | None
+    vendor: Vendor
+    pack: RulePack
+    documents: dict[str, Document]  # latest usable document per type
+    unrecognised: list[Document]  # attachments whose file name prefix wasn't recognised
+    held: list[Document]  # from an unknown sender, not processed until confirmed
+    now: datetime
+
+    @property
+    def documents_in(self) -> bool:
+        """A documents email from the vendor has arrived (recognised or not)."""
+        return bool(self.documents or self.unrecognised)
+
+    def tax(self, tax_type: str) -> str:
+        return tax_value(self.submission, tax_type)
+
+    def previous_tax(self, tax_type: str) -> str:
+        return tax_value(self.previous, tax_type) if self.previous else ""
+
+
+def build_context(submission: Submission) -> Context:
+    vendor = submission.vendor
+    docs = list(vendor.documents.order_by("-created_at", "-pk"))
+    latest = {}
+    for doc in docs:
+        if not doc.held and doc.doc_type != DocumentType.UNKNOWN and doc.doc_type not in latest:
+            latest[doc.doc_type] = doc
+    return Context(
+        submission=submission,
+        previous=vendor.submissions.filter(version__lt=submission.version).order_by("-version").first(),
+        vendor=vendor,
+        pack=pack_for(submission.country),
+        documents=latest,
+        unrecognised=[d for d in docs if not d.held and d.doc_type == DocumentType.UNKNOWN],
+        held=[d for d in docs if d.held],
+        now=clock.now(),
+    )
+
+
+# --- Decision ---------------------------------------------------------------------------
+
+S = Decision.Status
+
+
+def decide(outcomes) -> str:
+    """The first rule that applies sets the status (design.pdf §6)."""
+    outcomes = set(outcomes)
+    if Outcome.REJECT in outcomes:
+        return S.REJECTED
+    if Outcome.REVIEW in outcomes:
+        return S.UNDER_REVIEW
+    if Outcome.FIX in outcomes:
+        return S.ACTION_NEEDED
+    return S.APPROVED
+
+
+# What happens once a status is decided, after the commit (emails, archive). Later
+# issues register theirs: approved (2.7), action needed (3.1), rejected (4.2), review (4.3).
+HANDLERS: dict[str, list] = {status: [] for status in S.values}
+
+
+def on_decision(status):
+    """Register ``func(vendor, decision)`` to run after a decision with ``status`` commits."""
+
+    def decorator(func):
+        HANDLERS[status].append(func)
+        return func
+
+    return decorator
+
+
+# --- Run --------------------------------------------------------------------------------
+
+
+@dataclass
+class RunResult:
+    submission: Submission
+    results: list[CheckResult]
+    waiting: list[Check]  # checks that wait for documents
+    decision: Decision | None
+
+    @property
+    def waiting_for_documents(self) -> bool:
+        return self.decision is None
+
+
+def run(submission: Submission, *, trigger: str, actor="system") -> RunResult:
+    """Run every check on ``submission`` and decide the status.
+
+    Call inside or outside a transaction; the results, the decision, the vendor's
+    status and their audit events commit together, and side effects (emails) run
+    after the commit.
+    """
+    with transaction.atomic():
+        vendor = Vendor.objects.select_for_update().get(pk=submission.vendor_id)
+        submission.vendor = vendor
+        if submission.check_results.exists():
+            raise ValueError(f"{submission} has already run; a re-run needs a new version.")
+        ctx = build_context(submission)
+        waiting_for_documents = not ctx.documents_in
+        results, waiting = [], []
+        with translation.override(vendor.language):
+            for registered in checks():
+                if registered.needs_documents and waiting_for_documents:
+                    waiting.append(registered)
+                    continue
+                results.append(_run_one(registered, ctx))
+
+        counts = {o: sum(r.outcome == o for r in results) for o in Outcome.values}
+        decision = None
+        if waiting_for_documents:
+            _set_status(vendor, Vendor.Status.SUBMITTED, actor)
+        else:
+            status = decide(r.outcome for r in results)
+            decision = Decision.objects.create(vendor=vendor, submission=submission, status=status)
+            record("decision.made", actor="system", target=decision, after={
+                "status": status, "version": submission.version, "counts": counts,
+            })
+            _set_status(vendor, status, actor)
+            transaction.on_commit(lambda: _after_decision(vendor, decision))
+        record("pipeline.ran", actor=actor, target=submission, after={
+            "trigger": trigger, "version": submission.version, "counts": counts,
+            "waiting_for_documents": waiting_for_documents,
+            "waiting": [c.code for c in waiting],
+            "duration_us": sum(r.duration_us for r in results),
+        })
+    return RunResult(submission, results, waiting, decision)
+
+
+def _run_one(registered: Check, ctx: Context) -> CheckResult:
+    started = time.perf_counter()
+    result = registered.func(ctx)
+    elapsed = time.perf_counter() - started
+    if not isinstance(result, Result) or result.outcome not in Outcome.values:
+        raise TypeError(f"Check {registered.code} must return a Result, got {result!r}.")
+    return CheckResult.objects.create(
+        submission=ctx.submission,
+        stage=registered.stage,
+        code=registered.code,
+        outcome=result.outcome,
+        fields=result.fields,
+        vendor_message=result.vendor_message if result.outcome in (Outcome.FIX, Outcome.WARN) else "",
+        internal_note=result.internal_note,
+        evidence=result.evidence,
+        duration_us=max(1, round(elapsed * 1_000_000)),
+    )
+
+
+def _set_status(vendor, status, actor):
+    from ..pipeline import set_status  # pipeline imports the engine
+
+    set_status(vendor, status, actor="system")  # the system decides; a vendor only triggers runs
+
+
+def _after_decision(vendor, decision):
+    for handler in HANDLERS.get(decision.status, []):
+        handler(vendor, decision)
+
+
+# --- Reading results (status page, tracker, step-through) --------------------------------
+
+STAGE_ORDER = [Stage(value) for value in sorted(Stage.values)]
+SEVERITY = {Outcome.PASS: 0, Outcome.WARN: 1, Outcome.FIX: 2, Outcome.REVIEW: 3, Outcome.REJECT: 4}
+
+
+@dataclass
+class StageView:
+    stage: Stage
+    results: list[CheckResult]
+    waiting: bool  # some of its checks wait for documents (or nothing has run yet)
+    has_checks: bool
+
+    @property
+    def counter(self) -> str:
+        return f"{self.stage.value + 1}/{len(STAGE_ORDER)}"
+
+    @property
+    def outcome(self) -> str | None:
+        """The stage's worst outcome, or None while waiting or without checks."""
+        if not self.results:
+            return None
+        return max((r.outcome for r in self.results), key=lambda o: SEVERITY[o])
+
+
+def stage_views(submission: Submission | None) -> list[StageView]:
+    """The six stages of ``submission``'s run; every stage waits when there is no submission."""
+    results = list(submission.check_results.order_by("stage", "id")) if submission else []
+    ran = {r.code for r in results}
+    views = []
+    for stage in STAGE_ORDER:
+        registered = [c for c in REGISTRY if c.stage == stage]
+        stage_results = [r for r in results if r.stage == stage]
+        waiting = submission is None or any(c.code not in ran for c in registered)
+        views.append(StageView(stage, stage_results, waiting, bool(registered)))
+    return views

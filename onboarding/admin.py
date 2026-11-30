@@ -114,7 +114,7 @@ class SubmissionAdmin(ReadOnlyAdmin):
 
 @admin.register(CheckResult)
 class CheckResultAdmin(ReadOnlyAdmin):
-    list_display = ("submission", "stage", "code", "outcome", "duration_ms")
+    list_display = ("submission", "stage", "code", "outcome", "duration_us")
     list_filter = ("stage", "outcome")
     search_fields = ("code", "submission__vendor__reference")
 

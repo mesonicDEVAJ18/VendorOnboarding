@@ -77,6 +77,7 @@ class DocumentType(models.TextChoices):
     MSME = "MSME", "MSME certificate"
     INSURANCE = "INSURANCE", "Insurance certificate"
     TRC = "TRC", "Tax residency certificate"
+    UNKNOWN = "UNKNOWN", "Unrecognised file"  # no known prefix; stage 0 asks for it again
 
 
 # --- Vendor ---------------------------------------------------------------------
@@ -142,6 +143,7 @@ class Submission(AppendOnlyModel):
         INITIAL = "initial", "Initial"
         CORRECTION = "correction", "Correction"
         FULL_RESUBMISSION = "full_resubmission", "Full resubmission"
+        DOCUMENTS = "documents", "Documents received"  # same fields, new documents: a re-run
         RENEWAL = "renewal", "Document renewal"
 
     class EntityType(models.TextChoices):
@@ -226,7 +228,7 @@ class CheckResult(AppendOnlyModel):
     vendor_message = models.TextField(blank=True, help_text="Shown to the vendor (fix items only).")
     internal_note = models.TextField(blank=True, help_text="Team only; never shown to the vendor.")
     evidence = models.JSONField(default=dict, blank=True, help_text="Values compared, for side-by-side review.")
-    duration_ms = models.PositiveIntegerField(default=0)
+    duration_us = models.PositiveIntegerField(default=0, help_text="Microseconds; most checks take well under 1 ms.")
 
     class Meta:
         ordering = ["submission", "stage", "id"]
