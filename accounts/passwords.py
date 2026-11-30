@@ -40,9 +40,10 @@ def password_link_url(user) -> str:
 
 
 def recently_sent(email: str) -> bool:
+    """A reset email went to ``email`` within THROTTLE. Invites don't count."""
     return EmailLog.objects.filter(
         direction=EmailLog.Direction.OUT,
-        kind=EmailLog.Kind.ACCOUNT,
+        kind=EmailLog.Kind.PASSWORD_RESET,
         status=EmailLog.Status.SENT,
         recipients__contains=[email],
         created_at__gte=clock.now() - THROTTLE,
@@ -68,7 +69,7 @@ def send_password_link(user, *, reason=INVITE, actor=None) -> EmailLog:
     })
     log = get_gmail_service().send(
         to=user.email, subject=email.subject, text=email.text, html=email.html,
-        kind=EmailLog.Kind.ACCOUNT,
+        kind=EmailLog.Kind.ACCOUNT if reason == INVITE else EmailLog.Kind.PASSWORD_RESET,
     )
     with transaction.atomic():
         record(

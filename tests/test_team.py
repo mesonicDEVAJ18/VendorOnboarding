@@ -200,7 +200,7 @@ def test_resend_action_reports_a_gmail_failure(team_admin_client, reviewer, site
         "action": "send_password_links", "_selected_action": [reviewer.pk],
     }, follow=True)
     assert "Couldn&#x27;t email rev@example.com" in response.content.decode()
-    assert EmailLog.objects.get(kind=EmailLog.Kind.ACCOUNT).status == EmailLog.Status.FAILED
+    assert EmailLog.objects.get(kind=EmailLog.Kind.PASSWORD_RESET).status == EmailLog.Status.FAILED
 
 
 # --- Forgot password -----------------------------------------------------------------
@@ -246,3 +246,14 @@ def test_forgot_password_is_throttled(client, reviewer, site, clock):
     clock.advance(timedelta(minutes=11))
     forgot(client, "rev@example.com")
     assert len(site.outbox(to="rev@example.com")) == 2
+
+
+def test_forgot_password_right_after_an_invite_is_sent(
+    team_admin_client, client, site, django_capture_on_commit_callbacks
+):
+    add_member(team_admin_client, django_capture_on_commit_callbacks)
+    forgot(client, "new@example.com")
+    invite, reset = site.outbox(to="new@example.com")
+    assert reset.subject == "Reset your Vendor Onboarding password"
+    event = AuditEvent.objects.get(action="team.password_reset_requested")
+    assert event.after == {"email": "new@example.com", "sent": True}

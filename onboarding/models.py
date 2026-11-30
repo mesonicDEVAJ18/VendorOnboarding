@@ -281,6 +281,7 @@ class EmailLog(models.Model):
         TEAM_ALERT = "team_alert", "Team alert"
         NEW_LINK = "new_link", "New link"
         ACCOUNT = "account", "Team account"
+        PASSWORD_RESET = "password_reset", "Team password reset"
         INBOUND = "inbound", "Inbound"
         TEST = "test", "Service check"
 
