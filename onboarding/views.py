@@ -3,18 +3,20 @@
 from datetime import timedelta
 
 from django.conf import settings
+from django.contrib import messages
 from django.db import transaction
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import translation
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, clock, pipeline
+from . import access, clock, intake, pipeline
 from .audit import record
 from .emails import render_email
 from .gmail import get_gmail_service
-from .models import EmailLog
+from .models import EmailLog, Outcome, Vendor
+from .rules import engine
 from .rules.packs import pack_for
 from .vendor_forms import VendorForm
 
@@ -158,3 +160,84 @@ def send_form_received(vendor, submission):
         kind=EmailLog.Kind.FORM_RECEIVED, vendor=vendor,
     )
     return log, link
+
+
+# --- The status page (issue 2.8) ----------------------------------------------------------
+
+HEADLINES = {
+    Vendor.Status.INVITED: gettext_lazy("Waiting for your details and documents."),
+    Vendor.Status.SUBMITTED: gettext_lazy("Details in. Waiting for your documents."),
+    Vendor.Status.ACTION_NEEDED: gettext_lazy("A few things need fixing. They're listed below."),
+    Vendor.Status.UNDER_REVIEW: gettext_lazy("Our team is checking a few details. Nothing is needed from you."),
+    Vendor.Status.APPROVED: gettext_lazy("Approved. Every check passed."),
+    Vendor.Status.REJECTED: gettext_lazy("We can't onboard this vendor. We've emailed you."),
+    Vendor.Status.AUTO_CLOSED: gettext_lazy("Closed: we didn't hear back in time."),
+}
+
+STAGE_NAMES = {
+    0: gettext_lazy("Intake"), 1: gettext_lazy("Completeness"), 2: gettext_lazy("Format"),
+    3: gettext_lazy("Cross-field"), 4: gettext_lazy("Documents"), 5: gettext_lazy("Risk"),
+}
+
+
+def vendor_stages(vendor, submission):
+    """The six stages as the vendor may see them (AGENTS.md invariant 5).
+
+    Fix and warn items show their message. Review and reject never say which check
+    fired: the stage just reads "Checked". After a rejection no detail is shown.
+    """
+    rejected = vendor.status in (Vendor.Status.REJECTED, Vendor.Status.AUTO_CLOSED)
+    has_documents = vendor.documents.filter(held=False).exists()
+    stages = []
+    for view in engine.stage_views(submission):
+        outcome = view.outcome
+        if not view.has_checks:
+            state, note = "none", gettext("No checks at this stage yet.")
+        elif view.waiting and outcome is None:
+            state = "waiting"
+            note = gettext("Waiting for your form.") if submission is None else (
+                gettext("Runs when your documents arrive.") if not has_documents else gettext("Waiting."))
+        elif rejected or outcome in (Outcome.REVIEW, Outcome.REJECT):
+            state, note = "checked", gettext("Checked.")
+        elif outcome == Outcome.FIX:
+            state, note = "fix", ""
+        else:
+            state, note = "passed", gettext("Passed.")
+        items = [] if rejected or state == "checked" else [
+            r.vendor_message for r in view.results if r.outcome in (Outcome.FIX, Outcome.WARN) and r.vendor_message
+        ]
+        stages.append({
+            "counter": f"{view.counter} {STAGE_NAMES[view.stage.value]}", "name": STAGE_NAMES[view.stage.value],
+            "state": state, "note": note, "items": items,
+            "checks": len(view.results),
+        })
+    return stages
+
+
+@access.vendor_link(access.Purpose.STATUS)
+@require_http_methods(["GET", "POST"])
+def vendor_status(request):
+    """Each stage's result for the vendor. No polling: Refresh (POST) reads the inbox, then reloads."""
+    vendor = request.vendor
+    if request.method == "POST":
+        result = intake.poll(reference=vendor.reference)
+        if result.error:
+            messages.error(request, gettext("We couldn't check for new email just now. Try again in a minute."))
+        elif result.processed:
+            messages.success(request, gettext("New email received. Every stage ran again."))
+        return redirect(request.path)
+
+    vendor.refresh_from_db()
+    submission = pipeline.latest_submission(vendor)
+    documents = vendor.documents.filter(held=False).order_by("doc_type", "-created_at")
+    stages = vendor_stages(vendor, submission)
+    fixes = sum(len(stage["items"]) for stage in stages if stage["state"] == "fix")
+    return render(request, "vendor/status.html", {
+        "vendor": vendor,
+        "submission": submission,
+        "headline": HEADLINES.get(vendor.status, ""),
+        "stages": stages,
+        "fix_count": fixes,
+        "documents": documents,
+        "checked_at": clock.now(),
+    })

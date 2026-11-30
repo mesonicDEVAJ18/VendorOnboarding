@@ -1,4 +1,6 @@
-"""Test-only routes for @vendor_link until the real vendor pages exist (2.3, 2.8, 3.2)."""
+"""Test-only route for @vendor_link until the real correction page exists (3.2).
+
+The form (2.3) and status (2.8) pages are real; project routes come first."""
 
 from django.http import HttpResponse
 from django.urls import path
@@ -17,7 +19,5 @@ def _page(purpose):
 
 urlpatterns = [
     *project_urlpatterns,
-    path("v/form/<str:token>/", _page(Purpose.FORM)),
     path("v/fix/<str:token>/", _page(Purpose.CORRECTION)),
-    path("v/status/<str:token>/", _page(Purpose.STATUS)),
 ]

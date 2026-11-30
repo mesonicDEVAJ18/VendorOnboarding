@@ -1,0 +1,70 @@
+{% extends "vendor/base.html" %}
+{% load i18n ui %}
+{% comment %}
+Vendor status page (issue 2.8). Live from the invite: stages 0–5 show as waiting until inputs arrive.
+No polling and no WebSockets (invariant 14): Refresh posts here, reads the inbox for this vendor, then reloads.
+Context: vendor, submission (latest version or None), headline, stages (from views.vendor_stages), fix_count,
+documents (usable, received), checked_at. Review/reject reasons never appear here (invariant 5).
+{% endcomment %}
+
+{% block page_title %}{% translate "Onboarding status" %}{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <div class="row" style="justify-content:space-between">
+      <span class="label">{% blocktranslate with reference=vendor.reference %}{{ reference }} · Status{% endblocktranslate %}</span>
+      {% status_pill vendor.status %}
+    </div>
+    <h1>{{ vendor.name }}</h1>
+    <p class="lede">{{ headline }}{% if fix_count %} {% blocktranslate count n=fix_count %}{{ n }} item to fix.{% plural %}{{ n }} items to fix.{% endblocktranslate %}{% endif %}</p>
+  </div>
+
+  <form class="form-actions" method="post">
+    {% csrf_token %}
+    <button class="btn" type="submit">{% translate "Refresh" %}</button>
+    <span class="secondary small mono">{% blocktranslate with time=checked_at|date:"j M, H:i" %}Updated {{ time }}{% endblocktranslate %}</span>
+  </form>
+</section>
+
+<section class="section stack-16" aria-labelledby="stages-title">
+  <div class="row" style="justify-content:space-between">
+    <h2 class="h2-alt" id="stages-title">{% translate "6 stages" %}</h2>
+    {% if submission %}<span class="label">{% blocktranslate with version=submission.version kind=submission.get_kind_display %}Version {{ version }} · {{ kind }}{% endblocktranslate %}</span>{% endif %}
+  </div>
+  <ol class="stages">
+    {% for stage in stages %}
+    <li class="stage{% if stage.state == 'waiting' or stage.state == 'none' %} is-inactive{% endif %}">
+      <span class="stage__counter">{{ stage.counter }}</span>
+      <div>
+        <div class="stage__name">{{ stage.name }}</div>
+        {% if stage.items %}
+        <ul class="stage__reason stack-4">{% for item in stage.items %}<li>{{ item }}</li>{% endfor %}</ul>
+        {% else %}
+        <p class="stage__reason">{{ stage.note }}</p>
+        {% endif %}
+      </div>
+      <span class="outcome{% if stage.state == 'passed' %} outcome--pass{% elif stage.state == 'fix' %} outcome--fix{% endif %}">
+        {% if stage.state == "passed" %}{% translate "Passed" %}{% elif stage.state == "fix" %}{% translate "Fix" %}{% elif stage.state == "checked" %}{% translate "Checked" %}{% elif stage.state == "waiting" %}{% translate "Waiting" %}{% else %}—{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="section stack-16" aria-labelledby="docs-title">
+  <h2 class="h2-alt" id="docs-title">{% blocktranslate count n=documents|length %}{{ n }} document received{% plural %}{{ n }} documents received{% endblocktranslate %}</h2>
+  {% if documents %}
+  <ul class="list">
+    {% for doc in documents %}
+    <li class="row" style="justify-content:space-between">
+      <span><span class="mono">{% if doc.doc_type == "UNKNOWN" %}?{% else %}{{ doc.doc_type }}{% endif %}</span> · {{ doc.filename }}</span>
+      <span class="secondary small mono">{{ doc.created_at|date:"j M, H:i" }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="secondary">{% translate "Reply to our email with your documents attached. Start each file name with its type, for example PAN_acme.pdf." %}</p>
+  {% endif %}
+</section>
+{% endblock %}
