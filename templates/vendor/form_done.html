@@ -1,0 +1,36 @@
+{% extends "vendor/base.html" %}
+{% load i18n %}
+{% comment %}After the form (issue 2.3). Context: vendor, pack (rule pack), status_url, email_sent, masked_email.{% endcomment %}
+
+{% block page_title %}{% translate "Details received" %}{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <span class="label">{% blocktranslate with reference=vendor.reference %}{{ reference }} · Step 1 of 2 done{% endblocktranslate %}</span>
+    <h1>{% translate "Details received" %}</h1>
+    <p class="lede">{% translate "Next, reply to our email with your documents attached. The checks start as soon as they arrive." %}</p>
+  </div>
+
+  <div class="card stack-16">
+    <span class="label">{% blocktranslate count n=pack.required_documents|length %}{{ n }} document to send{% plural %}{{ n }} documents to send{% endblocktranslate %}</span>
+    <ul class="list">
+      {% for rule in pack.documents %}
+      <li{% if not rule.required %} class="secondary"{% endif %}><span class="mono">{{ rule.type }}</span> · {{ rule.label }}{% if not rule.required %} · {% translate "optional" %}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <p class="secondary small">{% translate "Start each file name with its type, for example PAN_acme.pdf, and keep the reference in the subject." %}</p>
+  </div>
+
+  {% if email_sent %}
+  <p>{% blocktranslate %}We've emailed {{ masked_email }} a confirmation. Reply to it with the files.{% endblocktranslate %}</p>
+  {% else %}
+  <ul class="notices" role="alert"><li class="notice notice--error">{% blocktranslate %}We couldn't send the confirmation to {{ masked_email }}. Reply to the invite email with the files instead.{% endblocktranslate %}</li></ul>
+  {% endif %}
+
+  <div class="form-actions">
+    <a class="btn" href="{{ status_url }}">{% translate "See your status" %}</a>
+    <span class="secondary small">{% translate "Bookmark it: the page shows each check as it runs." %}</span>
+  </div>
+</section>
+{% endblock %}

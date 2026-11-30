@@ -80,6 +80,11 @@ class IssuedLink:
     url: str
     token: AccessToken
 
+    @property
+    def path(self) -> str:
+        """The site-relative URL, for redirects and links on our own pages."""
+        return link_path(self.token.purpose, self.raw)
+
 
 # --- Tokens ----------------------------------------------------------------------------
 

@@ -1,0 +1,114 @@
+{% extends "vendor/base.html" %}
+{% load i18n static %}
+{% comment %}
+The onboarding form (issue 2.3). Context: vendor, form, invited_email.
+Blocks marked data-pack="IN" / "GENERIC" belong to one rule pack; static/js/vendor_form.js shows the one for the
+chosen country (without JS both show, and the server uses the country's). Completeness and formats are judged by the
+pipeline, not here, so every outcome traces to a named check.
+{% endcomment %}
+
+{% block page_title %}{% translate "Onboarding form" %}{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <span class="label">{% blocktranslate with reference=vendor.reference %}{{ reference }} · Onboarding form{% endblocktranslate %}</span>
+    <h1>{% blocktranslate with name=vendor.name %}Tell us about {{ name }}{% endblocktranslate %}</h1>
+    <p class="lede">{% translate "5 sections, about 5 minutes. After you submit, reply to our email with your documents attached. Every check then shows on your status page." %}</p>
+  </div>
+
+  <ul class="notices">
+    <li class="notice notice--info">{% translate "Enter names, tax IDs and bank details in English letters, exactly as they appear on your tax and bank records." %}</li>
+  </ul>
+
+  {% if form.errors %}
+  <ul class="notices" role="alert"><li class="notice notice--error">{% translate "Some answers need another look. They're marked below." %}</li></ul>
+  {% endif %}
+
+  <form class="form" method="post" data-vendor-form novalidate>
+    {% csrf_token %}
+
+    <fieldset class="fieldset card">
+      <legend><span class="label">01 · {% translate "Company" %}</span></legend>
+      {% include "vendor/_field.html" with field=form.legal_name %}
+      {% include "vendor/_field.html" with field=form.trade_name optional=True %}
+      <div class="grid-2">
+        {% include "vendor/_field.html" with field=form.entity_type %}
+        {% include "vendor/_field.html" with field=form.registration_number %}
+      </div>
+      <div class="grid-2">
+        {% include "vendor/_field.html" with field=form.country %}
+        {% include "vendor/_field.html" with field=form.state_in pack="IN" %}
+        {% include "vendor/_field.html" with field=form.state_region pack="GENERIC" optional=True %}
+      </div>
+      {% include "vendor/_field.html" with field=form.address %}
+      {% include "vendor/_field.html" with field=form.postal_code %}
+    </fieldset>
+
+    <fieldset class="fieldset card">
+      <legend><span class="label">02 · {% translate "Contact" %}</span></legend>
+      <div class="grid-2">
+        {% include "vendor/_field.html" with field=form.contact_name %}
+        {% include "vendor/_field.html" with field=form.phone %}
+      </div>
+      <div class="field">
+        <label class="field__label" for="id_contact_email">{% translate "Email" %}</label>
+        <input id="id_contact_email" type="email" value="{{ invited_email }}" readonly>
+        <span class="field__help">{% translate "The address we invited. It can't be changed." %}</span>
+      </div>
+    </fieldset>
+
+    <fieldset class="fieldset card">
+      <legend><span class="label">03 · {% translate "Tax" %}</span></legend>
+      <div class="grid-2" data-pack="IN">
+        {% include "vendor/_field.html" with field=form.pan %}
+        {% include "vendor/_field.html" with field=form.gstin %}
+      </div>
+      {% include "vendor/_field.html" with field=form.not_gst_registered pack="IN" check=True %}
+      {% include "vendor/_field.html" with field=form.gst_declaration pack="IN" check=True %}
+      {% include "vendor/_field.html" with field=form.tax_id pack="GENERIC" %}
+    </fieldset>
+
+    <fieldset class="fieldset card">
+      <legend><span class="label">04 · {% translate "Bank" %}</span></legend>
+      {% include "vendor/_field.html" with field=form.account_holder_name %}
+      <div class="grid-2">
+        {% include "vendor/_field.html" with field=form.bank_country %}
+        {% include "vendor/_field.html" with field=form.currency %}
+      </div>
+      <div class="grid-2">
+        {% include "vendor/_field.html" with field=form.account_number %}
+        {% include "vendor/_field.html" with field=form.account_number_confirm %}
+      </div>
+      <div class="grid-2">
+        {% include "vendor/_field.html" with field=form.bank_id_type %}
+        {% include "vendor/_field.html" with field=form.bank_id_value %}
+      </div>
+    </fieldset>
+
+    <fieldset class="fieldset card">
+      <legend><span class="label">05 · {% translate "Documents" %}</span></legend>
+      <p>{% translate "Send the files by replying to our email, after you submit. Start each file name with its type, for example PAN_acme.pdf." %}</p>
+      <ul class="list small" data-pack="IN">
+        <li><span class="mono">PAN</span> · {% translate "PAN card" %}</li>
+        <li><span class="mono">GST</span> · {% translate "GST certificate, or the declaration if not registered" %}</li>
+        <li><span class="mono">BANK</span> · {% translate "Cancelled cheque or bank letter" %}</li>
+        <li class="secondary"><span class="mono">MSME</span>, <span class="mono">INSURANCE</span> · {% translate "optional" %}</li>
+      </ul>
+      <ul class="list small" data-pack="GENERIC">
+        <li><span class="mono">TRC</span> · {% translate "Tax residency certificate" %}</li>
+        <li><span class="mono">BANK</span> · {% translate "Bank letter or statement header" %}</li>
+      </ul>
+      {% include "vendor/_field.html" with field=form.insurance_expiry pack="IN" optional=True %}
+      {% include "vendor/_field.html" with field=form.trc_expiry pack="GENERIC" %}
+    </fieldset>
+
+    <div class="form-actions">
+      <button class="btn" type="submit">{% translate "Submit details" %}</button>
+      <span class="secondary small">{% translate "This link works for one submission." %}</span>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/vendor_form.js' %}" defer></script>{% endblock %}

@@ -1,0 +1,1 @@
+{% load i18n %}{% blocktranslate with reference=vendor.reference %}{{ reference }} · Details received: now send your documents{% endblocktranslate %}

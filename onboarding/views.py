@@ -8,13 +8,15 @@ from django.shortcuts import render
 from django.utils import translation
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, clock
+from . import access, clock, pipeline
 from .audit import record
 from .emails import render_email
 from .gmail import get_gmail_service
 from .models import EmailLog
+from .rules.packs import pack_for
+from .vendor_forms import VendorForm
 
 # At most one new-link email per vendor in this window, however often the button is pressed.
 NEW_LINK_THROTTLE = timedelta(minutes=10)
@@ -23,13 +25,15 @@ NEW_LINK_THROTTLE = timedelta(minutes=10)
 def new_link_purpose(token):
     """Which link to send in place of ``token``.
 
-    A spent form or correction link, or a finished onboarding, gets a status link:
-    there is nothing left to fill in. Otherwise the vendor gets the same kind again.
+    A spent form or correction link, a form link once the form is in, or a finished
+    onboarding, gets a status link: there is nothing left to fill in. Otherwise the vendor gets the same kind again.
     """
     if token.vendor.status in access.FINAL_STATUSES:
         return access.Purpose.STATUS
     if token.purpose in access.SINGLE_USE and token.used_at is not None:
         return access.Purpose.STATUS
+    if token.purpose == access.Purpose.FORM and token.vendor.submissions.exists():
+        return access.Purpose.STATUS  # the form is in; a second one would be a correction (Flow 3)
     return access.Purpose(token.purpose)
 
 
@@ -101,3 +105,56 @@ def new_link(request, token):
         response = render(request, "vendor/link_sent.html", context)
     response["Referrer-Policy"] = "no-referrer"
     return response
+
+
+# --- The onboarding form (issue 2.3) -----------------------------------------------------
+
+
+@access.vendor_link(access.Purpose.FORM)
+@require_http_methods(["GET", "POST"])
+def vendor_form(request):
+    """The form link from the invite. One submission per link; the pipeline judges the details."""
+    vendor = request.vendor
+    form = VendorForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        values = form.submission_fields(contact_email=vendor.invited_email)
+        try:
+            submission = pipeline.submit_form(vendor, values, token=request.access_token)
+        except (pipeline.FormClosed, access.LinkError):
+            raw = request.resolver_match.kwargs["token"]
+            return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
+        log, status_link = send_form_received(vendor, submission)
+        return render(request, "vendor/form_done.html", {
+            "vendor": vendor,
+            "pack": pack_for(submission.country),
+            "status_url": status_link.path,
+            "email_sent": log.status == EmailLog.Status.SENT,
+            "masked_email": access.mask_email(vendor.invited_email),
+        })
+    return render(request, "vendor/form.html", {
+        "vendor": vendor,
+        "form": form,
+        "invited_email": vendor.invited_email,
+        "india_states": pack_for("IN").states,
+    })
+
+
+def send_form_received(vendor, submission):
+    """Confirm the form, list the documents to email, and send a status link.
+
+    Returns (EmailLog, IssuedLink). The new status link replaces the invite's.
+    """
+    link = access.issue(vendor, access.Purpose.STATUS, actor="system")
+    with translation.override(vendor.language):
+        email = render_email("email/form_received", {
+            "vendor": vendor,
+            "pack": pack_for(submission.country),
+            "cta_url": link.url,
+            "cta_label": gettext("See your status"),
+            "days": settings.VENDOR_LINK_TTL.days,
+        })
+    log = get_gmail_service().send(
+        to=vendor.invited_email, subject=email.subject, text=email.text, html=email.html,
+        kind=EmailLog.Kind.FORM_RECEIVED, vendor=vendor,
+    )
+    return log, link

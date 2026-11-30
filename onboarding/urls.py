@@ -5,5 +5,6 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path("v/form/<str:token>/", views.vendor_form, name="vendor_form"),
     path("v/new-link/<str:token>/", views.new_link, name="vendor_new_link"),
 ]

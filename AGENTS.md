@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. **Flow 1 (authentication, epic #2) is done**: team login and the role map (1.1), team management (1.2), vendor access tokens (1.3), the expired-link page (1.4) and its tests (1.5). **Flow 2 (happy path, epic #3) is in progress**: invite vendor (2.2) is done.
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. **Flow 1 (authentication, epic #2) is done**: team login and the role map (1.1), team management (1.2), vendor access tokens (1.3), the expired-link page (1.4) and its tests (1.5). **Flow 2 (happy path, epic #3) is in progress**: invite vendor (2.2) and the vendor form (2.3) are done.
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -43,6 +43,7 @@ onboarding/gmail/            Gmail service: get_gmail_service() → send(), fetc
 onboarding/management/       gmail_authorize (OAuth consent → .env), gmail_check (live round trip)
 onboarding/emails.py         render_email(prefix, context) → subject, text, html (renders only; send via Gmail service)
 onboarding/templatetags/ui.py  {% load ui %}: status → pill mapping (pill_variant, pill_label, {% status_pill %})
+static/js/vendor_form.js     Shows the chosen country's rule-pack blocks on the vendor form (progressive)
 templates/                   base.html · team/base.html · vendor/base.html · email/base.{html,txt} ·
                              components/ (site_header, site_footer, status_pill, kpi, notices, mark) ·
                              admin/base_site.html · ui/ (style guide)
@@ -52,7 +53,10 @@ static/css/chrome.css        Global header + footer + mark, shared by product pa
 static/css/admin.css         Django admin restyle (loaded by templates/admin/base_site.html)
 static/fonts/                Geist + Geist Mono variable woff2, self-hosted (OFL.txt must ship with them)
 onboarding/access.py         Vendor links: issue(), resolve(), consume(), find(), @vendor_link(purpose) view decorator
-onboarding/views.py          Vendor views: POST /v/new-link/<token>/ (email a fresh link to the invited address)
+onboarding/views.py          Vendor views: /v/form/<token>/ (2.3), POST /v/new-link/<token>/ (email a fresh link to the invited address)
+onboarding/vendor_forms.py   VendorForm: every schema field, translatable labels; submission_fields() maps it to Submission
+onboarding/pipeline.py       Inputs into the pipeline: submit_form(), new_version(), set_status(), SUBMISSION_FIELDS
+onboarding/rules/packs.py    Country rule packs: INDIA, GENERIC, pack_for(country), INDIA_STATES (GST codes), IBAN_COUNTRIES
 onboarding/urls.py           Vendor routes (/v/...)
 onboarding/invites.py        invite(), send_invite(), resend_invite(): create VND-####, email form + status links (2.2)
 onboarding/forms.py          Team forms (InviteForm)
@@ -88,6 +92,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
 - `Submission`, `CheckResult`, `Decision` and `AuditEvent` extend `onboarding.models.AppendOnlyModel`. Saving an existing row, deleting one, or calling `.update()` / `.delete()` on their querysets raises `AppendOnlyError`. To change anything, write a new row (for submissions, a new version).
 - Write audit events only through `onboarding.audit.record(action, actor=…, target=…, before=…, after=…)`, inside the same `transaction.atomic()` as the action. Actions are dotted lowercase `noun.verb` names (`vendor.invited`). The actor is `"system"` (default), `"vendor"` or a team `User`. Use `snapshot()` and `diff()` to capture before/after values. Admin classes that edit records extend `AuditedAdmin`.
 - `Vendor.reference` is set to `VND-{pk:04d}` on first save. `Vendor.invited_email` raises `ValueError` if changed after creation.
+- **The vendor form** (issue 2.3) validates only choices, lengths and dates. Completeness and formats are the pipeline's named checks (stages 1–2), so a half-filled form is still stored. Identifiers are trimmed and upper-cased. The contact email is always the invited address, whatever is posted. The form writes the rule pack's tax slots into `tax_ids` (India: PAN, GSTIN unless "not GST-registered"; elsewhere: `TAX_ID`). Document expiry dates are entered on the form (`insurance_expiry`, `trc_expiry`); the files arrive by email. After the form, a `form_received` email lists the documents to send and carries a fresh status link. Mark elements with `data-pack="IN"` / `"GENERIC"` to show them for one pack only.
 - Submission fields are typed columns. Tax IDs are a JSON list of `{"type", "value"}` pairs with a GIN index; look them up with `tax_ids__contains=[{"type": "PAN", "value": ...}]`.
 - **UI building blocks** (issue 0.6). Check `/ui/` (team only) to see every component before building a screen.
   - Team pages extend `team/base.html` (always English, no `{% trans %}`). Vendor pages extend `vendor/base.html` (every string translatable; pass `vendor` to show its reference). Use the classes in `static/css/theme.css`, not new one-off styles.
@@ -146,7 +151,7 @@ External services: the **Gmail API** and **Postgres**, which holds vendors, vers
 6. **Everything is audited.** Every action by the system, a reviewer or a vendor writes an `AuditEvent` with before and after values. **Always use the helper `onboarding.audit.record()`**. Never call `AuditEvent.objects.create()` directly. Any new view, service, job or admin that changes data must call `record()` inside the same transaction as the change, and every new admin that edits records must extend `AuditedAdmin`.
 7. **Vendors have no accounts.** They get signed, expiring links, stored hashed and scoped to a purpose (`form`, `correction` or `status`) and to the vendor's own record. An expired link shows a page where the vendor can request a new one, which is sent **only to the invited address**. The invited email cannot be edited.
 8. **Team members use Django logins** with an `admin` or `reviewer` role. Every team view is limited to what the role may see.
-9. **Documents arrive as email attachments**, and their type comes from the file name prefix: `PAN`, `GST`, `BANK`, `MSME` or `INSURANCE`. Store the Gmail message and attachment IDs (plus a file hash), not the files. Once the onboarding is finalised (approved or rejected), download the files once and archive them with the decision and audit log.
+9. **Documents arrive as email attachments**, and their type comes from the file name prefix: `PAN`, `GST`, `BANK`, `MSME` or `INSURANCE` (India), or `TRC` (tax residency certificate, generic pack). Store the Gmail message and attachment IDs (plus a file hash), not the files. Once the onboarding is finalised (approved or rejected), download the files once and archive them with the decision and audit log.
 10. **Duplicates reject without review.** A bank account, PAN or GSTIN that belongs to another vendor is a duplicate. Compare only against approved or in-progress vendors.
 11. **Identifiers are entered in English letters**, as bank and tax records are. The form explains this in the vendor's language. The rules are language-neutral, and **the team UI is always English**.
 12. **All email goes through one Gmail service**, and every message in or out is logged in `EmailLog`. The service must be replaceable by a fake inbox and outbox for tests.

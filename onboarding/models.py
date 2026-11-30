@@ -76,6 +76,7 @@ class DocumentType(models.TextChoices):
     BANK = "BANK", "Cancelled cheque or bank letter"
     MSME = "MSME", "MSME certificate"
     INSURANCE = "INSURANCE", "Insurance certificate"
+    TRC = "TRC", "Tax residency certificate"
 
 
 # --- Vendor ---------------------------------------------------------------------
@@ -193,6 +194,10 @@ class Submission(AppendOnlyModel):
     bank_id_type = models.CharField(max_length=16, choices=BankIdType.choices, blank=True)
     bank_id_value = models.CharField(max_length=64, blank=True)
 
+    # Documents arrive by email; their expiry dates are entered on the form (rule pack decides which).
+    insurance_expiry = models.DateField(null=True, blank=True)
+    trc_expiry = models.DateField(null=True, blank=True, help_text="Tax residency certificate (generic pack).")
+
     class Meta:
         ordering = ["vendor", "-version"]
         constraints = [
@@ -272,6 +277,7 @@ class EmailLog(models.Model):
 
     class Kind(models.TextChoices):
         INVITE = "invite", "Invite"
+        FORM_RECEIVED = "form_received", "Form received"
         PENDING = "pending", "Pending: action needed"
         APPROVAL = "approval", "Approval"
         REJECTION = "rejection", "Rejection"

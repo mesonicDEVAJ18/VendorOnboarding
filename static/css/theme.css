@@ -33,6 +33,9 @@ body > main { flex: 1 0 auto; }
 
 img, svg { display: block; max-width: 100%; }
 
+/* The hidden attribute always wins over component display rules (grid fields, flex rows). */
+[hidden] { display: none !important; }
+
 h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
 
 h1,h2,h3,h4{font-family:var(--font-sans);font-weight:500;letter-spacing:var(--track-display);color:var(--graphite)}

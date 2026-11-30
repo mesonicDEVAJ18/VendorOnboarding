@@ -1,0 +1,9 @@
+{% extends "email/base.txt" %}
+{% load i18n %}
+{% block heading %}{% translate "Details received" %}{% endblock %}
+{% block content %}{% blocktranslate with name=vendor.name %}Thanks. We have the details for {{ name }}.{% endblocktranslate %}
+
+{% translate "Reply to this email with these files attached. Start each file name with its type:" %}
+{% for rule in pack.documents %}- {{ rule.type }}: {{ rule.label }}{% if not rule.required %} ({% translate "optional" %}){% endif %}
+{% endfor %}
+{% translate "The checks start as soon as the files arrive." %} {% blocktranslate count days=days %}The status link works for {{ days }} day.{% plural %}The status link works for {{ days }} days.{% endblocktranslate %}{% endblock %}
