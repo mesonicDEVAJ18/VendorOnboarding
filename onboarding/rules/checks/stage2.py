@@ -1,0 +1,161 @@
+"""Stage 2 · Format: tax IDs, bank identifier, account number, email and phone.
+
+A blank value passes here ("nothing to check"): stage 1 already asks for it, and
+the vendor gets one fix item per problem, not two.
+"""
+
+from django.utils.translation import gettext as _
+
+from ...models import Stage
+from .. import validators as v
+from ..engine import check, fix, passed
+from ..packs import GSTIN, IBAN_COUNTRIES, INDIA, PAN, TAX_ID
+
+
+def _not_applicable(why):
+    return passed(f"Not applicable: {why}.")
+
+
+@check("FORMAT_PAN", Stage.FORMAT, title="PAN format")
+def format_pan(ctx):
+    if ctx.pack is not INDIA:
+        return _not_applicable("PAN is for the India pack")
+    pan = ctx.tax(PAN)
+    if not pan:
+        return passed("No PAN to check (stage 1 asks for it).")
+    if not v.is_pan(pan):
+        return fix(
+            _("Your PAN should be 10 characters: 5 letters, 4 digits, 1 letter (like ABCDE1234F)."),
+            f"PAN {pan!r} fails AAAAA9999A.", fields=["tax_ids.PAN"], value=pan,
+        )
+    return passed(f"PAN {pan} matches AAAAA9999A.", value=pan)
+
+
+@check("FORMAT_GSTIN", Stage.FORMAT, title="GSTIN format and check digit")
+def format_gstin(ctx):
+    if ctx.pack is not INDIA:
+        return _not_applicable("GSTIN is for the India pack")
+    gstin = ctx.tax(GSTIN)
+    if not gstin:
+        return passed("No GSTIN to check" + ("" if ctx.submission.gst_registered else " (not GST-registered)") + ".")
+    if not v.gstin_pattern_ok(gstin):
+        return fix(
+            _("Your GSTIN should be 15 characters, like 27ABCDE1234F1Z5."),
+            f"GSTIN {gstin!r} fails the pattern.", fields=["tax_ids.GSTIN"], value=gstin,
+        )
+    expected = v.gstin_check_char(gstin[:14])
+    if gstin[14] != expected:
+        return fix(
+            _("Your GSTIN's last character doesn't match the rest. Check it against your GST certificate."),
+            f"GSTIN check digit is {gstin[14]}, expected {expected}.", fields=["tax_ids.GSTIN"],
+            value=gstin, expected_check=expected,
+        )
+    return passed(f"GSTIN {gstin}: pattern and check digit valid.", value=gstin)
+
+
+@check("FORMAT_TAX_ID", Stage.FORMAT, title="National tax ID format")
+def format_tax_id(ctx):
+    if ctx.pack is INDIA:
+        return _not_applicable("India uses PAN and GSTIN")
+    value = ctx.tax(TAX_ID)
+    if not value:
+        return passed("No tax ID to check (stage 1 asks for it).")
+    if not v.is_tax_id(value):
+        return fix(
+            _("Your tax ID should use English letters and digits only (4 to 30 characters)."),
+            f"Tax ID {value!r} has characters outside A–Z, 0–9, ./-.", fields=["tax_ids.TAX_ID"], value=value,
+        )
+    return passed(f"Tax ID {value} uses allowed characters.", value=value)
+
+
+@check("FORMAT_BANK_ID", Stage.FORMAT, title="Bank identifier format")
+def format_bank_id(ctx):
+    sub = ctx.submission
+    kind, value = sub.bank_id_type, sub.bank_id_value
+    if not kind or not value:
+        return passed("No bank identifier to check (stage 1 asks for it).")
+    if kind not in ctx.pack.bank_id_types:
+        allowed = ", ".join(t.upper() for t in ctx.pack.bank_id_types)
+        return fix(
+            _("For this country, give your bank's %(allowed)s.") % {"allowed": allowed},
+            f"Bank ID type {kind} not accepted by the {ctx.pack.name} pack (allowed: {allowed}).",
+            fields=["bank_id_type", "bank_id_value"], type=kind, allowed=list(ctx.pack.bank_id_types),
+        )
+    valid = v.BANK_ID_VALIDATORS.get(kind, lambda _: bool(value))(value)
+    if not valid:
+        examples = {"ifsc": "HDFC0001234", "swift": "DEUTDEFF or DEUTDEFF500", "routing": "021000021",
+                    "sort_code": "12-34-56"}
+        return fix(
+            _("Your %(type)s doesn't look right. It should look like %(example)s.")
+            % {"type": sub.get_bank_id_type_display(), "example": examples.get(kind, "")},
+            f"{kind.upper()} {value!r} fails its format.", fields=["bank_id_value"], type=kind, value=value,
+        )
+    return passed(f"{kind.upper()} {value} is well formed.", type=kind, value=value)
+
+
+@check("FORMAT_ACCOUNT_NUMBER", Stage.FORMAT, title="Account number or IBAN format")
+def format_account_number(ctx):
+    sub = ctx.submission
+    number = sub.account_number
+    if not number:
+        return passed("No account number to check (stage 1 asks for it).")
+    if sub.bank_country in IBAN_COUNTRIES:
+        if not v.is_iban(number):
+            return fix(
+                _("Accounts in this country use an IBAN. Check yours: it starts with the country code and "
+                  "2 check digits."),
+                f"{number!r} is not a valid IBAN (pattern or mod-97).", fields=["account_number", "account_number_confirm"],
+                value=number, bank_country=sub.bank_country,
+            )
+        return passed(f"IBAN passes mod-97 ({sub.bank_country}).", bank_country=sub.bank_country)
+    if sub.bank_country == "IN":
+        if not v.is_india_account(number):
+            return fix(
+                _("Indian account numbers are 9 to 18 digits."),
+                f"{number!r} is not 9–18 digits.", fields=["account_number", "account_number_confirm"], value=number,
+            )
+        return passed("Indian account number: 9–18 digits.")
+    if not v.is_account(number):
+        return fix(
+            _("Your account number should use English letters and digits only."),
+            f"{number!r} has characters outside A–Z, 0–9.", fields=["account_number", "account_number_confirm"],
+        )
+    return passed(f"Account number uses allowed characters ({sub.bank_country or 'no country'}).")
+
+
+@check("FORMAT_ACCOUNT_MATCH", Stage.FORMAT, title="Account number entered twice the same")
+def format_account_match(ctx):
+    sub = ctx.submission
+    if not sub.account_number or not sub.account_number_confirm:
+        return passed("Nothing to compare (stage 1 asks for both entries).")
+    if v.compact(sub.account_number) != v.compact(sub.account_number_confirm):
+        return fix(
+            _("The two account number entries don't match. Type it again in both boxes."),
+            "Account number entries differ.", fields=["account_number", "account_number_confirm"],
+        )
+    return passed("Both account number entries match.")
+
+
+@check("FORMAT_EMAIL", Stage.FORMAT, title="Contact email format")
+def format_email(ctx):
+    email = ctx.submission.contact_email
+    if not email:
+        return passed("No email to check (stage 1 asks for it).")
+    if not v.is_email(email):
+        return fix(_("The contact email isn't a valid address."), f"{email!r} is not an email address.",
+                   fields=["contact_email"])
+    return passed(f"{email} is a valid address.")
+
+
+@check("FORMAT_PHONE", Stage.FORMAT, title="Phone in international format")
+def format_phone(ctx):
+    phone = ctx.submission.phone
+    if not phone:
+        return passed("No phone to check (stage 1 asks for it).")
+    if not v.is_phone(phone):
+        return fix(
+            _("Give the phone number in international format, starting with + and the country code "
+              "(like +91 98765 43210)."),
+            f"{phone!r} is not E.164.", fields=["phone"], value=phone,
+        )
+    return passed(f"{phone} is in international format.")
