@@ -55,7 +55,7 @@ def test_form_shows_the_invited_email_locked(client, vendor, form_link):
     html = response.content.decode()
     assert f'value="{vendor.invited_email}" readonly' in html
     assert vendor.reference in html and "English letters" in html
-    assert response["Referrer-Policy"] == "no-referrer" and "no-cache" in response["Cache-Control"]
+    assert response["Referrer-Policy"] == "same-origin" and "no-cache" in response["Cache-Control"]
 
 
 def test_submit_stores_version_1_and_spends_the_link(client, vendor, form_link, site):
@@ -156,3 +156,25 @@ def test_failed_confirmation_is_reported(client, vendor, form_link, site):
 def test_status_link_cannot_open_the_form(client, vendor):
     status = access.issue(vendor, access.Purpose.STATUS)
     assert client.get(f"/v/form/{status.raw}/").status_code == 404
+
+
+def test_a_browser_post_passes_csrf(vendor, form_link):
+    """Like a browser: CSRF enforced and an Origin header sent.
+
+    Under ``Referrer-Policy: no-referrer`` browsers send ``Origin: null`` on form posts and
+    Django rejects them ("Origin checking failed - null does not match any trusted origins").
+    The page's policy must let the real origin through.
+    """
+    from django.test import Client
+
+    browser = Client(enforce_csrf_checks=True)
+    page = browser.get(form_link.path)
+    assert page["Referrer-Policy"] not in ("no-referrer", "")
+    token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', page.content.decode()).group(1)
+    origin = "http://testserver"  # the page's own origin, which same-origin lets the browser send
+
+    assert browser.post(form_link.path, {**INDIA, "csrfmiddlewaretoken": token},
+                        HTTP_ORIGIN="null").status_code == 403  # what no-referrer made browsers send
+    response = browser.post(form_link.path, {**INDIA, "csrfmiddlewaretoken": token}, HTTP_ORIGIN=origin)
+    assert response.status_code == 200 and "Details received" in response.content.decode()
+    assert Submission.objects.filter(vendor=vendor).count() == 1

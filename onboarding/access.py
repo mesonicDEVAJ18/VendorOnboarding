@@ -196,9 +196,14 @@ def mask_email(email: str) -> str:
     return f"{local[:1]}•••@{domain}" if domain else "•••"
 
 
+# The token is in the URL: never send it to another site. "same-origin", not "no-referrer":
+# under no-referrer browsers send ``Origin: null`` on form POSTs, and Django's CSRF check
+# rejects every vendor form ("Origin checking failed - null does not match").
+REFERRER_POLICY = "same-origin"
+
+
 def _no_referrer(response):
-    # The token is in the URL: never leak it to another site.
-    response["Referrer-Policy"] = "no-referrer"
+    response["Referrer-Policy"] = REFERRER_POLICY
     return response
 
 
@@ -222,7 +227,7 @@ def vendor_link(purpose):
 
     The view only ever sees the link's own vendor: ``request.vendor`` and
     ``request.access_token``. Unusable links get the expired/used page (410) or
-    the invalid page (404). Responses are never cached and send no Referer.
+    the invalid page (404). Responses are never cached and never send a Referer to another site.
     """
     purpose = Purpose(purpose)
 

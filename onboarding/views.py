@@ -111,7 +111,7 @@ def new_link(request, token):
         }, status=503)
     else:
         response = render(request, "vendor/link_sent.html", context)
-    response["Referrer-Policy"] = "no-referrer"
+    response["Referrer-Policy"] = access.REFERRER_POLICY
     return response
 
 

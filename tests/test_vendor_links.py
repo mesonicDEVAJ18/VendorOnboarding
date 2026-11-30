@@ -186,7 +186,7 @@ def test_view_sees_only_the_links_vendor(client, vendor, other_vendor):
     response = client.get(f"/v/test/correction/{link.raw}/")
     assert response.status_code == 200
     assert response.content.decode() == f"correction:{vendor.reference}:{link.token.pk}"
-    assert response["Referrer-Policy"] == "no-referrer"
+    assert response["Referrer-Policy"] == "same-origin"
     assert "no-cache" in response["Cache-Control"] and "no-store" in response["Cache-Control"]
 
 
@@ -204,7 +204,7 @@ def test_tampered_link_page_reveals_nothing(client, vendor):
     html = response.content.decode()
     assert response.status_code == 404
     assert vendor.reference not in html and "acme" not in html.lower()
-    assert response["Referrer-Policy"] == "no-referrer"
+    assert response["Referrer-Policy"] == "same-origin"
 
 
 def test_expired_link_shows_the_expired_page(client, vendor, clock):
