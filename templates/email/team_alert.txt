@@ -1,0 +1,8 @@
+{% extends "email/base.txt" %}
+{% block heading %}{{ vendor.name }} needs a reviewer{% endblock %}
+{% block content %}{{ vendor.reference }} is pending: under review after verification run {{ decision.submission.version }}. {{ flags|length }} check{{ flags|length|pluralize }} need{{ flags|length|pluralize:"s," }} a person:
+{% for flag in flags %}
+- {{ flag.code }}: {{ flag.internal_note }}{% endfor %}
+
+Read the evidence, add a note, then approve or reject.{% endblock %}
+{% block footer %}Vendor Onboarding · Team alert · Internal: never forward to the vendor{% endblock %}

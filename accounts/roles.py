@@ -7,7 +7,8 @@ setting someone can toggle in the UI.
 
 Nobody gets ``delete_*``: records are append-only or deactivated, never removed.
 Status changes only through a Decision, so no role edits submissions, checks,
-decisions, documents, emails, links or the audit trail by hand.
+decisions, documents, emails, links or the audit trail by hand. Reviewers (and so
+admins) add a Decision only through the review page (issue 4.3).
 """
 
 from types import MappingProxyType
@@ -23,7 +24,11 @@ _TRACKER_VIEW = frozenset(
     )
 )
 
-REVIEWER = _TRACKER_VIEW
+REVIEWER = _TRACKER_VIEW | {
+    # Decide a vendor under review: approve or reject with a note (issue 4.3). The admin's
+    # Decision page stays read-only; decisions are made only on the review page.
+    "onboarding.add_decision",
+}
 
 ADMIN = REVIEWER | {
     # Invite vendors: the invite page (issue 2.2) and the admin's "Resend the invite" action.

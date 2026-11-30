@@ -6,6 +6,7 @@ from datetime import datetime
 from django import forms
 from django.conf import settings
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import HttpResponse, StreamingHttpResponse
@@ -17,10 +18,10 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.access import admin_required, team_required
 
-from . import archive, clock, expected, intake, invites, rail, tracker
+from . import archive, clock, expected, intake, invites, pipeline, rail, review, tracker
 from .audit import record
-from .forms import InviteForm
-from .models import AuditEvent, EmailLog, Submission, Vendor
+from .forms import InviteForm, ReviewForm
+from .models import AuditEvent, Decision, EmailLog, Submission, Vendor
 from .rules import engine
 
 RECENT_INVITES = 8
@@ -373,3 +374,103 @@ def audit_trail_log(request):
     response["Content-Disposition"] = f'attachment; filename="audit-trail-{now:%Y%m%d-%H%M}.log"'
     response["Cache-Control"] = "no-store"
     return response
+
+
+# --- Review queue and manual review (issue 4.3) ----------------------------------------------
+
+# Evidence shown side by side: code -> (left heading, right heading, [(row label, left key, right key)]).
+# Any other check pairs its ``<key>_before`` / ``<key>_after`` evidence (RISK_DETAILS_CHANGED).
+SIDE_BY_SIDE = {
+    "CROSS_PAN_GSTIN": ("Declared", "Inside the GSTIN", [("PAN", "pan", "pan_in_gstin")]),
+    "CROSS_HOLDER_NAME": ("Bank account holder", "Company", [
+        ("Name", "holder", "legal_name"), ("Normalised", "holder_normalised", "legal_normalised")]),
+    "INTAKE_SENDER": ("Sent from", "Invited address", [("Email", "senders", "invited")]),
+}
+REVIEW_HISTORY = 10
+
+
+def _shown(value) -> str:
+    if isinstance(value, list):
+        return " / ".join(str(v) for v in value)
+    return "" if value is None else str(value)
+
+
+def flag_view(result) -> dict:
+    """One review/reject result for the review page, with its evidence paired up where it compares."""
+    registered = engine.get_check(result.code)
+    evidence = dict(result.evidence or {})
+    comparisons = []
+    if result.code in SIDE_BY_SIDE:
+        left, right, rows = SIDE_BY_SIDE[result.code]
+        for label, left_key, right_key in rows:
+            if left_key in evidence or right_key in evidence:
+                comparisons.append({"label": label, "left": _shown(evidence.pop(left_key, "")),
+                                    "right": _shown(evidence.pop(right_key, ""))})
+    else:
+        left, right = "Earlier runs", "This run"
+        for key in [k for k in evidence if k.endswith("_before")]:
+            name = key.removesuffix("_before")
+            comparisons.append({"label": name.replace("_", " ").capitalize(), "left": _shown(evidence.pop(key)),
+                                "right": _shown(evidence.pop(f"{name}_after", ""))})
+    return {
+        "code": result.code, "title": registered.title if registered else result.code, "outcome": result.outcome,
+        "counter": tracker.stage_label(result.stage), "note": result.internal_note,
+        "comparisons": comparisons, "left_heading": left, "right_heading": right,
+        "other": _evidence_pairs(evidence),
+    }
+
+
+@team_required
+def review_queue(request):
+    """Every vendor under review, longest waiting first, and the latest reviewer decisions."""
+    decided = Decision.objects.filter(decided_by__isnull=False).select_related("vendor", "decided_by") \
+        .order_by("-created_at", "-pk")[:REVIEW_HISTORY]
+    return render(request, "team/review_queue.html", {"items": review.queue(), "decided": decided})
+
+
+def _render_review(request, vendor, form=None, status=200):
+    flagged = review.flagged_decision(vendor)
+    submission = flagged.submission if flagged else pipeline.latest_submission(vendor)
+    previous = vendor.submissions.filter(version__lt=submission.version).order_by("-version").first() \
+        if submission else None
+    under_review = vendor.status == Vendor.Status.UNDER_REVIEW
+    return render(request, "team/review_detail.html", {
+        "vendor": vendor,
+        "submission": submission,
+        "since": review.in_review_since(vendor) if under_review else None,
+        "flags": [flag_view(r) for r in review.flags(flagged)],
+        "changes": version_changes(submission) if previous else [],
+        "previous_version": previous.version if previous else None,
+        "history": vendor.decisions.select_related("decided_by", "submission").order_by("-created_at", "-pk"),
+        "form": form or ReviewForm(),
+        "can_decide": under_review and request.user.has_perm("onboarding.add_decision"),
+    }, status=status)
+
+
+@team_required
+def review_detail(request, reference):
+    """One vendor's flags with the evidence side by side, the diff between runs, and the decision form."""
+    return _render_review(request, get_object_or_404(Vendor, reference=reference))
+
+
+@team_required
+@require_POST
+def review_decide(request, reference):
+    """Approve or reject a vendor under review, with a note. The result email and archive follow the commit."""
+    if not request.user.has_perm("onboarding.add_decision"):
+        raise PermissionDenied
+    vendor = get_object_or_404(Vendor, reference=reference)
+    form = ReviewForm(request.POST)
+    if not form.is_valid():
+        return _render_review(request, vendor, form, status=400)
+    before = vendor.get_status_display()
+    try:
+        decision = review.decide(vendor, status=form.cleaned_data["status"], notes=form.cleaned_data["notes"],
+                                 actor=request.user)
+    except review.ReviewClosed as error:
+        messages.error(request, str(error))
+        return redirect("review_detail", reference)
+    email = "approval" if decision.status == Decision.Status.APPROVED else "rejection"
+    messages.success(request, f"{vendor.reference} {vendor.name}: {before} → {decision.get_status_display()}. "
+                              f"The {email} email goes to {vendor.invited_email}, then the record is archived.")
+    return redirect("review_queue")

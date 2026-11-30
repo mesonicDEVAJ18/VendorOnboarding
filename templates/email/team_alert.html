@@ -1,0 +1,10 @@
+{% extends "email/base.html" %}
+{% comment %}Review alert to the team (issue 4.3). Team-facing, so always English; internal notes are fine here.{% endcomment %}
+{% block preheader %}{{ flags|length }} check{{ flags|length|pluralize }} need{{ flags|length|pluralize:"s," }} a person.{% endblock %}
+{% block heading %}{{ vendor.name }} needs a reviewer{% endblock %}
+{% block content %}
+<p style="margin:0 0 16px 0;"><span style="font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;">{{ vendor.reference }}</span> is pending: under review after verification run {{ decision.submission.version }}. {{ flags|length }} check{{ flags|length|pluralize }} need{{ flags|length|pluralize:"s," }} a person:</p>
+<ul style="margin:0 0 16px 0;padding-left:20px;">{% for flag in flags %}<li style="margin:0 0 8px 0;"><span style="font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#a32d2d;">{{ flag.code }}</span><br>{{ flag.internal_note }}</li>{% endfor %}</ul>
+<p style="margin:0;color:#858585;">Read the evidence, add a note, then approve or reject.</p>
+{% endblock %}
+{% block footer %}Vendor Onboarding · Team alert · Internal: never forward to the vendor{% endblock %}

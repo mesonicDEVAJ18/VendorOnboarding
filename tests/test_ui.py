@@ -142,11 +142,11 @@ def test_team_header_for_anonymous_shows_mark_only():
 def test_team_nav_links_built_pages_and_marks_the_rest_soon():
     request = _request("/audit/")
     html = render_to_string("team/base.html", {"user": _team_user()}, request=request)
-    # Tracker and Audit trail are real pages (2.11); the others are not built yet.
+    # Tracker and Audit trail are real pages (2.11), Review queue too (4.3); Analytics is not built yet.
     assert '<a class="site-header__link" href="/tracker/">Tracker</a>' in html
+    assert '<a class="site-header__link" href="/review/">Review queue</a>' in html
     assert '<a class="site-header__link" href="/audit/" aria-current="page">Audit trail</a>' in html
-    for label in ["Review queue", "Analytics"]:
-        assert f'aria-disabled="true" title="Not built yet">{label}</span>' in html, label
+    assert 'aria-disabled="true" title="Not built yet">Analytics</span>' in html
     assert ">asha@example.com</span>" in html and 'site-header__role">Admin<' in html and "Log out" in html
     assert '<a class="site-header__cta" href="/invite/">Invite vendor</a>' in html
     # Footer columns are for logged-in team members.

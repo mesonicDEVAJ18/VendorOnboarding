@@ -1,0 +1,59 @@
+{% extends "team/base.html" %}
+{% load ui %}
+{% comment %}
+Review queue (issue 4.3): every vendor under review, longest waiting first. Reviewer view of design study p.11.
+Context: items (review.QueueItem), decided (recent reviewer decisions).
+{% endcomment %}
+
+{% block page_title %}Review queue{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <span class="label">Review queue</span>
+    <h1 class="h2-alt">{{ items|length }} onboarding{{ items|length|pluralize }} need{{ items|length|pluralize:"s," }} judgement</h1>
+    <p class="secondary">A check flagged each one for a person. Read the evidence, add a note, then approve or reject.</p>
+  </div>
+
+  {% if items %}
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th scope="col">Vendor</th><th scope="col">Stage</th><th scope="col">Reason</th><th scope="col">In review since</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td class="name"><a href="{% url 'review_detail' item.vendor.reference %}">{{ item.vendor.name }}</a><div class="mono small secondary">{{ item.vendor.reference }}</div></td>
+          <td class="mono">{{ item.stage }}</td>
+          <td>{{ item.reason }}</td>
+          <td class="mono">{{ item.since|date:"j M, H:i"|default:"—" }}</td>
+          <td><a class="link-arrow small" href="{% url 'review_detail' item.vendor.reference %}">Review</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="secondary">Nothing to review. Flagged onboardings appear here, and reviewers get an email.</p>
+  {% endif %}
+</section>
+
+{% if decided %}
+<section class="section stack-16" aria-labelledby="decided-title">
+  <h2 class="h2-alt" id="decided-title">{{ decided|length }} latest reviewer decision{{ decided|length|pluralize }}</h2>
+  <table class="table">
+    <thead><tr><th scope="col">Vendor</th><th scope="col">Decision</th><th scope="col">Note</th><th scope="col">By</th><th scope="col">When</th></tr></thead>
+    <tbody>
+      {% for decision in decided %}
+      <tr class="is-inactive">
+        <td class="name"><a href="{% url 'vendor_detail' decision.vendor.reference %}">{{ decision.vendor.name }}</a><div class="mono small secondary">{{ decision.vendor.reference }}</div></td>
+        <td>{% status_pill decision.status %}{% if decision.is_override %}<div class="mono small secondary">Override</div>{% endif %}</td>
+        <td>{{ decision.notes }}</td>
+        <td class="small">{{ decision.decided_by.email }}</td>
+        <td class="mono">{{ decision.created_at|date:"j M, H:i" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

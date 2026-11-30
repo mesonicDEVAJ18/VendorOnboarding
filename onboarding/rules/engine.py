@@ -232,7 +232,7 @@ def run(submission: Submission, *, trigger: str, actor="system") -> RunResult:
                 "status": status, "version": submission.version, "counts": counts,
             })
             _set_status(vendor, status, actor)
-            transaction.on_commit(lambda: _after_decision(vendor, decision))
+            transaction.on_commit(lambda: after_decision(vendor, decision))
         record("pipeline.ran", actor=actor, target=submission, after={
             "trigger": trigger, "version": submission.version, "counts": counts,
             "waiting_for_documents": waiting_for_documents,
@@ -267,7 +267,8 @@ def _set_status(vendor, status, actor):
     set_status(vendor, status, actor="system")  # the system decides; a vendor only triggers runs
 
 
-def _after_decision(vendor, decision):
+def after_decision(vendor, decision):
+    """Run the handlers registered for ``decision.status`` (after the commit; reviewer decisions too)."""
     for handler in HANDLERS.get(decision.status, []):
         handler(vendor, decision)
 

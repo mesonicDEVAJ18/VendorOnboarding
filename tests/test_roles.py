@@ -26,8 +26,8 @@ TRACKER_MODELS = [
 # --- The role map --------------------------------------------------------------------
 
 
-def test_reviewer_sees_the_tracker_and_changes_nothing():
-    assert REVIEWER == {f"onboarding.view_{m}" for m in TRACKER_MODELS}
+def test_reviewer_sees_the_tracker_and_decides_reviews_only():
+    assert REVIEWER == {f"onboarding.view_{m}" for m in TRACKER_MODELS} | {"onboarding.add_decision"}
 
 
 def test_admin_adds_vendor_access_and_team_management():

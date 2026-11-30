@@ -22,6 +22,7 @@ resubmission requests (3.3), documents (hashes only), emails and the audit trail
       <dt>Stage</dt><dd class="mono">{{ row.stage }}</dd>
     </dl>
     <div class="stack-8">
+      {% if vendor.status == "under_review" %}<a class="btn btn--sm" href="{% url 'review_detail' vendor.reference %}">Review</a>{% endif %}
       <a class="btn btn--ghost btn--sm" href="{% url 'record_pack' vendor.reference %}">Record pack (.zip)</a>
       {% if can_resend %}
       <form method="post" action="{% url 'resend_invite' vendor.reference %}">

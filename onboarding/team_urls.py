@@ -7,6 +7,9 @@ from . import team_views
 urlpatterns = [
     path("tracker/", team_views.tracker_view, name="tracker"),
     path("tracker/<str:reference>/", team_views.vendor_detail, name="vendor_detail"),
+    path("review/", team_views.review_queue, name="review_queue"),
+    path("review/<str:reference>/", team_views.review_detail, name="review_detail"),
+    path("review/<str:reference>/decide/", team_views.review_decide, name="review_decide"),
     path("audit/", team_views.audit_trail, name="audit_trail"),
     path("audit/audit-trail.log", team_views.audit_trail_log, name="audit_trail_log"),
     path("invite/", team_views.invite_vendor, name="invite_vendor"),

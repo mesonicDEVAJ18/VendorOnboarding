@@ -1,0 +1,108 @@
+{% extends "team/base.html" %}
+{% load ui %}
+{% comment %}
+One vendor under review (issue 4.3): evidence side by side, the diff between runs, a note, approve or reject.
+25/75 split: facts and the decision form (sticky) | every flag with its evidence, what changed, earlier decisions.
+Context from team_views.review_detail.
+{% endcomment %}
+
+{% block page_title %}Review · {{ vendor.reference }} · {{ vendor.name }}{% endblock %}
+
+{% block content %}
+<section class="section split-25-75">
+  <div class="stack-24">
+    <div class="stack-8">
+      <span class="label">Review · {{ vendor.reference }}</span>
+      <h1 class="h2-alt">{{ vendor.name }}</h1>
+      <div>{% status_pill vendor.status %}</div>
+    </div>
+    <dl class="pairs small">
+      <dt>Invited</dt><dd>{{ vendor.invited_email }}</dd>
+      {% if submission %}<dt>Run</dt><dd><a href="{% url 'step_through' vendor.reference submission.version %}">Run {{ submission.version }}</a> · {{ submission.kind|run_label }}</dd>{% endif %}
+      <dt>In review</dt><dd class="mono">{{ since|date:"j M, H:i"|default:"—" }}</dd>
+      <dt>Flags</dt><dd class="mono">{{ flags|length }}</dd>
+    </dl>
+
+    {% if can_decide %}
+    <form class="form stack-16" method="post" action="{% url 'review_decide' vendor.reference %}">
+      {% csrf_token %}
+      <label class="field">
+        <span class="field__label">Note</span>
+        {{ form.notes }}
+        <span class="field__help">Logged with the decision and shown on the tracker. The vendor never sees it.</span>
+        {% for error in form.notes.errors %}<span class="field__error">{{ error }}</span>{% endfor %}
+      </label>
+      <div class="row">
+        <button class="btn btn--sm" type="submit" name="status" value="approved">Approve</button>
+        <button class="btn btn--ghost btn--sm" type="submit" name="status" value="rejected">Reject</button>
+      </div>
+      <p class="small secondary">Approve sends the approval email; reject sends a generic rejection. Both archive the record.</p>
+    </form>
+    {% elif vendor.status == "under_review" %}
+    <p class="small secondary">Your role can read this review but not decide it.</p>
+    {% else %}
+    <p class="small secondary">Not under review any more. <a class="link-arrow" href="{% url 'vendor_detail' vendor.reference %}">Vendor page</a></p>
+    {% endif %}
+  </div>
+
+  <div class="stack-48">
+    <div class="stack-16">
+      <h2 class="h2-alt">{{ flags|length }} check{{ flags|length|pluralize }} need{{ flags|length|pluralize:"s," }} a person</h2>
+      {% for flag in flags %}
+      <article class="card stack-16">
+        <div class="check-head">
+          <div class="stack-4"><span class="label">{{ flag.counter }}</span><span class="ink">{{ flag.title }}</span><span class="mono small secondary">{{ flag.code }}</span></div>
+          <span class="outcome outcome--{{ flag.outcome }}">{{ flag.outcome }}</span>
+        </div>
+        <p>{{ flag.note }}</p>
+        {% if flag.comparisons %}
+        <table class="table compare">
+          <thead><tr><th scope="col"><span class="visually-hidden">Value</span></th><th scope="col">{{ flag.left_heading }}</th><th scope="col">{{ flag.right_heading }}</th></tr></thead>
+          <tbody>
+            {% for row in flag.comparisons %}
+            <tr><th scope="row" class="small">{{ row.label }}</th><td class="mono">{{ row.left|default:"—" }}</td><td class="mono">{{ row.right|default:"—" }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+        {% if flag.other %}
+        <dl class="pairs small">{% for key, value in flag.other %}<dt>{{ key }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}</dl>
+        {% endif %}
+      </article>
+      {% empty %}
+      <p class="secondary">No flagged check on file.</p>
+      {% endfor %}
+    </div>
+
+    {% if changes %}
+    <div class="stack-16">
+      <h2 class="h2-alt">Changed since run {{ previous_version }}</h2>
+      <table class="table compare">
+        <thead><tr><th scope="col">Field</th><th scope="col">Run {{ previous_version }}</th><th scope="col">Run {{ submission.version }}</th></tr></thead>
+        <tbody>
+          {% for change in changes %}
+          <tr><th scope="row" class="small">{{ change.field }}</th><td class="mono">{{ change.before|default:"—" }}</td><td class="mono">{{ change.after|default:"—" }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% block holds %}{% endblock %}
+
+    {% if history %}
+    <div class="stack-16">
+      <h2 class="h2-alt">{{ history|length }} decision{{ history|length|pluralize }} so far</h2>
+      <ul class="list">
+        {% for decision in history %}
+        <li class="row doc-row">
+          <span class="doc-row__name">{% status_pill decision.status %} <span class="small secondary">{% if decision.decided_by %}{{ decision.decided_by.email }}{% if decision.is_override %} · override{% endif %}{% else %}System{% endif %}{% if decision.submission %} · run {{ decision.submission.version }}{% endif %}{% if decision.notes %} · {{ decision.notes }}{% endif %}</span></span>
+          <span class="mono small secondary">{{ decision.created_at|date:"j M, H:i" }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

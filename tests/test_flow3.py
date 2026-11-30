@@ -144,7 +144,7 @@ def test_review_reasons_never_reach_the_vendor(client, journey, site):
         assert result.internal_note not in html and result.code not in html
     assert "Rahul Sharma" not in html and "Checked." in html
     assert not [m for m in site.outbox() if "to fix" in m.subject]
-    for mail in site.outbox():
+    for mail in site.outbox(to=vendor.invited_email):  # the team alert (4.3) is internal and carries both
         assert "Rahul Sharma" not in mail.text and "CROSS_HOLDER_NAME" not in mail.text
 
 

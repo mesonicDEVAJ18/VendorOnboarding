@@ -6,9 +6,13 @@ and review alerts (4.3).
 """
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.urls import reverse
 from django.utils import translation
 
 from . import access, archive
+from .audit import record
 from .emails import render_email
 from .gmail import get_gmail_service
 from .models import Decision, EmailLog, Outcome
@@ -60,6 +64,58 @@ def send_rejection(vendor, decision) -> EmailLog:
     return get_gmail_service().send(
         to=vendor.invited_email, subject=email.subject, text=email.text, html=email.html,
         kind=EmailLog.Kind.REJECTION, vendor=vendor,
+    )
+
+
+@on_decision(Decision.Status.UNDER_REVIEW)
+def under_review(vendor, decision):
+    """Alert the reviewers by email when a vendor enters review (issue 4.3).
+
+    Later runs while it stays under review (new documents) don't alert again.
+    """
+    earlier = vendor.decisions.exclude(pk=decision.pk).filter(created_at__lte=decision.created_at) \
+        .order_by("-created_at", "-pk").first()
+    if earlier is not None and earlier.status == Decision.Status.UNDER_REVIEW:
+        return None
+    return send_team_alert(vendor, decision)
+
+
+def alert_recipients() -> tuple[list[str], str]:
+    """Active reviewers; if there are none, active admins, so the alert isn't lost."""
+    User = get_user_model()
+    active = User.objects.filter(is_active=True).order_by("email")
+    reviewers = list(active.filter(role=User.Role.REVIEWER).values_list("email", flat=True))
+    if reviewers:
+        return reviewers, User.Role.REVIEWER
+    return list(active.filter(role=User.Role.ADMIN).values_list("email", flat=True)), User.Role.ADMIN
+
+
+def send_team_alert(vendor, decision) -> EmailLog | None:
+    """One email to the reviewers with every flag's internal note and a link to the review.
+
+    Team-facing, so always English. Returns None (and audits it) when nobody is active.
+    """
+    from .review import flags  # review imports the pipeline, which imports the engine
+
+    recipients, role = alert_recipients()
+    if role != get_user_model().Role.REVIEWER or not recipients:
+        with transaction.atomic():
+            record("review.alert_fallback" if recipients else "review.alert_skipped", target=vendor, after={
+                "reason": "no active reviewer", "sent_to": recipients,
+            })
+    if not recipients:
+        return None
+    with translation.override("en"):
+        email = render_email("email/team_alert", {
+            "vendor": vendor,
+            "decision": decision,
+            "flags": flags(decision),
+            "cta_url": settings.SITE_URL + reverse("review_detail", args=[vendor.reference]),
+            "cta_label": "Open the review",
+        })
+    return get_gmail_service().send(
+        to=recipients, subject=email.subject, text=email.text, html=email.html,
+        kind=EmailLog.Kind.TEAM_ALERT, vendor=vendor,
     )
 
 

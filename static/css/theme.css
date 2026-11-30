@@ -318,6 +318,11 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .diff__arrow { color: var(--mid); }
 .diff__after { color: var(--ink); }
 
+/* Side-by-side evidence on the review page (issue 4.3): label | left value | right value. */
+.compare th[scope="row"] { width: 22%; padding: 16px 16px 16px 0; border-bottom: var(--hairline); vertical-align: top; }
+.compare td { width: 39%; vertical-align: top; }
+.compare td.mono { text-transform: none; color: var(--ink); overflow-wrap: anywhere; }
+
 /* --- Stage list (pipeline step-through, vendor status page) ---------------- */
 
 .stages { list-style: none; padding: 0; border-top: var(--hairline); }

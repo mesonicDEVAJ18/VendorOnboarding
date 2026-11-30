@@ -27,3 +27,20 @@ class InviteForm(forms.Form):
         if not name:
             raise forms.ValidationError("Enter the vendor's name.")
         return name
+
+
+class ReviewForm(forms.Form):
+    """Issue 4.3: a reviewer's decision. The note is required: every override is logged with one."""
+
+    notes = forms.CharField(
+        label="Note", max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 4, "placeholder": "What you checked, and why this decision."}),
+        error_messages={"required": "Add a note: every reviewer decision is logged with one."},
+    )
+    status = forms.ChoiceField(choices=[("approved", "Approve"), ("rejected", "Reject")])
+
+    def clean_notes(self):
+        notes = self.cleaned_data["notes"].strip()
+        if not notes:
+            raise forms.ValidationError("Add a note: every reviewer decision is logged with one.")
+        return notes
