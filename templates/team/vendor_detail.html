@@ -38,10 +38,27 @@ resubmission requests (3.3), documents (hashes only), emails and the audit trail
       <p class="ink">{{ row.reason }}</p>
     </div>
 
+    {% if expected %}
+    <div class="stack-16">
+      <div class="stack-4">
+        <h2 class="h2-alt">{{ expected_in }} of {{ expected|length }} expected change{{ expected|length|pluralize }} in</h2>
+        <p class="secondary small">The next verification run starts once every one is in. The vendor sees this list on their status page.</p>
+      </div>
+      <ul class="list">
+        {% for item in expected %}
+        <li class="row doc-row">
+          <span class="doc-row__name"><span class="mono small secondary">{{ item.key }}</span> · {{ item.label }}</span>
+          {% if item.received %}<span class="secondary small mono">Received {{ item.received_at|date:"j M, H:i" }}</span>{% else %}<span class="chip">Waiting</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
     <div class="stack-16">
       <div class="stack-4">
         <h2 class="h2-alt">{{ versions|length }} verification run{{ versions|length|pluralize }}</h2>
-        <p class="secondary small">A verification run starts each time something arrives; every check runs on everything received so far.</p>
+        <p class="secondary small">A verification run starts once every expected change is in; every check runs on everything received so far.</p>
       </div>
       {% if versions %}
       <table class="table">

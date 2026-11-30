@@ -1,22 +1,24 @@
-"""Where inputs enter the pipeline: the vendor form and emailed documents (Flow 2).
+"""Where inputs enter the pipeline: the form, emailed documents, corrections (Flows 2–3).
 
-The run is live from the invite: the status page shows stages 0–5 waiting, and
-every input (the form, a documents email) is stored as a new submission version
-and the whole pipeline runs on it. No status is decided until both the form and
-some documents are in.
+Every input is stored at once, but every check runs again only when the **expected
+changes** are all in (``onboarding.expected``): first the form and the first documents
+email; after a pending email, every item on its fix list. One verification run then
+takes everything received since the last one, as one new submission version.
 
     submission = pipeline.submit_form(vendor, fields, token=request.access_token)
 
-Emails go out after the commit; callers never send inside ``atomic()``.
+Under review, nothing was asked of the vendor, so a new document re-runs everything at
+once. After a final status nothing re-runs. Emails go out after the commit; callers
+never send inside ``atomic()``.
 """
 
 from django.db import transaction
 from django.db.models import Max
 
-from . import access, clock
+from . import access, clock, expected
 from .rules import engine
 from .audit import record, snapshot
-from .models import Document, Outcome, ResubmissionRequest, Submission, Vendor
+from .models import Document, Outcome, ResubmissionRequest, StagedCorrection, Submission, Vendor
 
 # Every Submission column that holds a vendor-entered value (versioned, diffed, copied forward).
 SUBMISSION_FIELDS = [
@@ -87,6 +89,8 @@ def set_status(vendor, status, *, actor="system"):
 def submit_form(vendor, values: dict, *, token) -> Submission:
     """The vendor's first submission from the form link. Spends the link.
 
+    Stores version 1. Every check runs on it once the first documents email is in too
+    (at once if the documents came first). Returns version 1 either way.
     Raises FormClosed if a submission already exists (the link would be spent anyway).
     """
     with transaction.atomic():
@@ -95,46 +99,26 @@ def submit_form(vendor, values: dict, *, token) -> Submission:
             raise FormClosed(f"{vendor.reference} already submitted the form.")
         access.consume(token)
         submission = new_version(vendor, kind=Submission.Kind.INITIAL, values=values, actor="vendor")
-        # Documents emailed before the form feed into this first version.
-        vendor.documents.filter(submission__isnull=True, held=False).update(submission=submission)
         set_status(vendor, Vendor.Status.SUBMITTED, actor="vendor")
-        engine.run(submission, trigger="form", actor="vendor")
+        _advance(vendor, trigger="form", actor="vendor")
     return submission
 
 
 def documents_received(vendor, documents) -> Submission | None:
-    """New documents from the vendor: store a ``documents`` version and re-run everything.
+    """New documents from the vendor. Returns the verification run they started, or None.
 
-    Before the form is in, the documents wait for it (the status page shows them).
-    After a final status, nothing re-runs here: renewals are Flow 5 (issue 5.4).
-    Call inside the intake's transaction.
+    The documents are stored either way; every check runs once nothing expected is
+    outstanding. Under review they re-run everything at once. After a final status
+    nothing re-runs here: renewals are Flow 5 (issue 5.4). Call inside the intake's
+    transaction.
     """
     with transaction.atomic():
         vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
-        types = sorted({d.doc_type for d in documents})
         if vendor.status in access.FINAL_STATUSES:
+            types = sorted({d.doc_type for d in documents})
             record("document.after_final", actor="vendor", target=vendor, after={"documents": types})
             return None
-        submission = _documents_version(vendor, types)
-        if submission is None:
-            return None
-        Document.objects.filter(pk__in=[d.pk for d in documents]).update(submission=submission)
-        engine.run(submission, trigger="documents", actor="vendor")
-    return submission
-
-
-def _documents_version(vendor, types) -> Submission | None:
-    """A ``documents`` version: the latest fields again, with these document types changed.
-
-    None (and logged) while the form isn't in yet: the documents wait for it.
-    """
-    latest = latest_submission(vendor)
-    if latest is None:
-        record("pipeline.waiting_for_form", actor="system", target=vendor, after={"documents": types})
-        return None
-    values = {name: getattr(latest, name) for name in SUBMISSION_FIELDS}
-    return new_version(vendor, kind=Submission.Kind.DOCUMENTS, values=values, actor="vendor",
-                       changed=[f"documents.{t}" for t in types])
+        return _advance(vendor, trigger="documents", actor="vendor")
 
 
 class DocumentsClosed(Exception):
@@ -144,9 +128,9 @@ class DocumentsClosed(Exception):
 def assign_document_types(vendor, types: dict[int, str]) -> tuple[list[Document], Submission | None]:
     """The vendor names what each document is, on the status page ({document pk: type}).
 
-    Each change is audited (``document.type_assigned``), then every stage runs again on a
-    ``documents`` version, as when a file arrives. Held documents and unknown ids are
-    ignored. Returns (changed documents, the new version or None).
+    Each change is audited (``document.type_assigned``); then, as when a file arrives,
+    every check runs if that completes the expected changes. Held documents and unknown
+    ids are ignored. Returns (changed documents, the run it started or None).
     """
     with transaction.atomic():
         vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
@@ -165,35 +149,129 @@ def assign_document_types(vendor, types: dict[int, str]) -> tuple[list[Document]
             changed.append(document)
         if not changed:
             return [], None
-        submission = _documents_version(vendor, sorted({d.doc_type for d in changed}))
-        if submission is not None:
-            engine.run(submission, trigger="document_types", actor="vendor")
+        submission = _advance(vendor, trigger="document_types", actor="vendor")
     return changed, submission
 
 
-def submit_correction(vendor, values: dict, *, token, kind=Submission.Kind.CORRECTION) -> Submission:
-    """A correction from the correction link (issue 3.2): store a new version and re-run everything.
+def submit_correction(vendor, values: dict, *, token) -> Submission | None:
+    """A correction from the correction link (issue 3.2). Spends the link.
 
-    ``values`` is the complete merged submission (the caller keeps every field the
-    fix list did not unlock). Documents carry forward: the engine reads all of them.
-    Spends the link. Raises CorrectionClosed unless the vendor is ``action_needed``.
+    ``values`` is the complete merged submission (the caller keeps every field the fix
+    list did not unlock). It is staged, and every check runs on a new ``correction``
+    version once nothing else on the fix list is outstanding (the documents asked for).
+    Returns that version, or None while it waits.
+    Raises CorrectionClosed unless the vendor is ``action_needed``.
     """
     with transaction.atomic():
         vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
-        if vendor.status != Vendor.Status.ACTION_NEEDED:
+        decision = expected.action_needed_decision(vendor)
+        if decision is None:
             raise CorrectionClosed(f"{vendor.reference} is {vendor.status}; nothing to correct.")
         access.consume(token)
-        submission = new_version(vendor, kind=kind, values=values, actor="vendor")
-        engine.run(submission, trigger=kind, actor="vendor")
+        _stage(vendor, decision, values, kind=StagedCorrection.Kind.CORRECTION)
+        return _advance(vendor, trigger=Submission.Kind.CORRECTION, actor="vendor")
+
+
+def current_values(vendor) -> dict:
+    """The vendor's details as they stand: the latest staged correction, else the latest version."""
+    staged = expected.staged_for(vendor, expected.action_needed_decision(vendor))
+    if staged:
+        return _thaw(staged[-1].values)
+    latest = latest_submission(vendor)
+    return {name: getattr(latest, name) for name in SUBMISSION_FIELDS} if latest else {}
+
+
+# --- When a verification run starts ------------------------------------------------------
+
+
+def _stage(vendor, decision, values, *, kind, grant=None) -> StagedCorrection:
+    changed = changed_fields(Submission(**current_values(vendor)), values)
+    staged = StagedCorrection.objects.create(
+        vendor=vendor, decision=decision, kind=kind, values=_freeze(values), changed_fields=changed, grant=grant,
+    )
+    record("correction.staged", actor="vendor", target=staged, after={
+        "kind": kind, "changed_fields": changed, "grant": grant.pk if grant else None,
+    })
+    return staged
+
+
+def _freeze(values: dict) -> dict:
+    return {name: values[name] for name in SUBMISSION_FIELDS if name in values}
+
+
+def _thaw(values: dict) -> dict:
+    return {name: Submission._meta.get_field(name).to_python(value) for name, value in values.items()}
+
+
+def _advance(vendor, *, trigger, actor) -> Submission | None:
+    """Run every check if the expected changes are all in; otherwise log what is awaited.
+
+    Call inside ``atomic()`` with the vendor row locked. Returns the run's version or None.
+    """
+    latest = latest_submission(vendor)
+    if vendor.status == Vendor.Status.UNDER_REVIEW:
+        # Nothing was asked of the vendor: a new or retyped document re-runs everything at once.
+        if latest is None:
+            return None
+        return _run(vendor, latest, trigger=trigger, actor=actor)
+    waiting = expected.outstanding(vendor)
+    if latest is None or waiting:
+        record("pipeline.waiting", actor="system", target=vendor, after={
+            "trigger": trigger, "waiting": [item.key for item in waiting] or ["form"],
+        })
+        return None
+    return _run(vendor, latest, trigger=trigger, actor=actor)
+
+
+def _run(vendor, latest, *, trigger, actor) -> Submission:
+    """One verification run on everything received since the last one."""
+    unlinked = list(vendor.documents.filter(submission__isnull=True, held=False))
+    if not latest.check_results.exists():
+        submission = latest  # version 1, which waited for the first documents
+    else:
+        staged = expected.staged_for(vendor, expected.action_needed_decision(vendor))
+        values = _thaw(staged[-1].values) if staged else {name: getattr(latest, name) for name in SUBMISSION_FIELDS}
+        if any(s.kind == StagedCorrection.Kind.FULL_RESUBMISSION for s in staged):
+            kind = Submission.Kind.FULL_RESUBMISSION
+        elif staged:
+            kind = Submission.Kind.CORRECTION
+        else:
+            kind = Submission.Kind.DOCUMENTS
+        doc_types = {d.doc_type for d in unlinked} | _retyped_since(vendor, latest)
+        changed = changed_fields(latest, values) + [f"documents.{t}" for t in sorted(doc_types)]
+        submission = new_version(vendor, kind=kind, values=values, actor="vendor", changed=changed)
+        for item in staged:
+            item.submission = submission
+            item.save(update_fields=["submission"])
+            if item.grant_id:
+                _close_grant(item.grant, submission)
+    Document.objects.filter(pk__in=[d.pk for d in unlinked]).update(submission=submission)
+    engine.run(submission, trigger=trigger, actor=actor)
     return submission
+
+
+def _retyped_since(vendor, latest) -> set[str]:
+    """Document types the vendor picked on the status page since ``latest`` was stored."""
+    events = vendor.audit_events.filter(action="document.type_assigned", created_at__gt=latest.created_at)
+    return {event.after["doc_type"] for event in events if event.after and event.after.get("doc_type")}
+
+
+def _close_grant(grant, submission):
+    before = snapshot(grant, ["submission"])
+    grant.submission = submission
+    grant.save(update_fields=["submission"])
+    record("resubmission.used", actor="vendor", target=grant, before=before,
+           after={**snapshot(grant, ["submission"]), "version": submission.version})
 
 
 # --- Full resubmission (issue 3.3) ---------------------------------------------------------
 
 
 def open_grant(vendor) -> ResubmissionRequest | None:
-    """The granted request whose full resubmission hasn't been sent yet, if any."""
-    return vendor.resubmission_requests.filter(granted_at__isnull=False, submission__isnull=True).first()
+    """The granted request whose full form hasn't been sent yet, if any."""
+    return vendor.resubmission_requests.filter(
+        granted_at__isnull=False, submission__isnull=True, staged__isnull=True,
+    ).first()
 
 
 def request_resubmission(vendor, *, sections: list[str], reason: str) -> ResubmissionRequest:
@@ -220,23 +298,20 @@ def request_resubmission(vendor, *, sections: list[str], reason: str) -> Resubmi
     return request
 
 
-def submit_resubmission(vendor, values: dict, *, token) -> Submission:
-    """The full form opened by a granted request: a ``full_resubmission`` version, every stage re-run.
+def submit_resubmission(vendor, values: dict, *, token) -> Submission | None:
+    """The full form opened by a granted request. Spends the correction link and closes the grant.
 
-    Spends the correction link and closes the grant. Raises CorrectionClosed without
-    an open grant or once the vendor is no longer ``action_needed``.
+    Staged like a correction: every check runs on a ``full_resubmission`` version once
+    nothing else on the fix list is outstanding. Returns that version, or None while it
+    waits. Raises CorrectionClosed without an open grant or once the vendor is no longer
+    ``action_needed``.
     """
     with transaction.atomic():
         vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
         grant = open_grant(vendor)
-        if grant is None or vendor.status != Vendor.Status.ACTION_NEEDED:
+        decision = expected.action_needed_decision(vendor)
+        if grant is None or decision is None:
             raise CorrectionClosed(f"{vendor.reference} has no open resubmission.")
         access.consume(token)
-        submission = new_version(vendor, kind=Submission.Kind.FULL_RESUBMISSION, values=values, actor="vendor")
-        before = snapshot(grant, ["submission"])
-        grant.submission = submission
-        grant.save(update_fields=["submission"])
-        record("resubmission.used", actor="vendor", target=grant, before=before,
-               after={**snapshot(grant, ["submission"]), "version": submission.version})
-        engine.run(submission, trigger=Submission.Kind.FULL_RESUBMISSION, actor="vendor")
-    return submission
+        _stage(vendor, decision, values, kind=StagedCorrection.Kind.FULL_RESUBMISSION, grant=grant)
+        return _advance(vendor, trigger=Submission.Kind.FULL_RESUBMISSION, actor="vendor")

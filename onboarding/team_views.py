@@ -17,7 +17,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.access import admin_required, team_required
 
-from . import archive, clock, intake, invites, rail, tracker
+from . import archive, clock, expected, intake, invites, rail, tracker
 from .audit import record
 from .forms import InviteForm
 from .models import AuditEvent, EmailLog, Submission, Vendor
@@ -282,8 +282,11 @@ def vendor_detail(request, reference):
     """One vendor: summary, version history (each run), documents, emails and the audit trail."""
     vendor = get_object_or_404(Vendor, reference=reference)
     events = AuditEvent.objects.filter(vendor=vendor).select_related("actor_user").order_by("-created_at", "-pk")
+    items = expected.expected_changes(vendor)
     return render(request, "team/vendor_detail.html", {
         "vendor": vendor,
+        "expected": items,
+        "expected_in": sum(item.received for item in items),
         "row": tracker.rows(Vendor.objects.filter(pk=vendor.pk))[0],
         "versions": tracker.versions(vendor),
         "documents": vendor.documents.order_by("-created_at"),

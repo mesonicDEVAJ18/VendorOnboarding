@@ -7,7 +7,7 @@ reject reasons never appear here (invariant 5). Translated (6.2).{% endcomment %
 {% block content %}
 <p style="margin:0 0 16px 0;">{% blocktranslate with name=vendor.name %}We checked the details for {{ name }}. These need fixing before we can finish:{% endblocktranslate %}</p>
 <ol style="margin:0 0 16px 0;padding-left:20px;">{% for item in items %}<li style="margin:0 0 8px 0;color:#171717;">{{ item }}</li>{% endfor %}</ol>
-<p style="margin:0 0 16px 0;">{% translate "The link below opens only the fields we flagged. Every check runs again when you submit. To change anything else, open it and choose Request a full resubmission." %}</p>
+<p style="margin:0 0 16px 0;">{% translate "The link below opens only the fields we flagged. Every check runs again once everything on this list is in: the corrected fields and any files. To change anything else, open it and choose Request a full resubmission." %}</p>
 <p style="margin:0 0 16px 0;color:#858585;">{% blocktranslate count days=days %}The link works for {{ days }} day.{% plural %}The link works for {{ days }} days.{% endblocktranslate %}</p>
 <p style="margin:0;"><a href="{{ status_url }}" style="color:#2d2d2d;text-decoration:underline;">{% translate "See every check on your status page" %} →</a></p>
 {% endblock %}

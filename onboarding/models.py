@@ -12,6 +12,7 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.indexes import GinIndex
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models, transaction
 
 from . import clock
@@ -421,6 +422,44 @@ class ResubmissionRequest(models.Model):
 
     def __str__(self):
         return f"{self.vendor.reference} resubmission request"
+
+
+class StagedCorrection(models.Model):
+    """A correction or full resubmission waiting for the rest of the expected changes.
+
+    While the vendor is ``action_needed``, every check runs again only once each fix
+    item on the pending email's list is in (``onboarding.expected``). A correction sent
+    before the requested documents is kept here, not as a version, so every version
+    stays a verification run. The run that takes it fills ``submission``.
+    """
+
+    class Kind(models.TextChoices):
+        CORRECTION = "correction", "Correction"
+        FULL_RESUBMISSION = "full_resubmission", "Full resubmission"
+
+    vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="staged_corrections")
+    decision = models.ForeignKey(
+        Decision, on_delete=models.PROTECT, related_name="staged_corrections",
+        help_text="The action-needed decision this answers.",
+    )
+    kind = models.CharField(max_length=24, choices=Kind.choices)
+    values = models.JSONField(encoder=DjangoJSONEncoder, help_text="Every submission field, as sent.")
+    changed_fields = models.JSONField(default=list, blank=True)
+    grant = models.ForeignKey(
+        ResubmissionRequest, on_delete=models.PROTECT, null=True, blank=True, related_name="staged",
+        help_text="The resubmission request whose full form sent this.",
+    )
+    submission = models.ForeignKey(
+        Submission, on_delete=models.PROTECT, null=True, blank=True, related_name="staged_corrections",
+        help_text="The verification run that took it, once every expected change was in.",
+    )
+    created_at = models.DateTimeField(default=clock.now, editable=False)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.vendor.reference} staged {self.kind}"
 
 
 # --- Audit ----------------------------------------------------------------------

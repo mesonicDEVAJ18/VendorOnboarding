@@ -115,7 +115,9 @@ def test_before_the_form_the_type_waits(client, vendor, status, site, capture):
     client.post(f"{status}documents/", {f"type-{scan.pk}": "PAN"})
     scan.refresh_from_db()
     assert scan.doc_type == "PAN" and not vendor.submissions.exists()
-    assert "The checks run once your form is in." in client.get(status).content.decode()
+    html = client.get(status).content.decode()
+    assert "Document types saved. Every check runs again once everything on your list is in." in html
+    assert "What we're waiting for" in html and "Your details, on the onboarding form" in html
 
 
 def test_finished_onboarding_shows_no_picker(client, unnamed_gst, status, capture):

@@ -5,7 +5,9 @@ import re
 import pytest
 
 from onboarding import intake, pipeline, samples
-from onboarding.models import AuditEvent, CheckResult, Outcome, ResubmissionRequest, Submission, Vendor
+from onboarding.models import (
+    AuditEvent, CheckResult, Outcome, ResubmissionRequest, StagedCorrection, Submission, Vendor,
+)
 from onboarding.rules import engine
 
 SITE = "https://onboarding.example"
@@ -97,7 +99,7 @@ def test_granted_request_opens_the_whole_form_prefilled(client, missing_gst, sit
     assert 'value="Acme Technologies Pvt Ltd"' in html and 'value="50100123456789"' in html
 
 
-def test_full_resubmission_stores_a_version_and_closes_the_grant(client, missing_gst, site, capture):
+def test_full_resubmission_waits_for_the_list_then_closes_the_grant(client, missing_gst, site, capture):
     path = fix_path(site)
     client.post(f"{path}resubmit/", {"sections": ["company"], "reason": "New trade name."})
     latest = pipeline.latest_submission(missing_gst)
@@ -105,19 +107,28 @@ def test_full_resubmission_stores_a_version_and_closes_the_grant(client, missing
         response = client.post(path, full_form(latest, trade_name="Acme Cloud"))
     assert response.status_code == 302 and response.url.startswith("/v/status/")
 
+    # Kept, not run: the GST certificate on the fix list hasn't arrived. The grant's form is spent.
+    assert pipeline.latest_submission(missing_gst) == latest
+    staged = StagedCorrection.objects.get()
+    assert (staged.kind, staged.changed_fields, staged.submission) == ("full_resubmission", ["trade_name"], None)
+    assert AuditEvent.objects.get(action="correction.staged").actor_type == "vendor"
+    assert pipeline.open_grant(missing_gst) is None
+    assert client.get(path).status_code == 410  # the link is spent
+    assert pipeline.current_values(missing_gst)["trade_name"] == "Acme Cloud"
+
+    # The certificate completes the list: one full_resubmission run takes both.
+    email_documents(missing_gst, site, capture, ["GST_acme.pdf"])
     resubmission = pipeline.latest_submission(missing_gst)
     assert resubmission.kind == Submission.Kind.FULL_RESUBMISSION
-    assert resubmission.changed_fields == ["trade_name"]
+    assert resubmission.changed_fields == ["trade_name", "documents.GST"]
     assert sorted(resubmission.check_results.values_list("code", flat=True)) == sorted(
         c.code for c in engine.checks())
     request = ResubmissionRequest.objects.get()
     assert request.submission == resubmission
+    staged.refresh_from_db()
+    assert staged.submission == resubmission
     assert AuditEvent.objects.get(action="resubmission.used").after["version"] == resubmission.version
-    # Still missing the GST certificate; nothing sensitive changed.
-    missing_gst.refresh_from_db()
-    assert missing_gst.status == Vendor.Status.ACTION_NEEDED
-    assert pipeline.open_grant(missing_gst) is None
-    assert client.get(path).status_code == 410  # the link is spent
+    assert missing_gst.status == Vendor.Status.APPROVED  # nothing sensitive changed
 
 
 def test_without_a_grant_only_flagged_fields_show(client, missing_gst, site):
@@ -146,7 +157,7 @@ def test_edge3_bank_swap_on_resubmission_goes_to_review(client, missing_gst, sit
 
     assert missing_gst.status == Vendor.Status.UNDER_REVIEW
     result = CheckResult.objects.filter(submission__vendor=missing_gst, code="RISK_DETAILS_CHANGED").latest("id")
-    assert result.submission.kind == Submission.Kind.DOCUMENTS  # the documents run can't wash it out
+    assert result.submission.kind == Submission.Kind.FULL_RESUBMISSION  # one run took both inputs
     assert result.outcome == Outcome.REVIEW and result.vendor_message == ""
     assert result.evidence["bank_account_before"] == ["50100123456789"]
     assert result.evidence["bank_account_after"] == "50100999999999"

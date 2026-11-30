@@ -1,0 +1,142 @@
+"""What the next verification run is waiting for: the vendor's list of expected changes.
+
+Every check runs again only once each change we asked for is in, not on every input:
+
+- **Before the first decision**: the form and the first documents email. The run
+  starts when both are in, whichever comes last.
+- **Action needed**: one item per fix on the pending email's list (the decided run's
+  ``fix`` rows, in stage order). A missing document is one item per document type.
+  A correction (or full resubmission) answers every field item; the run then judges
+  whether each one is fixed. A document item is in once a usable file of that type is.
+  An unrecognised file is in once every such file has a type, or a recognised one arrives.
+- **Any other status**: nothing is expected (under review re-runs on new documents).
+
+The pipeline (``pipeline._advance``) and the status page both read ``expected_changes()``.
+It is computed from what is stored (versions, documents, staged corrections, audit
+events), so it never drifts from the inputs themselves.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from django.contrib.contenttypes.models import ContentType
+from django.utils.translation import gettext_lazy as _
+
+from .models import AuditEvent, Decision, Document, DocumentType, Outcome, StagedCorrection, Vendor
+from .rules.packs import pack_for
+
+
+@dataclass
+class Item:
+    key: str  # "form", "documents", "documents.GST", or the fix row's check code
+    kind: str  # form · documents · fields · files
+    label: str
+    received_at: datetime | None = None
+
+    @property
+    def received(self) -> bool:
+        return self.received_at is not None
+
+
+def action_needed_decision(vendor) -> Decision | None:
+    """The decision whose fix list the vendor is answering, while ``action_needed``."""
+    if vendor.status != Vendor.Status.ACTION_NEEDED:
+        return None
+    return vendor.decisions.filter(status=Decision.Status.ACTION_NEEDED).order_by("-created_at", "-pk").first()
+
+
+def staged_for(vendor, decision) -> list[StagedCorrection]:
+    """Corrections sent since ``decision`` that no run has taken yet, oldest first."""
+    if decision is None:
+        return []
+    return list(vendor.staged_corrections.filter(decision=decision, submission__isnull=True)
+                .order_by("created_at", "pk"))
+
+
+def expected_changes(vendor) -> list[Item]:
+    if vendor.status in (Vendor.Status.INVITED, Vendor.Status.SUBMITTED) and not vendor.decisions.exists():
+        return _before_first_run(vendor)
+    decision = action_needed_decision(vendor)
+    if decision is None or decision.submission is None:
+        return []
+    return _fix_list(vendor, decision)
+
+
+def outstanding(vendor) -> list[Item]:
+    return [item for item in expected_changes(vendor) if not item.received]
+
+
+def _before_first_run(vendor) -> list[Item]:
+    first = vendor.submissions.order_by("version").first()
+    document = vendor.documents.filter(held=False).order_by("created_at", "pk").first()
+    return [
+        Item("form", "form", _("Your details, on the onboarding form"), first.created_at if first else None),
+        Item("documents", "documents", _("Your documents, as a reply to our email"),
+             document.created_at if document else None),
+    ]
+
+
+def _fix_list(vendor, decision) -> list[Item]:
+    run = decision.submission
+    pack = pack_for(run.country)
+    staged = staged_for(vendor, decision)
+    corrected_at = staged[0].created_at if staged else None
+    documents = list(vendor.documents.filter(held=False))
+    arrived = _arrival_times(vendor, documents)
+
+    def latest_of_type(doc_type, *, after=None):
+        times = [arrived[d.pk] for d in documents if d.doc_type == doc_type
+                 and (after is None or arrived[d.pk] > after)]
+        return max(times) if times else None
+
+    items, seen = [], set()
+    for result in run.check_results.filter(outcome=Outcome.FIX).order_by("stage", "id"):
+        doc_types = [f.split(".", 1)[1] for f in result.fields if f.startswith("documents.")]
+        field_flags = [f for f in result.fields if not f.startswith("documents")]
+        if "documents" in result.fields and not field_flags:
+            items.append(Item(result.code, "files", result.vendor_message,
+                              _files_resolved(documents, arrived, run, decision)))
+        elif doc_types and not field_flags:
+            for doc_type in doc_types:
+                key = f"documents.{doc_type}"
+                if key in seen:
+                    continue
+                seen.add(key)
+                rule = pack.document_rule(doc_type)
+                label = rule.label if rule else doc_type
+                items.append(Item(key, "documents", label, latest_of_type(doc_type)))
+        else:
+            # A field to correct, sometimes with a document (an expired insurance certificate:
+            # a new expiry date or a new file). A correction answers every field item.
+            new_file = max(filter(None, (latest_of_type(t, after=decision.created_at) for t in doc_types)),
+                           default=None)
+            received = min(filter(None, (corrected_at, new_file)), default=None)
+            items.append(Item(result.code, "fields", result.vendor_message, received))
+    return items
+
+
+def _files_resolved(documents, arrived, run, decision):
+    """When the run's unrecognised files stopped being a problem, or None."""
+    unknown = [d for d in documents if d.submission_id == run.pk and d.doc_type == DocumentType.UNKNOWN]
+    recognised = [arrived[d.pk] for d in documents
+                  if d.doc_type != DocumentType.UNKNOWN and arrived[d.pk] > decision.created_at]
+    if recognised:
+        return min(recognised)
+    if unknown:
+        return None
+    retyped = [arrived[d.pk] for d in documents if d.submission_id == run.pk]
+    return max(retyped, default=decision.created_at)
+
+
+def _arrival_times(vendor, documents) -> dict[int, datetime]:
+    """Each document's arrival, or the vendor's latest pick of its type if later."""
+    times = {d.pk: d.created_at for d in documents}
+    content_type = ContentType.objects.get_for_model(Document)
+    picks = AuditEvent.objects.filter(
+        vendor=vendor, action="document.type_assigned", content_type=content_type,
+    ).values_list("object_id", "created_at")
+    for object_id, created_at in picks:
+        pk = int(object_id)
+        if pk in times and created_at > times[pk]:
+            times[pk] = created_at
+    return times

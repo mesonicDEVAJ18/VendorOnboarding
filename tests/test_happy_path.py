@@ -75,14 +75,14 @@ def test_happy_path(client, team_admin, site, clock, django_capture_on_commit_ca
     html = client.get(status).content.decode()
     assert "Approved. Every check passed." in html and html.count("Passed.") == 6
 
-    # 5. Approved: decided by the system on version 2, every check passed.
+    # 5. Approved: one verification run on version 1 (the form, with the documents), every check passed.
     vendor.refresh_from_db()
     assert vendor.status == Vendor.Status.APPROVED
-    v2 = Submission.objects.get(vendor=vendor, version=2)
-    assert v2.kind == Submission.Kind.DOCUMENTS
+    v1 = Submission.objects.get(vendor=vendor)
+    assert v1.kind == Submission.Kind.INITIAL and v1.documents.count() == 3
     decision = Decision.objects.get()
-    assert (decision.submission, decision.status, decision.decided_by) == (v2, "approved", None)
-    results = CheckResult.objects.filter(submission=v2)
+    assert (decision.submission, decision.status, decision.decided_by) == (v1, "approved", None)
+    results = CheckResult.objects.filter(submission=v1)
     assert results.count() == len(engine.REGISTRY) and set(results.values_list("outcome", flat=True)) == {Outcome.PASS}
 
     # 6. The approval email went out, and the documents were archived (hash verified, no bytes kept).
@@ -99,7 +99,7 @@ def test_happy_path(client, team_admin, site, clock, django_capture_on_commit_ca
 
     # 8. The audit trail tells the story in order.
     actions = list(AuditEvent.objects.filter(vendor=vendor).order_by("created_at", "pk").values_list("action", flat=True))
-    story = ["vendor.invited", "submission.created", "pipeline.ran", "email.matched", "submission.created",
+    story = ["vendor.invited", "submission.created", "pipeline.waiting", "email.matched",
              "decision.made", "pipeline.ran", "email.sent", "document.archived", "vendor.archived"]
     remaining = iter(actions)
     assert all(step in remaining for step in story), actions  # story is a subsequence of the trail
@@ -135,7 +135,7 @@ def test_fixable_submission_waits_for_the_vendor(client, vendor, site):
     client.post(status)
     vendor.refresh_from_db()
     assert vendor.status == Vendor.Status.ACTION_NEEDED
-    fixes = set(CheckResult.objects.filter(submission__version=2, outcome=Outcome.FIX).values_list("code", flat=True))
+    fixes = set(CheckResult.objects.filter(submission__version=1, outcome=Outcome.FIX).values_list("code", flat=True))
     assert fixes == {"FORMAT_PHONE", "CROSS_GSTIN_STATE", "COMPLETE_DOCUMENTS"}
     html = client.get(status).content.decode()
     assert "3 items to fix." in html

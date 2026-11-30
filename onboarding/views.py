@@ -12,11 +12,11 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, clock, intake, outcomes, pipeline, rail
+from . import access, clock, expected, intake, outcomes, pipeline, rail
 from .audit import record
 from .emails import render_email
 from .gmail import get_gmail_service
-from .models import EmailLog, Outcome, Vendor
+from .models import EmailLog, Outcome, Submission, Vendor
 from .rules import engine
 from .rules.packs import GENERIC, INDIA, pack_for
 from .vendor_forms import (
@@ -177,7 +177,8 @@ def vendor_correction(request):
     """The correction link from the pending email: only the flagged fields can change.
 
     The new version is the latest one with just those fields replaced, and every
-    stage runs again on it (invariants 3 and 4). Documents are fixed by email.
+    stage runs again on it (invariants 3 and 4) once every expected change is in
+    (onboarding.expected). Documents are fixed by email.
     """
     vendor = request.vendor
     raw = request.resolver_match.kwargs["token"]
@@ -190,19 +191,20 @@ def vendor_correction(request):
 
     flags = pipeline.flagged_fields(latest)
     unlocked = unlocked_fields(flags, latest.country)
+    current = Submission(**pipeline.current_values(vendor))  # a correction sent earlier stays in
     nothing_changed = False
     if request.method == "POST" and unlocked:
-        form, values = correction_values(latest, request.POST, unlocked, contact_email=vendor.invited_email)
-        if values is not None and not pipeline.changed_fields(latest, values):
+        form, values = correction_values(current, request.POST, unlocked, contact_email=vendor.invited_email)
+        if values is not None and not pipeline.changed_fields(current, values):
             nothing_changed = True
         elif values is not None:
             try:
-                pipeline.submit_correction(vendor, values, token=request.access_token)
+                ran = pipeline.submit_correction(vendor, values, token=request.access_token)
             except (pipeline.CorrectionClosed, access.LinkError):
                 return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
-            return _to_status(request, vendor, gettext("Correction received. Every stage ran again."))
+            return _to_status(request, vendor, _received_message(gettext("Correction received."), ran))
     else:
-        form = VendorForm(initial=initial_from(latest))
+        form = VendorForm(initial=initial_from(current))
 
     return render(request, "vendor/correction.html", {
         "vendor": vendor,
@@ -219,14 +221,15 @@ def vendor_correction(request):
 def _full_resubmission(request, vendor, latest):
     """A granted resubmission request opens the whole form, filled in with the latest version."""
     raw = request.resolver_match.kwargs["token"]
-    form = VendorForm(request.POST or None, initial=initial_from(latest))
+    current = Submission(**pipeline.current_values(vendor))
+    form = VendorForm(request.POST or None, initial=initial_from(current))
     if request.method == "POST" and form.is_valid():
         values = form.submission_fields(contact_email=vendor.invited_email)
         try:
-            pipeline.submit_resubmission(vendor, values, token=request.access_token)
+            ran = pipeline.submit_resubmission(vendor, values, token=request.access_token)
         except (pipeline.CorrectionClosed, access.LinkError):
             return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
-        return _to_status(request, vendor, gettext("Resubmission received. Every stage ran again."))
+        return _to_status(request, vendor, _received_message(gettext("Resubmission received."), ran))
     return render(request, "vendor/form.html", {
         "vendor": vendor,
         "form": form,
@@ -259,6 +262,13 @@ def vendor_resubmit(request):
     return render(request, "vendor/resubmit.html", {
         "vendor": vendor, "form": form, "correction_url": correction_path,
     })
+
+
+def _received_message(received, ran):
+    """``received`` plus whether every check ran again or still waits for the rest of the list."""
+    if ran is not None:
+        return f"{received} {gettext('Every stage ran again.')}"
+    return f"{received} {gettext('Every check runs again once everything on your list is in.')}"
 
 
 def _to_status(request, vendor, message):
@@ -335,15 +345,20 @@ def vendor_status(request):
     """Each stage's result for the vendor. No polling: Refresh (POST) reads the inbox, then reloads."""
     vendor = request.vendor
     if request.method == "POST":
+        before = last_run(vendor)
         result = intake.poll(reference=vendor.reference)
         if result.error:
             messages.error(request, gettext("We couldn't check for new email just now. Try again in a minute."))
         elif result.processed:
-            messages.success(request, gettext("New email received. Every stage ran again."))
+            vendor.refresh_from_db()
+            after = last_run(vendor)
+            messages.success(request, _received_message(
+                gettext("New email received."), after if after != before else None))
         return redirect(request.path)
 
     vendor.refresh_from_db()
     submission = pipeline.latest_submission(vendor)
+    items = expected.expected_changes(vendor)
     documents = list(vendor.documents.filter(held=False).order_by("doc_type", "-created_at"))
     choices = document_type_choices(submission)
     for document in documents:
@@ -356,6 +371,9 @@ def vendor_status(request):
         "vendor": vendor,
         "submission": submission,
         "headline": HEADLINES.get(vendor.status, ""),
+        "ran": submission is not None and submission.check_results.exists(),
+        "expected": items,
+        "expected_in": sum(item.received for item in items),
         "stages": stages,
         "fix_count": fixes,
         "documents": documents,
@@ -363,6 +381,12 @@ def vendor_status(request):
         "unrecognised": sum(d.doc_type == "UNKNOWN" for d in documents),
         "checked_at": clock.now(),
     })
+
+
+def last_run(vendor) -> int | None:
+    """The version number of the vendor's latest verification run (a version whose checks ran)."""
+    return vendor.submissions.filter(check_results__isnull=False).order_by("-version") \
+        .values_list("version", flat=True).first()
 
 
 def document_type_choices(submission):
@@ -378,7 +402,7 @@ def vendor_document_types(request):
     """The status page's "Save document types": the vendor says what each file is.
 
     Only this vendor's received documents, and only types from the list, are taken.
-    Changing a type re-runs every stage, as a new file would.
+    A changed type counts as that document received, as a new file would.
     """
     vendor = request.vendor
     status_path = request.path.removesuffix("documents/")
@@ -394,8 +418,6 @@ def vendor_document_types(request):
         return redirect(status_path)
     if not changed:
         messages.info(request, gettext("No document type changed."))
-    elif submission is None:
-        messages.success(request, gettext("Document types saved. The checks run once your form is in."))
     else:
-        messages.success(request, gettext("Document types saved. Every stage ran again."))
+        messages.success(request, _received_message(gettext("Document types saved."), submission))
     return redirect(status_path)

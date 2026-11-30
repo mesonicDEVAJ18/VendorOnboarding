@@ -12,6 +12,7 @@ from .models import (
     Document,
     EmailLog,
     ResubmissionRequest,
+    StagedCorrection,
     Submission,
     Vendor,
 )
@@ -151,6 +152,14 @@ class AccessTokenAdmin(ReadOnlyAdmin):
 @admin.register(ResubmissionRequest)
 class ResubmissionRequestAdmin(AuditedAdmin):
     list_display = ("vendor", "fields_requested", "created_at", "granted_at")
+
+
+@admin.register(StagedCorrection)
+class StagedCorrectionAdmin(ReadOnlyAdmin):
+    """Corrections waiting for the rest of the expected changes; only the pipeline writes them."""
+
+    list_display = ("vendor", "kind", "changed_fields", "submission", "created_at")
+    list_filter = ("kind",)
 
 
 @admin.register(AuditEvent)

@@ -80,7 +80,8 @@ def fixtures() -> list[Fixture]:
         ),
         Fixture(
             "edge3_bank_swap", "Orbit Packaging", "ap@orbitpack.example",
-            "Edge 3: pending for a missing GST certificate; the full resubmission also swaps the bank account.",
+            "Edge 3: pending for a missing GST certificate; the full resubmission also swaps the bank account "
+            "and waits for the certificate, then one run takes both.",
             india(legal_name="Orbit Packaging Pvt Ltd", trade_name="", account_holder_name="Orbit Packaging Pvt Ltd",
                   **samples.india_ids(6)),
             ("PAN_orbit.pdf", "BANK_orbit.pdf"), expected=Vendor.Status.UNDER_REVIEW,

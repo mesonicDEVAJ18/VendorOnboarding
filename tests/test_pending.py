@@ -74,6 +74,10 @@ def test_each_pending_decision_sends_a_fresh_link(vendor, fake_gmail, django_cap
            documents=("PAN_acme.pdf", "BANK_acme.pdf"), phone="98765")
     first = AccessToken.objects.get(vendor=vendor, purpose=AccessToken.Purpose.CORRECTION)
 
+    # The vendor answers the whole list (the phone, still not international, and the certificate).
+    with django_capture_on_commit_callbacks(execute=True):
+        pipeline.submit_correction(vendor, {**pipeline.current_values(vendor), "phone": "98766"}, token=first)
+    assert len(pending_mails(fake_gmail)) == 1  # waiting for the certificate: no run, no email
     fake_gmail.deliver(sender=vendor.invited_email, subject=f"Re: {vendor.reference}",
                        attachments={"GST_acme.pdf": PDF})
     with django_capture_on_commit_callbacks(execute=True):
@@ -83,7 +87,7 @@ def test_each_pending_decision_sends_a_fresh_link(vendor, fake_gmail, django_cap
     assert vendor.status == Vendor.Status.ACTION_NEEDED
     first.refresh_from_db()
     latest = AccessToken.objects.filter(vendor=vendor, purpose=AccessToken.Purpose.CORRECTION).latest("pk")
-    assert latest.pk != first.pk and first.expires_at <= latest.created_at
+    assert latest.pk != first.pk and first.used_at is not None
     second = pending_mails(fake_gmail)[-1]
     assert second.subject == f"{vendor.reference} · 1 thing to fix"
     assert "Send by replying to our email" not in second.text  # the GST certificate arrived

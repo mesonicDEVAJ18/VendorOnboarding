@@ -32,13 +32,13 @@ def test_edge_cases_trip_the_named_checks(loaded):
     assert outcome("edge2a_suffixes", "CROSS_HOLDER_NAME") == Outcome.PASS
     assert outcome("edge2b_individual", "CROSS_HOLDER_NAME") == Outcome.REVIEW
     edge3 = loaded["edge3_bank_swap"].vendor
-    assert [s.kind for s in edge3.submissions.order_by("version")] == [
-        "initial", "documents", "full_resubmission", "documents"]
-    assert CheckResult.objects.get(submission__vendor=edge3, submission__version=2,
+    # The resubmission waited for the certificate on the fix list: one run took both.
+    assert [s.kind for s in edge3.submissions.order_by("version")] == ["initial", "full_resubmission"]
+    assert CheckResult.objects.get(submission__vendor=edge3, submission__version=1,
                                    code="COMPLETE_DOCUMENTS").outcome == Outcome.FIX
     assert outcome("edge3_bank_swap", "COMPLETE_DOCUMENTS") == Outcome.PASS  # the GST certificate came
     assert outcome("edge3_bank_swap", "RISK_DETAILS_CHANGED") == Outcome.REVIEW  # and stays flagged
-    assert edge3.resubmission_requests.get().submission.version == 3
+    assert edge3.resubmission_requests.get().submission.version == 2
     assert Document.objects.filter(vendor=loaded["edge4_unknown_sender"].vendor, held=True).count() == 3
 
 

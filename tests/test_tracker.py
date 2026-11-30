@@ -47,7 +47,7 @@ def test_tracker_page(reviewer_client, loaded):
     assert "8 onboardings" in html and "Needs judgement" in html and "kpi--alert" in html
     for vendor in loaded.values():
         assert vendor.name in html
-    assert reverse("step_through", args=[loaded["clean"].reference, 2]) in html
+    assert reverse("step_through", args=[loaded["clean"].reference, 1]) in html  # one run: form + documents
     assert 'aria-current="page">Tracker</a>' in html and "Check inbox" in html
 
 
@@ -63,8 +63,8 @@ def test_tracker_filters(reviewer_client, loaded):
 def test_vendor_detail(reviewer_client, loaded):
     vendor = loaded["clean"]
     html = reviewer_client.get(reverse("vendor_detail", args=[vendor.reference])).content.decode()
-    assert "2 verification runs" in html and "Form submitted" in html and "Documents received" in html
-    assert "A verification run starts each time something arrives" in html
+    assert "1 verification run<" in html and "Form submitted" in html  # the form waited for the documents
+    assert "A verification run starts once every expected change is in" in html
     assert "3 documents" in html and "Archived" in html
     assert "OUT · invite" in html and "IN · inbound" in html and "OUT · approval" in html
     assert "decision.made" in html and reverse("record_pack", args=[vendor.reference]) in html

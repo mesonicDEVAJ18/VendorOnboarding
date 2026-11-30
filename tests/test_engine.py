@@ -189,11 +189,12 @@ def test_new_version_records_changed_fields(vendor, registry):
     assert AuditEvent.objects.filter(action="submission.created").count() == 2
 
 
-def test_form_submit_runs_the_pipeline_and_waits(client, vendor, settings, fake_gmail):
+def test_form_submit_waits_for_documents(client, vendor, settings, fake_gmail):
     from onboarding import access
 
     link = access.issue(vendor, access.Purpose.FORM)
     client.post(link.path, {"country": "IN", "legal_name": "Acme"})
-    assert AuditEvent.objects.get(action="pipeline.ran").after["trigger"] == "form"
+    assert not AuditEvent.objects.filter(action="pipeline.ran").exists()  # no run on the form alone
+    assert AuditEvent.objects.get(action="pipeline.waiting").after == {"trigger": "form", "waiting": ["documents"]}
     vendor.refresh_from_db()
     assert vendor.status == Vendor.Status.SUBMITTED and not Decision.objects.exists()

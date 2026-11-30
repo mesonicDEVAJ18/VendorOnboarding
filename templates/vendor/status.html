@@ -5,7 +5,8 @@ Vendor status page (issue 2.8). Live from the invite: stages 0–5 show as waiti
 No polling and no WebSockets (invariant 14): Refresh posts here, reads the inbox for this vendor, then reloads.
 Context: vendor, submission (latest version = latest verification run, or None), headline, stages (rail steps from views.vendor_stages: six stages + the decision, #62), fix_count,
 documents (usable, received; each with type_choices), can_assign (the vendor may set document types: not finished),
-unrecognised (count), checked_at. Review/reject reasons never appear here (invariant 5).
+unrecognised (count), checked_at, ran (the version shown has run), expected (onboarding.expected items: what the next run waits for), expected_in.
+Review/reject reasons never appear here (invariant 5).
 {% endcomment %}
 
 {% block page_title %}{% translate "Onboarding status" %}{% endblock %}
@@ -28,10 +29,29 @@ unrecognised (count), checked_at. Review/reject reasons never appear here (invar
   </form>
 </section>
 
+{% if expected %}
+<section class="section stack-16" aria-labelledby="expected-title">
+  <div class="row" style="justify-content:space-between">
+    <h2 class="h2-alt" id="expected-title">{% translate "What we're waiting for" %}</h2>
+    <span class="label">{% blocktranslate with done=expected_in total=expected|length %}{{ done }} of {{ total }} in{% endblocktranslate %}</span>
+  </div>
+  <ul class="list">
+    {% for item in expected %}
+    <li class="row doc-row">
+      <span class="doc-row__name">{{ item.label }}</span>
+      {% if item.received %}<span class="secondary small mono">{% blocktranslate with time=item.received_at|date:"j M, H:i" %}Received {{ time }}{% endblocktranslate %}</span>
+      {% else %}<span class="chip">{% translate "Waiting" %}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="secondary small">{% translate "We run every check once everything on this list is in." %}</p>
+</section>
+{% endif %}
+
 <section class="section stack-24" aria-labelledby="stages-title">
   <div class="row" style="justify-content:space-between">
     <h2 class="h2-alt" id="stages-title">{% translate "Progress" %}</h2>
-    {% if submission %}<span class="label">{% blocktranslate with run=submission.version kind=submission.kind|run_label %}Verification run {{ run }} · {{ kind }}{% endblocktranslate %}</span>{% endif %}
+    {% if ran %}<span class="label">{% blocktranslate with run=submission.version kind=submission.kind|run_label %}Verification run {{ run }} · {{ kind }}{% endblocktranslate %}</span>{% endif %}
   </div>
   {% translate "Stages" as rail_label %}
   {% include "components/stage_rail.html" with steps=stages label=rail_label only %}
@@ -59,7 +79,7 @@ unrecognised (count), checked_at. Review/reject reasons never appear here (invar
     </ul>
     <div class="form-actions">
       <button class="btn btn--ghost btn--sm" type="submit">{% translate "Save document types" %}</button>
-      <span class="secondary small">{% translate "A changed type runs every check again." %}</span>
+      <span class="secondary small">{% translate "A saved type counts as that document received." %}</span>
     </div>
   </form>
   {% elif documents %}

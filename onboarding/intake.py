@@ -10,7 +10,8 @@ through the Gmail service and processes every inbound message not yet processed:
    anything else is ``UNKNOWN`` and stage 0 asks for it again.
 4. Download each attachment once to hash it. Store the Gmail message and
    attachment IDs, the SHA-256 and the size; never the file (archive = hashes).
-5. Hand the vendor's new documents to the pipeline, which re-runs every stage.
+5. Hand the vendor's new documents to the pipeline, which re-runs every stage once
+   the expected changes are all in (``onboarding.expected``).
 
 Each message is processed in its own transaction and stamped ``processed_at``, so a
 failure (Gmail down mid-download) leaves it for the next poll; nothing is lost.

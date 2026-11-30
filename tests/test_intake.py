@@ -8,7 +8,7 @@ from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
 
-from onboarding import intake, pipeline
+from onboarding import expected, intake, pipeline
 from onboarding.models import (
     AuditEvent, CheckResult, Decision, Document, DocumentType, EmailLog, Outcome, Submission, Vendor,
 )
@@ -104,7 +104,7 @@ def test_documents_before_the_form_wait_for_it(client, vendor, mailbox):
     assert not Submission.objects.exists()
     vendor.refresh_from_db()
     assert vendor.status == Vendor.Status.INVITED
-    assert AuditEvent.objects.filter(action="pipeline.waiting_for_form").exists()
+    assert AuditEvent.objects.get(action="pipeline.waiting").after == {"trigger": "documents", "waiting": ["form"]}
 
     from onboarding import access
 
@@ -143,10 +143,14 @@ def test_unrecognised_file_asks_for_a_fix_once(vendor, mailbox):
     assert first.outcome == Outcome.FIX and "scan001.pdf" in first.vendor_message
     assert Document.objects.get(filename="scan001.pdf").doc_type == DocumentType.UNKNOWN
 
+    # A correctly named file answers the unrecognised-file item; the run waits for the rest of the list.
     reply(mailbox, vendor, files=("GST_acme.pdf",))
     intake.poll(throttle=False)
-    second = CheckResult.objects.get(code="INTAKE_FILE_TYPES", submission__version=3)
-    assert second.outcome == Outcome.PASS
+    vendor.refresh_from_db()
+    items = {item.key: item for item in expected.expected_changes(vendor)}
+    assert items["INTAKE_FILE_TYPES"].received and items["documents.GST"].received
+    assert not items["documents.BANK"].received and not items["COMPLETE_FIELDS"].received
+    assert not Submission.objects.filter(version=3).exists()
 
 
 def test_unmatched_email_is_logged_and_skipped(vendor, mailbox):
