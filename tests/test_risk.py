@@ -1,0 +1,148 @@
+"""Issue 4.1: stage 5 risk checks: duplicates reject, more than 3 resubmissions go to review."""
+
+import pytest
+
+from onboarding import pipeline, samples
+from onboarding.models import CheckResult, Document, Outcome, Submission, Vendor
+from onboarding.rules import engine
+
+S = Vendor.Status
+_n = iter(range(100, 1000))
+
+
+def make_vendor(status=None, **values):
+    """A vendor whose latest version holds ``values`` (a clean Indian company by default)."""
+    n = next(_n)
+    vendor = Vendor.objects.create(name=f"Vendor {n}", invited_email=f"v{n}@example.com")
+    for name in samples.INDIA_DOCUMENTS:
+        Document.objects.create(vendor=vendor, doc_type=name.split("_")[0], filename=name,
+                                gmail_message_id="m", gmail_attachment_id=name, sha256="0" * 64)
+    submission = pipeline.new_version(vendor, kind=Submission.Kind.INITIAL, actor="vendor",
+                                      values={**values, "contact_email": vendor.invited_email})
+    engine.run(submission, trigger="test")
+    vendor.refresh_from_db()
+    if status and vendor.status != status:
+        Vendor.objects.filter(pk=vendor.pk).update(status=status)
+        vendor.refresh_from_db()
+    return vendor
+
+
+def results(vendor):
+    latest = vendor.submissions.order_by("-version").first()
+    return {r.code: r for r in CheckResult.objects.filter(submission=latest)}
+
+
+def india(n, **overrides):
+    return samples.india_company(legal_name=f"Firm {n} Pvt Ltd", trade_name="",
+                                 account_holder_name=f"Firm {n} Pvt Ltd", **{**samples.india_ids(n), **overrides})
+
+
+@pytest.mark.django_db
+def test_stage_5_runs_duplicates_first():
+    codes = [c.code for c in engine.checks() if c.stage == 5]
+    assert codes == ["RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID", "RISK_DETAILS_CHANGED", "RISK_RESUBMISSIONS"]
+
+
+@pytest.mark.parametrize("other_status", [S.APPROVED, S.SUBMITTED, S.ACTION_NEEDED, S.UNDER_REVIEW])
+def test_duplicate_bank_account_rejects(db, other_status):
+    first = make_vendor(other_status, **india(1))
+    dup = india(2, account_number=samples.india_ids(1)["account_number"],
+                account_number_confirm=samples.india_ids(1)["account_number"],
+                bank_id_value=samples.india_ids(1)["bank_id_value"])
+    second = make_vendor(**dup)
+    result = results(second)["RISK_DUPLICATE_BANK"]
+    assert result.outcome == Outcome.REJECT
+    assert result.vendor_message == ""
+    assert first.reference in result.internal_note
+    assert result.evidence["account_number"] == dup["account_number"]
+    assert result.evidence["other_vendors"] == [f"{first.reference} ({first.get_status_display().lower()})"]
+    assert second.status == S.REJECTED
+
+
+def test_same_account_number_at_another_bank_is_not_a_duplicate(db):
+    make_vendor(**india(1))
+    second = make_vendor(**india(2, account_number=samples.india_ids(1)["account_number"],
+                                 account_number_confirm=samples.india_ids(1)["account_number"]))
+    assert results(second)["RISK_DUPLICATE_BANK"].outcome == Outcome.PASS
+
+
+@pytest.mark.parametrize("other_status", [S.REJECTED, S.AUTO_CLOSED])
+def test_finished_unsuccessful_vendors_are_not_compared(db, other_status):
+    make_vendor(other_status, **india(1))
+    second = make_vendor(**india(1))  # the very same details
+    outcomes = {code: r.outcome for code, r in results(second).items()}
+    assert outcomes["RISK_DUPLICATE_BANK"] == Outcome.PASS
+    assert outcomes["RISK_DUPLICATE_TAX_ID"] == Outcome.PASS
+    assert second.status == S.APPROVED
+
+
+@pytest.mark.parametrize("tax_type", ["PAN", "GSTIN"])
+def test_duplicate_pan_or_gstin_rejects(db, tax_type):
+    first = make_vendor(**india(1))
+    theirs = {t["type"]: t["value"] for t in samples.india_ids(1)["tax_ids"]}
+    mine = {t["type"]: t["value"] for t in samples.india_ids(2)["tax_ids"]}
+    mine[tax_type] = theirs[tax_type]
+    second = make_vendor(**india(2, tax_ids=[{"type": t, "value": v} for t, v in mine.items()]))
+    result = results(second)["RISK_DUPLICATE_TAX_ID"]
+    assert result.outcome == Outcome.REJECT
+    assert result.fields == [f"tax_ids.{tax_type}"]
+    assert result.evidence[tax_type.lower()] == theirs[tax_type]
+    assert first.reference in result.internal_note
+    assert second.status == S.REJECTED
+
+
+def test_national_tax_id_is_compared_within_the_country(db):
+    make_vendor(**samples.german_gmbh())
+    elsewhere = samples.german_gmbh(country="AT", account_number="AT611904300234573201",
+                                    account_number_confirm="AT611904300234573201")
+    assert results(make_vendor(**elsewhere))["RISK_DUPLICATE_TAX_ID"].outcome == Outcome.PASS
+    same = samples.german_gmbh(account_number="DE75512108001245126199", account_number_confirm="DE75512108001245126199")
+    assert results(make_vendor(**same))["RISK_DUPLICATE_TAX_ID"].outcome == Outcome.REJECT
+
+
+def test_own_earlier_versions_are_never_duplicates(db):
+    vendor = make_vendor(**india(1))
+    latest = vendor.submissions.get()
+    values = {name: getattr(latest, name) for name in pipeline.SUBMISSION_FIELDS}
+    again = pipeline.new_version(vendor, kind=Submission.Kind.DOCUMENTS, values=values, actor="vendor")
+    engine.run(again, trigger="test")
+    found = results(vendor)
+    assert found["RISK_DUPLICATE_BANK"].outcome == Outcome.PASS
+    assert found["RISK_DUPLICATE_TAX_ID"].outcome == Outcome.PASS
+
+
+def test_only_the_other_vendors_latest_version_counts(db):
+    first = make_vendor(S.ACTION_NEEDED, **india(1))
+    moved = {name: getattr(first.submissions.get(), name) for name in pipeline.SUBMISSION_FIELDS}
+    moved.update(samples.india_ids(3))
+    pipeline.new_version(first, kind=Submission.Kind.CORRECTION, values=moved, actor="vendor")
+    second = make_vendor(**india(1))  # first's old details
+    assert results(second)["RISK_DUPLICATE_BANK"].outcome == Outcome.PASS
+
+
+def test_blank_details_pass_as_not_applicable(db):
+    vendor = make_vendor(**india(1, account_number="", account_number_confirm="", tax_ids=[]))
+    found = results(vendor)
+    assert found["RISK_DUPLICATE_BANK"].outcome == Outcome.PASS
+    assert found["RISK_DUPLICATE_TAX_ID"].internal_note.startswith("Not applicable")
+
+
+K = Submission.Kind
+
+
+@pytest.mark.parametrize("kinds, outcome", [
+    # A documents re-run is not a resubmission: 3 counted.
+    ([K.CORRECTION, K.FULL_RESUBMISSION, K.DOCUMENTS, K.CORRECTION], Outcome.PASS),
+    ([K.CORRECTION, K.FULL_RESUBMISSION, K.DOCUMENTS, K.CORRECTION, K.CORRECTION], Outcome.REVIEW),
+])
+def test_more_than_three_resubmissions_go_to_review(db, kinds, outcome):
+    vendor = make_vendor(**india(1))
+    values = {name: getattr(vendor.submissions.get(), name) for name in pipeline.SUBMISSION_FIELDS}
+    for kind in kinds:
+        latest = pipeline.new_version(vendor, kind=kind, values=values, actor="vendor")
+    engine.run(latest, trigger="test")
+    result = results(vendor)["RISK_RESUBMISSIONS"]
+    assert result.outcome == outcome
+    if outcome == Outcome.REVIEW:
+        assert result.evidence["count"] == 4
+        assert "4 times" in result.internal_note

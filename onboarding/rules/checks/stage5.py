@@ -1,18 +1,92 @@
 """Stage 5 · Risk: checked against the database as it is now (the only stage that queries it).
 
-Issue 3.3 adds RISK_DETAILS_CHANGED: any change to the bank account, bank identifier,
-PAN or GSTIN goes to review (AGENTS.md invariant 4). Issue 4.1 adds duplicates
-(reject) and more than 3 resubmissions (review).
+- RISK_DUPLICATE_BANK, RISK_DUPLICATE_TAX_ID (issue 4.1): a bank account, PAN or GSTIN
+  that belongs to another approved or in-progress vendor → reject, no review
+  (AGENTS.md invariant 10).
+- RISK_DETAILS_CHANGED (issue 3.3): any change to the bank account, bank identifier,
+  PAN or GSTIN → review (invariant 4).
+- RISK_RESUBMISSIONS (issue 4.1): more than 3 resubmissions → review.
+
+Checks run in this order (registration order within the stage).
 """
 
-from ...models import Stage
-from ..engine import check, passed, review
-from ..packs import GSTIN, PAN, tax_value
+from django.db.models import Max, OuterRef, Subquery
+
+from ...models import Stage, Submission, Vendor
+from ..engine import check, passed, reject, review
+from ..packs import GSTIN, PAN, TAX_ID, tax_value
+
+# Another vendor's details count for duplicates while approved or in progress.
+# Rejected and auto-closed vendors are out; an invited vendor has no details yet.
+ACTIVE_STATUSES = (
+    Vendor.Status.SUBMITTED, Vendor.Status.ACTION_NEEDED, Vendor.Status.UNDER_REVIEW, Vendor.Status.APPROVED,
+)
+MAX_RESUBMISSIONS = 3
+RESUBMISSION_KINDS = (Submission.Kind.CORRECTION, Submission.Kind.FULL_RESUBMISSION)
 
 
 def _bank_id(submission) -> str:
     value = submission.bank_id_value or ""
     return f"{(submission.bank_id_type or '').upper()} {value}".strip() if value else ""
+
+
+def _others_latest(vendor):
+    """The latest version of every other approved or in-progress vendor."""
+    latest = Submission.objects.filter(vendor=OuterRef("vendor")).values("vendor") \
+        .annotate(top=Max("version")).values("top")
+    return Submission.objects.select_related("vendor").exclude(vendor=vendor) \
+        .filter(vendor__status__in=ACTIVE_STATUSES, version=Subquery(latest))
+
+
+def _who(submissions) -> list[str]:
+    return sorted({f"{s.vendor.reference} ({s.vendor.get_status_display().lower()})" for s in submissions})
+
+
+@check("RISK_DUPLICATE_BANK", Stage.RISK, title="Bank account not used by another vendor")
+def duplicate_bank(ctx):
+    """The same account number at the same bank on another approved or in-progress vendor."""
+    s = ctx.submission
+    if not s.account_number:
+        return passed("Not applicable: no bank account declared yet.")
+    matches = list(_others_latest(ctx.vendor).filter(
+        account_number=s.account_number, bank_id_type=s.bank_id_type, bank_id_value=s.bank_id_value,
+    ))
+    if matches:
+        who = _who(matches)
+        return reject(
+            f"Bank account {s.account_number} at {_bank_id(s) or 'the same bank'} already belongs to {', '.join(who)}.",
+            fields=["account_number"],
+            account_number=s.account_number, bank_identifier=_bank_id(s), other_vendors=who,
+        )
+    return passed(f"Bank account {s.account_number} belongs to no other approved or in-progress vendor.")
+
+
+@check("RISK_DUPLICATE_TAX_ID", Stage.RISK, title="PAN and GSTIN not used by another vendor")
+def duplicate_tax_id(ctx):
+    """PAN or GSTIN (or a national tax ID in the same country) on another approved or in-progress vendor."""
+    others = _others_latest(ctx.vendor)
+    found, fields, evidence, notes = [], [], {}, []
+    for tax_type in (PAN, GSTIN, TAX_ID):
+        value = ctx.tax(tax_type)
+        if not value:
+            continue
+        matches = others.filter(tax_ids__contains=[{"type": tax_type, "value": value}])
+        if tax_type == TAX_ID:  # national tax IDs are only unique within a country
+            matches = matches.filter(country=ctx.submission.country)
+        matches = list(matches)
+        if matches:
+            who = _who(matches)
+            found.append(tax_type)
+            fields.append(f"tax_ids.{tax_type}")
+            evidence[tax_type.lower()] = value
+            evidence[f"{tax_type.lower()}_other_vendors"] = who
+            notes.append(f"{tax_type} {value} already belongs to {', '.join(who)}")
+    if found:
+        return reject(f"{'; '.join(notes)}.", fields=fields, **evidence)
+    declared = [t for t in (PAN, GSTIN, TAX_ID) if ctx.tax(t)]
+    if not declared:
+        return passed("Not applicable: no tax ID declared yet.")
+    return passed(f"{' and '.join(declared)} belong to no other approved or in-progress vendor.")
 
 
 # key -> (flagged field, label, reader). Compared as stored: the form already trims and upper-cases.
@@ -56,3 +130,18 @@ def details_changed(ctx):
             fields=fields, **evidence,
         )
     return passed(f"Bank, PAN and GSTIN match all {len(earlier)} earlier version(s).")
+
+
+@check("RISK_RESUBMISSIONS", Stage.RISK, title="No more than 3 resubmissions")
+def resubmissions(ctx):
+    """Corrections and full resubmissions so far, this one included. More than 3 → review."""
+    versions = list(ctx.vendor.submissions.filter(
+        version__lte=ctx.submission.version, kind__in=RESUBMISSION_KINDS,
+    ).order_by("version").values_list("version", flat=True))
+    count = len(versions)
+    if count > MAX_RESUBMISSIONS:
+        return review(
+            f"Resubmitted {count} times (more than {MAX_RESUBMISSIONS}): runs {', '.join(map(str, versions))}.",
+            count=count, versions=versions,
+        )
+    return passed(f"{count} resubmission(s) so far; review starts above {MAX_RESUBMISSIONS}.")
