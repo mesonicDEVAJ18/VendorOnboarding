@@ -1,0 +1,14 @@
+{% extends "email/base.txt" %}
+{% load i18n %}
+{% block heading %}{% blocktranslate with name=vendor.name %}Onboard {{ name }} in two steps{% endblocktranslate %}{% endblock %}
+{% block content %}{% blocktranslate with reference=vendor.reference %}Your reference is {{ reference }}.{% endblocktranslate %}
+
+{% translate "1. Fill in the form: company, tax and bank details." %}
+{% translate "2. Reply to this email with your documents attached. Start each file name with its type:" %}
+{% translate "Registered in India: PAN, GST and BANK (a cancelled cheque or bank letter). MSME and INSURANCE are optional." %}
+{% translate "Elsewhere: TRC (tax residency certificate) and BANK." %}
+{% translate "For example: PAN_acme.pdf" %}
+
+{% translate "Follow each check as it runs:" %} {{ status_url }}
+
+{% blocktranslate count days=days %}Both links work for {{ days }} day. The form link works once.{% plural %}Both links work for {{ days }} days. The form link works once.{% endblocktranslate %}{% endblock %}

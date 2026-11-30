@@ -1,0 +1,67 @@
+{% extends "team/base.html" %}
+{% load ui %}
+{% comment %}
+Invite a vendor (issue 2.2). Admin only. Context: form, recent (latest vendors), invited_total, link_days.
+{% endcomment %}
+
+{% block page_title %}Invite vendor{% endblock %}
+
+{% block content %}
+<section class="section split-25-75">
+  <div class="stack-8">
+    <span class="label">Invite</span>
+    <h1 class="h2-alt">Invite a vendor</h1>
+    <p class="secondary small">One email, 2 links: the form (works once) and a status page. Both work for {{ link_days }} days.</p>
+  </div>
+
+  <form class="form card" method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="field{% if field.errors %} has-error{% endif %}">
+      <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<span class="field__help">{{ field.help_text }}</span>{% endif %}
+      {% for error in field.errors %}<span class="field__error">{{ error }}</span>{% endfor %}
+    </div>
+    {% endfor %}
+    <div class="form-actions">
+      <button class="btn" type="submit">Send invite</button>
+      <span class="secondary small">The reference (VND-####) is assigned on send.</span>
+    </div>
+  </form>
+</section>
+
+<section class="section split-25-75" aria-labelledby="recent-invites">
+  <div class="stack-8">
+    <span class="label">Recent</span>
+    <h2 class="h2-alt" id="recent-invites">{{ invited_total }} vendor{{ invited_total|pluralize }} invited</h2>
+  </div>
+  {% if recent %}
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th scope="col">Vendor</th><th scope="col">Reference</th><th scope="col">Status</th><th scope="col">Invited</th><th scope="col"></th></tr></thead>
+      <tbody>
+        {% for vendor in recent %}
+        <tr>
+          <td class="name">{{ vendor.name }}<div class="secondary small">{{ vendor.invited_email }}</div></td>
+          <td class="mono">{{ vendor.reference }}</td>
+          <td>{% status_pill vendor.status %}</td>
+          <td class="mono">{{ vendor.created_at|date:"j M, H:i" }}</td>
+          <td>
+            {% if vendor.status == "invited" %}
+            <form method="post" action="{% url 'resend_invite' vendor.reference %}">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+              <button class="btn btn--ghost btn--sm" type="submit">Resend</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="secondary">No vendors yet. The first invite starts the pipeline.</p>
+  {% endif %}
+</section>
+{% endblock %}

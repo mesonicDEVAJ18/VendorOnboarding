@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. **Flow 1 (authentication, epic #2) is done**: team login and the role map (1.1), team management (1.2), vendor access tokens (1.3), the expired-link page (1.4) and its tests (1.5). Next is Flow 2 (happy path).
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. **Flow 1 (authentication, epic #2) is done**: team login and the role map (1.1), team management (1.2), vendor access tokens (1.3), the expired-link page (1.4) and its tests (1.5). **Flow 2 (happy path, epic #3) is in progress**: invite vendor (2.2) is done.
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -54,6 +54,10 @@ static/fonts/                Geist + Geist Mono variable woff2, self-hosted (OFL
 onboarding/access.py         Vendor links: issue(), resolve(), consume(), find(), @vendor_link(purpose) view decorator
 onboarding/views.py          Vendor views: POST /v/new-link/<token>/ (email a fresh link to the invited address)
 onboarding/urls.py           Vendor routes (/v/...)
+onboarding/invites.py        invite(), send_invite(), resend_invite(): create VND-####, email form + status links (2.2)
+onboarding/forms.py          Team forms (InviteForm)
+onboarding/team_views.py     Team pages: /invite/ (admin only), POST /vendors/<ref>/resend-invite/
+onboarding/team_urls.py      Team routes (names match TEAM_NAV)
 onboarding/clock.py          clock.now(): the one source of time; tests freeze/advance it (invariant 13)
 onboarding/gmail/fake.py     FakeGmailService: in-memory mailbox for tests and local runs (issue 0.5)
 tests/                       pytest suite; conftest.py has shared fixtures (reviewer, team_admin, vendor, fake_gmail, clock).
@@ -88,7 +92,8 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
 - **UI building blocks** (issue 0.6). Check `/ui/` (team only) to see every component before building a screen.
   - Team pages extend `team/base.html` (always English, no `{% trans %}`). Vendor pages extend `vendor/base.html` (every string translatable; pass `vendor` to show its reference). Use the classes in `static/css/theme.css`, not new one-off styles.
   - **One global header and footer** (`components/site_header.html`, `site_footer.html`) on every page, the Django admin included; pages pick `audience="team"` or `"vendor"`, never their own chrome. Vendors never see team links. The footer credits Devaj Rathore with GitHub and LinkedIn links; keep it.
-  - The team nav (`TEAM_NAV` in `onboarding/templatetags/ui.py`) resolves by URL name, falls back to the admin stand-in (Tracker → admin index, Audit trail → audit events), else shows "soon". Register these names: `tracker`, `review_queue`, `analytics`, `audit_trail`, `invite_vendor`, `logout`. "Invite vendor" shows only to `user.is_admin_role`.
+  - The team nav (`TEAM_NAV` in `onboarding/templatetags/ui.py`) resolves by URL name, falls back to the admin stand-in (Tracker → admin index, Audit trail → audit events), else shows "soon". Register these names: `tracker`, `review_queue`, `analytics`, `audit_trail`, `invite_vendor`, `logout`. "Invite vendor" shows only to `user.is_admin_role` and opens `/invite/`.
+  - **Vendors are created only by the invite** (`onboarding.invites.invite`, issue 2.2): the admin's Vendor add form is off, and an address that is already onboarding can't be invited again. The invite email carries a single-use form link and a reusable status link (the status page is live from the invite). Resend (invite page or admin action) issues new links and works only while the status is `invited`. `settings.LANGUAGES` lists the invite languages (English until issue 6.1).
   - The admin index shows its app modules side by side in a grid (vendor onboarding first), with recent actions on the right.
   - Show a status with `{% load ui %}{% status_pill vendor.status %}`; never pick pill colours by hand.
   - Emails: write `email/<name>.txt` + `.html` extending `email/base.txt` / `email/base.html` (inline styles only, and optionally `<name>_subject.txt`), render with `onboarding.emails.render_email()`, then send through the Gmail service.

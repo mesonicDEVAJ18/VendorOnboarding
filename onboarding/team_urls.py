@@ -1,0 +1,10 @@
+"""Team routes. Names match the team nav (onboarding/templatetags/ui.py: TEAM_NAV)."""
+
+from django.urls import path
+
+from . import team_views
+
+urlpatterns = [
+    path("invite/", team_views.invite_vendor, name="invite_vendor"),
+    path("vendors/<str:reference>/resend-invite/", team_views.resend_invite, name="resend_invite"),
+]

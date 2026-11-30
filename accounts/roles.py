@@ -26,7 +26,7 @@ _TRACKER_VIEW = frozenset(
 REVIEWER = _TRACKER_VIEW
 
 ADMIN = REVIEWER | {
-    # Invite vendors (issue 2.2 adds the invite page; until then, the admin's add form).
+    # Invite vendors: the invite page (issue 2.2) and the admin's "Resend the invite" action.
     "onboarding.add_vendor",
     "onboarding.change_vendor",
     # Vendor links: who was sent what, and when it expires. Never the hash.

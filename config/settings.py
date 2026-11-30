@@ -150,6 +150,8 @@ AUTH_PASSWORD_VALIDATORS = [
 # Vendor-facing languages are added in issue 6.1. The team UI is always English.
 
 LANGUAGE_CODE = "en"
+# Languages a vendor can be invited in. Issue 6.1 adds the rest (open item: which ones).
+LANGUAGES = [("en", "English")]
 TIME_ZONE = "Asia/Kolkata"
 USE_I18N = True
 USE_TZ = True

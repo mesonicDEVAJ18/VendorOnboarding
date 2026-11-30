@@ -1,6 +1,6 @@
 """Plain admin registrations. The onboarding tracker proper is issue 2.11."""
 
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.db import transaction
 
 from .audit import diff, record, snapshot
@@ -75,6 +75,29 @@ class VendorAdmin(AuditedAdmin):
     search_fields = ("reference", "name", "invited_email")
     # Status changes only through a Decision, so every outcome traces to a named check.
     readonly_fields = ("reference", "status", "created_at", "updated_at")
+    actions = ["resend_invites"]
+
+    def has_add_permission(self, request):
+        # Vendors are created only by the invite page (issue 2.2), which also emails them.
+        return False
+
+    @admin.action(description="Resend the invite (new links)", permissions=["invite"])
+    def resend_invites(self, request, queryset):
+        from .invites import InviteError, resend_invite
+
+        for vendor in queryset:
+            try:
+                log = resend_invite(vendor, actor=request.user)
+            except InviteError as error:
+                self.message_user(request, str(error), messages.WARNING)
+                continue
+            if log.status == log.Status.SENT:
+                self.message_user(request, f"Invite emailed again to {vendor.invited_email}.", messages.SUCCESS)
+            else:
+                self.message_user(request, f"Couldn't email {vendor.invited_email}. Try again shortly.", messages.ERROR)
+
+    def has_invite_permission(self, request):
+        return request.user.has_perm("onboarding.add_vendor")
 
     def get_readonly_fields(self, request, obj=None):
         # The invited email cannot be edited after the invite.

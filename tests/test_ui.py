@@ -149,7 +149,7 @@ def test_team_nav_falls_back_to_admin_until_pages_exist():
     for label in ["Review queue", "Analytics"]:
         assert f'aria-disabled="true" title="Not built yet">{label}</span>' in html, label
     assert "Asha · Admin" in html and "Log out" in html
-    assert 'aria-disabled="true" title="Arrives with issue 2.2">Invite vendor' in html
+    assert '<a class="site-header__cta" href="/invite/">Invite vendor</a>' in html
     # Footer columns are for logged-in team members.
     assert 'aria-label="Footer"' in html and "Style guide" in html
 

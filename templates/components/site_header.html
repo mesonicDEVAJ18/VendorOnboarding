@@ -31,7 +31,7 @@ Anonymous visitors (the admin login page) see the mark alone.
           <form class="site-header__logout" method="post" action="{{ logout_url }}">{% csrf_token %}<button type="submit" class="site-header__text-btn">Log out</button></form>
           {% if user.is_admin_role %}
             {% first_url "invite_vendor" as invite_url %}
-            {% if invite_url %}<a class="site-header__cta" href="{{ invite_url }}">Invite vendor</a>{% else %}<span class="site-header__cta" aria-disabled="true" title="Arrives with issue 2.2">Invite vendor</span>{% endif %}
+            <a class="site-header__cta" href="{{ invite_url }}">Invite vendor</a>
           {% endif %}
         </div>
       {% else %}
