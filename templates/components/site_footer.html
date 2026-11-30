@@ -2,23 +2,15 @@
 Global footer, on every page: product pages (base.html) and the Django admin (admin/base_site.html).
   audience="team"   link columns for the team (Always English).
   audience="vendor" no team links (vendors must never see internal pages); translatable strings.
-The credit row is the same everywhere.
+The credit row is the same everywhere. No taglines or marketing copy: marks, links and facts only.
 {% endcomment %}
 <footer class="site-footer" data-audience="{{ audience|default:'team' }}">
   <div class="site-wrap">
     <div class="site-footer__top">
       <div class="site-footer__brand">
         {% include "components/mark.html" only %}
-        {% if audience == "vendor" %}
-          <p class="site-footer__tagline">{% translate "Every check has a name and a reason, and every step is recorded in an audit trail." %}</p>
-          {% if vendor.reference %}<div class="site-footer__facts"><span class="site-footer__fact">{% blocktranslate with reference=vendor.reference %}Reference {{ reference }}{% endblocktranslate %}</span></div>{% endif %}
-        {% else %}
-          <p class="site-footer__tagline">Rule-based vendor onboarding, from invite to decision. No LLM: every outcome traces to a named check.</p>
-          <div class="site-footer__facts">
-            <span class="site-footer__fact">6 stages</span>
-            <span class="site-footer__fact">5 outcomes</span>
-            <span class="site-footer__fact">100% audited</span>
-          </div>
+        {% if audience == "vendor" and vendor.reference %}
+          <div class="site-footer__facts"><span class="site-footer__fact">{% blocktranslate with reference=vendor.reference %}Reference {{ reference }}{% endblocktranslate %}</span></div>
         {% endif %}
       </div>
 

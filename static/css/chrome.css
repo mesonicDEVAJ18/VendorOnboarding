@@ -134,7 +134,6 @@
 }
 
 .site-footer .site-footer__brand { display: grid; gap: 16px; align-content: start; max-width: 380px; }
-.site-footer .site-footer__tagline { color: var(--graphite-72); font-size: 15px; line-height: 22px; }
 
 .site-footer .site-footer__facts { display: flex; flex-wrap: wrap; gap: 8px; }
 .site-footer .site-footer__fact {

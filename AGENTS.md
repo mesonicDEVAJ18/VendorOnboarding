@@ -276,6 +276,7 @@ Every screen should feel native to zamp.ai. This section is the full UI spec, ta
 4. **Hairlines as structure.** Lists, accordions and footer links are separated by thin rules, not boxes. Leave plenty of white space between sections.
 5. **Scroll is the storyteller** on the marketing site. In product UI, keep only the calm parts (see [Motion](#motion)).
 6. **Prove it with numbers.** Copy is short and declarative, and claims are numbers.
+   - **In this app, numbers must be real data** (KPIs, counts, stage counters, expiry dates). **No taglines, mission lines or filler stats** about what the product does ("6 stages · 5 outcomes · 100% audited", "Team · 2 roles"), in the header, footer, page labels or anywhere else. Chrome shows marks, links and facts only.
 
 ### Colour tokens (p.04)
 
@@ -430,7 +431,7 @@ In this app, the primary CTA text names the action, as in the reviewer view ("In
 - [ ] Is any heading weight above 500? Remove it.
 - [ ] Is there more than one accent colour in a card? Drop to one.
 - [ ] Is there any `box-shadow`? Replace it with a hairline border.
-- [ ] Does each section state a number?
+- [ ] Does each data section state a real number? (Never invent a stat or tagline to fill space.)
 
 ### Brand assets
 
