@@ -88,7 +88,24 @@ Context from team_views.review_detail.
     </div>
     {% endif %}
 
-    {% block holds %}{% endblock %}
+    {% if holds %}
+    <div class="stack-16">
+      <h2 class="h2-alt">{{ holds|length }} email{{ holds|length|pluralize }} from another address</h2>
+      <p class="secondary small">Held: stored, never checked. The invited address is asked to confirm each sender.</p>
+      <ul class="list">
+        {% for hold in holds %}
+        <li class="stack-8" style="padding:16px 0">
+          <div class="row" style="justify-content:space-between">
+            <span class="ink">{{ hold.sender }}</span>
+            <span class="chip{% if hold.flagged %} chip--alert{% endif %}">{{ hold.get_status_display }}</span>
+          </div>
+          <p class="small secondary">{% for doc in hold.files %}{{ doc.filename }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+          <p class="mono small secondary">Received {{ hold.created_at|date:"j M, H:i" }}{% if hold.decided_at %} · answered {{ hold.decided_at|date:"j M, H:i" }}{% endif %}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
 
     {% if history %}
     <div class="stack-16">

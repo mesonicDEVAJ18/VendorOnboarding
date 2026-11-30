@@ -125,14 +125,15 @@ def test_unknown_sender_documents_are_held(vendor, mailbox):
     assert AuditEvent.objects.get(action="email.matched").after["sender_matched"] is False
 
 
-def test_held_documents_send_the_next_run_to_review(vendor, mailbox):
+def test_held_documents_wait_for_the_invited_address(vendor, mailbox):
+    """A pending hold isn't processed and doesn't flag the run; declined or no reply does (test_sender_hold)."""
     submit(vendor)
     reply(mailbox, vendor, sender="colleague@acme.example", files=("PAN_x.pdf",))
     reply(mailbox, vendor)
     intake.poll(throttle=False)
     result = CheckResult.objects.get(code="INTAKE_SENDER", submission__version=2)
-    assert result.outcome == Outcome.REVIEW and result.vendor_message == ""
-    assert "colleague@acme.example" in result.internal_note
+    assert result.outcome == Outcome.PASS and result.vendor_message == ""
+    assert "colleague@acme.example" in result.internal_note and "held until" in result.internal_note
 
 
 def test_unrecognised_file_asks_for_a_fix_once(vendor, mailbox):

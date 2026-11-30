@@ -442,9 +442,17 @@ def _render_review(request, vendor, form=None, status=200):
         "changes": version_changes(submission) if previous else [],
         "previous_version": previous.version if previous else None,
         "history": vendor.decisions.select_related("decided_by", "submission").order_by("-created_at", "-pk"),
+        "holds": _holds(vendor),
         "form": form or ReviewForm(),
         "can_decide": under_review and request.user.has_perm("onboarding.add_decision"),
     }, status=status)
+
+
+def _holds(vendor):
+    found = list(vendor.sender_holds.order_by("-created_at", "-pk"))
+    for hold in found:
+        hold.files = list(hold.documents())
+    return found
 
 
 @team_required

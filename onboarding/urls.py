@@ -10,5 +10,6 @@ urlpatterns = [
     path("v/fix/<str:token>/resubmit/", views.vendor_resubmit, name="vendor_resubmit"),
     path("v/status/<str:token>/", views.vendor_status, name="vendor_status"),
     path("v/status/<str:token>/documents/", views.vendor_document_types, name="vendor_document_types"),
+    path("v/status/<str:token>/holds/<int:hold_id>/", views.vendor_sender_hold, name="vendor_sender_hold"),
     path("v/new-link/<str:token>/", views.new_link, name="vendor_new_link"),
 ]

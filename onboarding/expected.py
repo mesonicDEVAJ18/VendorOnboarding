@@ -129,11 +129,12 @@ def _files_resolved(documents, arrived, run, decision):
 
 
 def _arrival_times(vendor, documents) -> dict[int, datetime]:
-    """Each document's arrival, or the vendor's latest pick of its type if later."""
+    """Each document's arrival, or later: the vendor's latest pick of its type, or its release from a
+    sender hold (4.4: a held file counts as received once the invited address confirms it)."""
     times = {d.pk: d.created_at for d in documents}
     content_type = ContentType.objects.get_for_model(Document)
     picks = AuditEvent.objects.filter(
-        vendor=vendor, action="document.type_assigned", content_type=content_type,
+        vendor=vendor, action__in=("document.type_assigned", "document.released"), content_type=content_type,
     ).values_list("object_id", "created_at")
     for object_id, created_at in picks:
         pk = int(object_id)

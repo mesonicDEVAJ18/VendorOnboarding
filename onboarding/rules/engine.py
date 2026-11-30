@@ -121,6 +121,7 @@ class Context:
     held: list[Document]  # from an unknown sender, not processed until confirmed
     now: datetime
     documents_in: bool = False  # a documents email from the invited address has arrived
+    holds: list = field(default_factory=list)  # SenderHold rows: pending, confirmed, declined, expired (4.4)
 
     def tax(self, tax_type: str) -> str:
         return tax_value(self.submission, tax_type)
@@ -149,6 +150,7 @@ def build_context(submission: Submission) -> Context:
         held=[d for d in docs if d.held],
         now=clock.now(),
         documents_in=any(not d.held for d in docs),
+        holds=list(vendor.sender_holds.order_by("created_at", "pk")),
     )
 
 

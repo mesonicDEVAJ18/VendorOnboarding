@@ -121,6 +121,25 @@ def documents_received(vendor, documents) -> Submission | None:
         return _advance(vendor, trigger="documents", actor="vendor")
 
 
+def sender_flagged(vendor, *, trigger, actor) -> Submission | None:
+    """A sender hold was declined or expired (issue 4.4): a risk signal, so every check runs now.
+
+    It skips the expected-changes gate: a person must look whatever else is outstanding,
+    and INTAKE_SENDER sends the run to review. Before the form and the vendor's own
+    documents are in there is nothing to run; the first run then picks it up. Call
+    inside ``atomic()`` with the vendor row locked. Returns the run's version or None.
+    """
+    if vendor.status in access.FINAL_STATUSES:
+        return None
+    latest = latest_submission(vendor)
+    if latest is None or not vendor.documents.filter(held=False).exists():
+        record("pipeline.waiting", actor="system", target=vendor, after={
+            "trigger": trigger, "waiting": ["form"] if latest is None else ["documents"],
+        })
+        return None
+    return _run(vendor, latest, trigger=trigger, actor=actor)
+
+
 class DocumentsClosed(Exception):
     """The onboarding is finished: its documents are archived and can't change."""
 

@@ -1,0 +1,11 @@
+{% extends "email/base.html" %}
+{% load i18n %}
+{% comment %}Sender confirmation (issue 4.4). Goes only to the invited address, never to the sender. Translated (6.2).{% endcomment %}
+{% block preheader %}{% blocktranslate with sender=sender %}Files from {{ sender }} are on hold until you answer.{% endblocktranslate %}{% endblock %}
+{% block heading %}{% translate "Did you send these documents?" %}{% endblock %}
+{% block content %}
+<p style="margin:0 0 16px 0;">{% blocktranslate with reference=vendor.reference sender=sender %}An email with your reference <span style="font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;">{{ reference }}</span> came from <strong style="font-weight:500;color:#171717;">{{ sender }}</strong>, not from this address. We're holding its files and haven't checked them:{% endblocktranslate %}</p>
+<ul style="margin:0 0 16px 0;padding-left:20px;">{% for name in files %}<li>{{ name }}</li>{% endfor %}</ul>
+<p style="margin:0 0 16px 0;">{% translate "Open your status page to confirm the sender or to tell us you don't know them. Confirm only if you know who sent them." %}</p>
+<p style="margin:0;color:#858585;">{% blocktranslate count days=days %}Without an answer in {{ days }} day, our team checks your onboarding.{% plural %}Without an answer in {{ days }} days, our team checks your onboarding.{% endblocktranslate %}</p>
+{% endblock %}

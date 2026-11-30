@@ -5,7 +5,8 @@ through the Gmail service and processes every inbound message not yet processed:
 
 1. Match it to a vendor by the reference in the subject (``VND-0042``).
 2. Compare the sender with the invited address. Documents from anyone else are
-   **held**: stored, never processed until the invited address confirms (Flow 4.4).
+   **held**: stored, never processed until the invited address confirms
+   (``onboarding.holds``, issue 4.4; a confirmation email goes to the invited address).
 3. Name each attachment's type from a word in its file name (``PAN_acme.pdf``, ``acme-pan.pdf``);
    anything else is ``UNKNOWN`` and stage 0 asks for it again.
 4. Download each attachment once to hash it. Store the Gmail message and
@@ -31,7 +32,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 
-from . import clock, pipeline
+from . import access, clock, holds, pipeline
 from .audit import record, snapshot
 from .gmail import GmailError, get_gmail_service
 from .models import Document, DocumentType, EmailLog, Vendor
@@ -106,6 +107,7 @@ def poll(*, reference: str | None = None, throttle: bool = True) -> PollResult:
         if not cache.add(key, 1, timeout=seconds):
             return PollResult(throttled=True, last=None if reference else last_check())
 
+    holds.expire_overdue()  # no reply from the invited address in time → review (4.4)
     service = get_gmail_service()
     query = settings.GMAIL_INBOX_QUERY + (f' subject:"{reference}"' if reference else "")
     result = PollResult(started_at=clock.now())
@@ -204,4 +206,6 @@ def process_message(service, log: EmailLog, inbound) -> bool:
         usable = [d for d in documents if not d.held]
         if usable:
             pipeline.documents_received(vendor, usable)
+        elif documents and vendor.status not in access.FINAL_STATUSES:
+            holds.hold(vendor, locked, documents, inbound.from_address)
     return True

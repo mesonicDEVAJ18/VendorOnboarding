@@ -48,6 +48,25 @@ Review/reject reasons never appear here (invariant 5).
 </section>
 {% endif %}
 
+{% for hold in holds %}
+<section class="section" aria-labelledby="hold-{{ hold.pk }}-title">
+  <div class="card stack-16">
+    <span class="label">{% translate "Documents from another address" %}</span>
+    <h2 class="h3" id="hold-{{ hold.pk }}-title">{% blocktranslate with sender=hold.sender %}Did {{ sender }} send these for you?{% endblocktranslate %}</h2>
+    <p>{% blocktranslate with sender=hold.sender email=vendor.invited_email %}An email with your reference came from {{ sender }}, not from {{ email }}. We're holding its files and haven't checked them. Confirm only if you know this sender.{% endblocktranslate %}</p>
+    <ul class="list">
+      {% for doc in hold.files %}<li class="row doc-row"><span class="doc-row__name">{{ doc.filename }}</span><span class="secondary small mono">{{ doc.created_at|date:"j M, H:i" }}</span></li>{% endfor %}
+    </ul>
+    <form class="form-actions" method="post" action="{{ request.path }}holds/{{ hold.pk }}/">
+      {% csrf_token %}
+      <button class="btn btn--sm" type="submit" name="action" value="confirm">{% translate "Yes, they're ours" %}</button>
+      <button class="btn btn--ghost btn--sm" type="submit" name="action" value="decline">{% translate "No, I don't know this sender" %}</button>
+    </form>
+    <p class="secondary small mono">{% blocktranslate with time=hold.expires_at|date:"j M, H:i" %}Answer by {{ time }}. Without an answer, our team checks the onboarding.{% endblocktranslate %}</p>
+  </div>
+</section>
+{% endfor %}
+
 <section class="section stack-24" aria-labelledby="stages-title">
   <div class="row" style="justify-content:space-between">
     <h2 class="h2-alt" id="stages-title">{% translate "Progress" %}</h2>

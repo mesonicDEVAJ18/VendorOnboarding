@@ -12,6 +12,7 @@ from .models import (
     Document,
     EmailLog,
     ResubmissionRequest,
+    SenderHold,
     StagedCorrection,
     Submission,
     Vendor,
@@ -160,6 +161,14 @@ class StagedCorrectionAdmin(ReadOnlyAdmin):
 
     list_display = ("vendor", "kind", "changed_fields", "submission", "created_at")
     list_filter = ("kind",)
+
+
+@admin.register(SenderHold)
+class SenderHoldAdmin(ReadOnlyAdmin):
+    """Documents from an unknown sender (4.4); only the vendor's answer or expiry changes them."""
+
+    list_display = ("vendor", "sender", "status", "created_at", "decided_at")
+    list_filter = ("status",)
 
 
 @admin.register(AuditEvent)

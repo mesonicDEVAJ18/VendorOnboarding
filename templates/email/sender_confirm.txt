@@ -1,0 +1,9 @@
+{% extends "email/base.txt" %}
+{% load i18n %}
+{% block heading %}{% translate "Did you send these documents?" %}{% endblock %}
+{% block content %}{% blocktranslate with reference=vendor.reference sender=sender %}An email with your reference {{ reference }} came from {{ sender }}, not from this address. We're holding its files and haven't checked them:{% endblocktranslate %}
+{% for name in files %}- {{ name }}
+{% endfor %}
+{% translate "Open your status page to confirm the sender or to tell us you don't know them. Confirm only if you know who sent them." %}
+
+{% blocktranslate count days=days %}Without an answer in {{ days }} day, our team checks your onboarding.{% plural %}Without an answer in {{ days }} days, our team checks your onboarding.{% endblocktranslate %}{% endblock %}

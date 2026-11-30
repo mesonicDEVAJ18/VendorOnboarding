@@ -139,6 +139,11 @@ PASSWORD_RESET_TIMEOUT = 3 * 24 * 60 * 60
 # status links reusable; every link expires after this long.
 VENDOR_LINK_TTL = timedelta(days=5)
 
+# Documents from an address that wasn't invited are held (issue 4.4). Without an answer
+# from the invited address within this long, the hold expires and the onboarding goes
+# to review. Same as the link in the confirmation email.
+SENDER_CONFIRM_TTL = VENDOR_LINK_TTL
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

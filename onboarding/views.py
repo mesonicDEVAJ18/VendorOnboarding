@@ -12,7 +12,7 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, clock, expected, intake, outcomes, pipeline, rail
+from . import access, clock, expected, holds, intake, outcomes, pipeline, rail
 from .audit import record
 from .emails import render_email
 from .gmail import get_gmail_service
@@ -379,8 +379,46 @@ def vendor_status(request):
         "documents": documents,
         "can_assign": bool(documents) and vendor.status not in access.FINAL_STATUSES,
         "unrecognised": sum(d.doc_type == "UNKNOWN" for d in documents),
+        "holds": _pending_holds(vendor),
         "checked_at": clock.now(),
     })
+
+
+def _pending_holds(vendor):
+    """Sender holds waiting for the vendor's answer (4.4), each with its held files."""
+    if vendor.status in access.FINAL_STATUSES:
+        return []
+    found = holds.pending(vendor)
+    for hold in found:
+        hold.files = list(hold.documents())
+    return found
+
+
+@access.vendor_link(access.Purpose.STATUS)
+@require_POST
+def vendor_sender_hold(request, hold_id):
+    """The invited address answers a sender hold: confirm releases the files, decline sends it to review."""
+    vendor = request.vendor
+    status_path = request.path.removesuffix(f"holds/{hold_id}/")
+    action = request.POST.get("action")
+    if action not in ("confirm", "decline"):
+        return redirect(status_path)
+    try:
+        if action == "confirm":
+            hold, submission = holds.confirm(vendor, hold_id)
+        else:
+            hold, submission = holds.decline(vendor, hold_id)
+    except holds.HoldClosed:
+        messages.info(request, gettext("That question is already answered or has expired."))
+        return redirect(status_path)
+    if action == "confirm":
+        messages.success(request, _received_message(
+            gettext("Thanks. The files from %(sender)s are now with your documents.") % {"sender": hold.sender},
+            submission))
+    else:
+        messages.success(request, gettext("Thanks for telling us. We won't use the files from %(sender)s, "
+                                          "and our team will check your onboarding.") % {"sender": hold.sender})
+    return redirect(status_path)
 
 
 def last_run(vendor) -> int | None:

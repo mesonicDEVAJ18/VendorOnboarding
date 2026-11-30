@@ -16,7 +16,7 @@ from django.conf import settings
 from django.db import transaction
 from django.test import override_settings
 
-from . import access, clock, intake, invites, pipeline, samples
+from . import access, clock, holds, intake, invites, pipeline, samples
 from .audit import record
 from .gmail.fake import FakeGmailService
 from .models import Vendor
@@ -33,6 +33,7 @@ class Fixture:
     values: dict | None = None  # form values; None = invited only
     documents: tuple[str, ...] = ()
     sender: str | None = None  # documents sent from another address (edge case 4)
+    decline_sender: bool = False  # the invited address then declines that sender (4.4)
     # Flow 3: after the first decision, request a full resubmission (sections, reason, changed values),
     # then email these documents.
     resubmission: dict | None = None
@@ -99,7 +100,25 @@ def fixtures() -> list[Fixture]:
             india(legal_name="Saffron Textiles Pvt Ltd", trade_name="", account_holder_name="Saffron Textiles Pvt Ltd",
                   **samples.india_ids(7)),
             samples.INDIA_DOCUMENTS, sender="assistant@gmail.example", expected=Vendor.Status.SUBMITTED,
-            then=["4.4: confirmation email to the invited address; confirmed -> processed, declined -> review"],
+            then=["Confirm or decline on the status page: confirmed -> processed; declined or 5 days -> review"],
+        ),
+        Fixture(
+            "edge4_declined", "Marigold Exports", "accounts@marigold.example",
+            "Edge 4, declined: documents from an unknown address are held; the invited address says it doesn't "
+            "know the sender, then sends its own documents. The run goes to review.",
+            india(legal_name="Marigold Exports Pvt Ltd", trade_name="", account_holder_name="Marigold Exports Pvt Ltd",
+                  **samples.india_ids(9)),
+            samples.INDIA_DOCUMENTS, sender="billing@marigold-payments.example", decline_sender=True,
+            later_documents=samples.INDIA_DOCUMENTS, expected=Vendor.Status.UNDER_REVIEW,
+        ),
+        Fixture(
+            "dup_bank", "Copper Leaf Traders", "finance@copperleaf.example",
+            "Hard fraud signal: the bank account already belongs to Acme Technologies (the clean fixture). "
+            "Rejected without review; generic email; archived.",
+            india(legal_name="Copper Leaf Traders Pvt Ltd", trade_name="", account_holder_name="Copper Leaf Traders Pvt Ltd",
+                  **{**samples.india_ids(10), **{k: samples.india_ids(1)[k] for k in
+                                                 ("account_number", "account_number_confirm", "bank_id_value")}}),
+            samples.INDIA_DOCUMENTS, expected=Vendor.Status.REJECTED,
         ),
         Fixture(
             "invited_only", "Nimbus Analytics", "team@nimbus.example",
@@ -148,6 +167,8 @@ def _load_one(fixture: Fixture) -> Vendor:
     send_form_received(vendor, submission)
     if fixture.documents:
         _email_documents(vendor, fixture.documents, sender=fixture.sender)
+    if fixture.decline_sender:
+        holds.decline(vendor, vendor.sender_holds.get().pk)
     if fixture.resubmission:
         _resubmit(vendor, fixture.resubmission)
     if fixture.later_documents:

@@ -368,6 +368,48 @@ class Document(models.Model):
         return f"{self.vendor.reference} {self.doc_type}: {self.filename}"
 
 
+class SenderHold(models.Model):
+    """Documents from an address other than the invited one (issue 4.4, edge case 4).
+
+    The email's documents stay ``held`` (stored, never processed) while the hold is
+    pending, and a confirmation goes to the invited address. Confirmed → the documents
+    are released into the pipeline; declined, or no answer within
+    ``SENDER_CONFIRM_TTL`` (expired) → the next run goes to review.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for the invited address"
+        CONFIRMED = "confirmed", "Confirmed"
+        DECLINED = "declined", "Declined"
+        EXPIRED = "expired", "No reply"
+
+    vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="sender_holds")
+    email = models.OneToOneField(EmailLog, on_delete=models.PROTECT, related_name="sender_hold")
+    sender = models.CharField(max_length=320)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING, db_index=True)
+    # From the injectable clock: expiry compares it with clock.now().
+    created_at = models.DateTimeField(default=clock.now, editable=False)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.vendor.reference} hold from {self.sender}"
+
+    @property
+    def expires_at(self):
+        return self.created_at + settings.SENDER_CONFIRM_TTL
+
+    @property
+    def flagged(self) -> bool:
+        """Declined or unanswered: a person must look (INTAKE_SENDER → review)."""
+        return self.status in (self.Status.DECLINED, self.Status.EXPIRED)
+
+    def documents(self):
+        return self.vendor.documents.filter(email_id=self.email_id).order_by("pk")
+
+
 # --- Vendor access --------------------------------------------------------------
 
 
