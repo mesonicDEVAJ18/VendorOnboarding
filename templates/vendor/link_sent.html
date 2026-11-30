@@ -1,0 +1,19 @@
+{% extends "vendor/base.html" %}
+{% load i18n %}
+{% comment %}After "Email me a new link" (issue 1.4). Same page whether a new email went out or the 10-minute throttle held it.{% endcomment %}
+
+{% block page_title %}{% translate "Check your inbox" %}{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <span class="label">{% translate "New link" %}</span>
+    <h1>{% translate "Check your inbox" %}</h1>
+    <p class="lede">{% blocktranslate count days=link_days %}A new link is on its way to {{ masked_email }}. It works for {{ days }} day.{% plural %}A new link is on its way to {{ masked_email }}. It works for {{ days }} days.{% endblocktranslate %}</p>
+  </div>
+  <div class="card stack-8">
+    <p>{% blocktranslate with reference=vendor.reference %}Look for an email with {{ reference }} in the subject.{% endblocktranslate %}</p>
+    <p class="secondary">{% translate "Nothing after 10 minutes? Check your spam folder, then come back and ask again." %}</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "email/base.txt" %}
+{% load i18n %}
+{% block heading %}{% translate "Here's your new link" %}{% endblock %}
+{% block content %}{% if purpose == "form" %}{% blocktranslate with name=vendor.name %}Use it to fill in the onboarding form for {{ name }}.{% endblocktranslate %}{% elif purpose == "correction" %}{% blocktranslate with name=vendor.name %}Use it to fix the fields we flagged for {{ name }}.{% endblocktranslate %}{% else %}{% blocktranslate with name=vendor.name %}Use it to follow the onboarding of {{ name }}, stage by stage.{% endblocktranslate %}{% endif %}
+
+{% blocktranslate count days=days %}It works for {{ days }} day. Earlier links no longer open.{% plural %}It works for {{ days }} days. Earlier links no longer open.{% endblocktranslate %} {% translate "If you didn't ask for it, you can ignore this email." %}{% endblock %}

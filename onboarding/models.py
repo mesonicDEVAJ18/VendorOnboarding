@@ -14,6 +14,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models, transaction
 
+from . import clock
+
 
 class AppendOnlyError(Exception):
     """Raised when code tries to edit or delete an append-only record."""
@@ -299,7 +301,8 @@ class EmailLog(models.Model):
     subject = models.CharField(max_length=998, blank=True)
     status = models.CharField(max_length=8, choices=Status.choices)
     error = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    # From the injectable clock: throttles and reminders compare it with clock.now().
+    created_at = models.DateTimeField(default=clock.now, editable=False, db_index=True)
 
     class Meta:
         ordering = ["-created_at"]

@@ -15,6 +15,7 @@ urlpatterns = [
     path("admin/login/", admin_login),
     path("admin/", admin.site.urls),
     path("", include("accounts.urls")),
+    path("", include("onboarding.urls")),
     path("healthz/", views.healthz, name="healthz"),
     path("ui/", views.styleguide, name="styleguide"),
     path("ui/email/", views.styleguide_email, name="styleguide_email"),

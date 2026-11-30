@@ -2,7 +2,9 @@
 {% load i18n %}
 {% comment %}
 A vendor link that expired or was already used (issues 1.3, 1.4).
-Context: vendor, used (bool), purpose, masked_email, token (the raw token, for the new-link form).
+Context: vendor, used (bool), masked_email, link_days, token (the raw token, for the new-link form),
+send_failed (bool, after a failed resend).
+The new link goes only to the invited address; nothing on this page can change that.
 {% endcomment %}
 
 {% block page_title %}{% if used %}{% translate "Link already used" %}{% else %}{% translate "Link expired" %}{% endif %}{% endblock %}
@@ -19,5 +21,17 @@ Context: vendor, used (bool), purpose, masked_email, token (the raw token, for t
     <p class="lede">{% blocktranslate count days=link_days %}Links work for {{ days }} day, so an old one can't be opened.{% plural %}Links work for {{ days }} days, so an old one can't be opened.{% endblocktranslate %}</p>
     {% endif %}
   </div>
+
+  {% if send_failed %}
+  <ul class="notices" role="alert">
+    <li class="notice notice--error">{% translate "We couldn't send the email. Try again in a few minutes." %}</li>
+  </ul>
+  {% endif %}
+
+  <form class="card stack-16" method="post" action="{% url 'vendor_new_link' token %}">
+    {% csrf_token %}
+    <p>{% blocktranslate count days=link_days %}We'll email a new link to {{ masked_email }}, the address we invited. It works for {{ days }} day.{% plural %}We'll email a new link to {{ masked_email }}, the address we invited. It works for {{ days }} days.{% endblocktranslate %}</p>
+    <div class="form-actions"><button class="btn" type="submit">{% translate "Email me a new link" %}</button></div>
+  </form>
 </section>
 {% endblock %}
