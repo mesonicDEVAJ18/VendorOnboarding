@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. Flow 1 (authentication, epic #2) is in progress: team login and the role map (1.1) and team management (1.2) are done.
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. Flow 1 (authentication, epic #2) is in progress: team login and the role map (1.1), team management (1.2) and vendor access tokens (1.3) are done.
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -51,6 +51,7 @@ static/css/theme.css         Product pages: type, layout and every component
 static/css/chrome.css        Global header + footer + mark, shared by product pages and the admin
 static/css/admin.css         Django admin restyle (loaded by templates/admin/base_site.html)
 static/fonts/                Geist + Geist Mono variable woff2, self-hosted (OFL.txt must ship with them)
+onboarding/access.py         Vendor links: issue(), resolve(), consume(), find(), @vendor_link(purpose) view decorator
 onboarding/clock.py          clock.now(): the one source of time; tests freeze/advance it (invariant 13)
 onboarding/gmail/fake.py     FakeGmailService: in-memory mailbox for tests and local runs (issue 0.5)
 tests/                       pytest suite; conftest.py has shared fixtures (reviewer, team_admin, vendor, fake_gmail, clock)
@@ -67,6 +68,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
   - Guard every team view with `accounts.access.team_required` / `admin_required` (or `TeamRequiredMixin` / `AdminRequiredMixin`): anonymous → `/login/?next=`, wrong role → 403.
   - Vendor status is read-only in the admin: it changes only through a `Decision`.
   - **Team members** (issue 1.2) are managed on the admin's Team members page (`TeamMemberAdmin`, audited). Adding a member emails a set-password link (`accounts.passwords.send_password_link`, EmailLog kind `account`); there is no password field. Members are deactivated, never deleted. Nobody changes their own role or deactivates themselves, and the team always keeps an active admin. Links last `PASSWORD_RESET_TIMEOUT` (3 days) and work once; forgot-password answers the same for any address and sends at most one email per address per 10 minutes.
+- **Vendor links** (issue 1.3) go through `onboarding.access` only. `issue(vendor, purpose, actor=)` returns the raw token and URL once (put it in the email; never store or log it); the database keeps a SHA-256 hash. Tokens are random and signed with a purpose-specific salt, so a form link fails on a status page. Every link lasts `VENDOR_LINK_TTL` (5 days). **Form and correction links are single-use**: call `access.consume(request.access_token)` inside the submission's transaction. **Status links are reusable** until they expire. Issuing a link expires the vendor's earlier live links for that purpose. Vendor views take `<token>` from the URL and are wrapped with `@vendor_link(purpose)`, which sets `request.vendor` / `request.access_token` and shows the expired/used page (410) or invalid page (404). Routes: `/v/form/<token>/` (2.3), `/v/fix/<token>/` (3.2), `/v/status/<token>/` (2.8), as in `access.PATHS`.
 - **Time:** read the time with `onboarding.clock.now()`, not `timezone.now()`, for anything that expires, throttles or schedules.
 - **Fake Gmail:** `GMAIL_SERVICE=onboarding.gmail.fake.FakeGmailService` keeps mail in memory (`FakeGmailService.outbox(to=...)`, `.fail.add("send")`). In tests use the `fake_gmail` fixture.
 - **Gmail service** (`onboarding.gmail`). Get it with `get_gmail_service()`; `settings.GMAIL_SERVICE` names the backend class, so a fake can be swapped in. Never call the Google client directly.

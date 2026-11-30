@@ -1,0 +1,19 @@
+{% extends "vendor/base.html" %}
+{% load i18n %}
+{% comment %}A tampered or unknown vendor link (issue 1.3). The vendor is unknown, so no request button.{% endcomment %}
+
+{% block page_title %}{% translate "Link not valid" %}{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <span class="label">{% translate "Link not valid" %}</span>
+    <h1>{% translate "We can't open this link" %}</h1>
+    <p class="lede">{% translate "It may be incomplete or meant for a different page." %}</p>
+  </div>
+  <div class="card stack-8">
+    <p>{% translate "Open the latest email we sent you and use the link in it. Copy the whole link if you paste it." %}</p>
+    <p class="secondary">{% translate "Still stuck? Reply to that email and keep the reference (VND-…) in the subject." %}</p>
+  </div>
+</section>
+{% endblock %}

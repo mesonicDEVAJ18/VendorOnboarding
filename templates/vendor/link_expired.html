@@ -1,0 +1,23 @@
+{% extends "vendor/base.html" %}
+{% load i18n %}
+{% comment %}
+A vendor link that expired or was already used (issues 1.3, 1.4).
+Context: vendor, used (bool), purpose, masked_email, token (the raw token, for the new-link form).
+{% endcomment %}
+
+{% block page_title %}{% if used %}{% translate "Link already used" %}{% else %}{% translate "Link expired" %}{% endif %}{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <span class="label">{% if used %}{% translate "Link already used" %}{% else %}{% translate "Link expired" %}{% endif %}</span>
+    {% if used %}
+    <h1>{% translate "This link has done its job" %}</h1>
+    <p class="lede">{% translate "Each form link works for one submission, and yours is in. We can email you a link to follow its progress." %}</p>
+    {% else %}
+    <h1>{% translate "This link has expired" %}</h1>
+    <p class="lede">{% blocktranslate count days=link_days %}Links work for {{ days }} day, so an old one can't be opened.{% plural %}Links work for {{ days }} days, so an old one can't be opened.{% endblocktranslate %}</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

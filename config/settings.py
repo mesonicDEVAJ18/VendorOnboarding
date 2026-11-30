@@ -7,6 +7,7 @@ See `.env.example` for the full list of keys.
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
@@ -132,6 +133,10 @@ LOGOUT_REDIRECT_URL = "login"
 
 # Set-password links (team invites and resets) work once and expire after 3 days.
 PASSWORD_RESET_TIMEOUT = 3 * 24 * 60 * 60
+
+# Vendor links (onboarding/access.py): form and correction links are single-use,
+# status links reusable; every link expires after this long.
+VENDOR_LINK_TTL = timedelta(days=5)
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

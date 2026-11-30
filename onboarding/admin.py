@@ -117,10 +117,12 @@ class EmailLogAdmin(AuditedAdmin):
 
 
 @admin.register(AccessToken)
-class AccessTokenAdmin(AuditedAdmin):
+class AccessTokenAdmin(ReadOnlyAdmin):
+    """Vendor links are issued and spent only by onboarding.access; the hash is never shown."""
+
     list_display = ("vendor", "purpose", "expires_at", "used_at", "created_at")
     list_filter = ("purpose",)
-    readonly_fields = ("token_hash",)
+    exclude = ("token_hash",)
 
 
 @admin.register(ResubmissionRequest)

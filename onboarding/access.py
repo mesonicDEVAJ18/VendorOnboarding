@@ -1,0 +1,232 @@
+"""Vendor links: signed, expiring, hashed, single-purpose (issue 1.3, AGENTS.md invariant 7).
+
+Vendors have no accounts. Every email carries a link scoped to one vendor and one
+purpose (form, correction or status):
+
+    link = access.issue(vendor, AccessToken.Purpose.FORM, actor=request.user)
+    link.url        # https://…/v/form/<token>/  (put it in the email; never store it)
+
+    @access.vendor_link(AccessToken.Purpose.FORM)
+    def vendor_form(request):            # request.vendor, request.access_token
+        ...
+        with transaction.atomic():
+            submission = ...
+            access.consume(request.access_token)   # form/correction links are single-use
+
+Rules:
+- A link lives ``settings.VENDOR_LINK_TTL`` (5 days), measured with ``clock.now()``.
+- Form and correction links are spent when the vendor submits (``consume``). Status
+  links can be opened until they expire, so the status page's Refresh works.
+- Issuing a link expires the vendor's earlier live links for the same purpose.
+- The token is random, signed with a purpose-specific salt (a form token does not
+  even verify on a status URL), and stored only as a SHA-256 hash.
+"""
+
+import hashlib
+import secrets
+from dataclasses import dataclass
+from functools import wraps
+
+from django.conf import settings
+from django.core import signing
+from django.db import transaction
+from django.shortcuts import render
+from django.views.decorators.cache import never_cache
+
+from . import clock
+from .audit import record, snapshot
+from .models import AccessToken, Vendor
+
+Purpose = AccessToken.Purpose
+
+SINGLE_USE = frozenset({Purpose.FORM, Purpose.CORRECTION})
+
+# Where each purpose's page lives. Issues 2.3 (form), 3.2 (correction) and 2.8 (status)
+# register these routes and wrap their views with @vendor_link(purpose).
+PATHS = {
+    Purpose.FORM: "/v/form/{token}/",
+    Purpose.CORRECTION: "/v/fix/{token}/",
+    Purpose.STATUS: "/v/status/{token}/",
+}
+
+FINAL_STATUSES = frozenset({Vendor.Status.APPROVED, Vendor.Status.REJECTED, Vendor.Status.AUTO_CLOSED})
+
+
+class LinkError(Exception):
+    """Base for links that cannot be used."""
+
+    token: AccessToken | None = None
+
+
+class LinkInvalid(LinkError):
+    """Tampered, unknown, or opened on the wrong page. The vendor is unknown."""
+
+
+class LinkExpired(LinkError):
+    def __init__(self, token):
+        super().__init__(f"{token} expired")
+        self.token = token
+
+
+class LinkUsed(LinkError):
+    def __init__(self, token):
+        super().__init__(f"{token} already used")
+        self.token = token
+
+
+@dataclass(frozen=True)
+class IssuedLink:
+    raw: str  # the token as it appears in the URL; shown once, never stored
+    url: str
+    token: AccessToken
+
+
+# --- Tokens ----------------------------------------------------------------------------
+
+
+def _signer(purpose) -> signing.Signer:
+    return signing.Signer(salt=f"vendor-link.{purpose}", sep=".")
+
+
+def _hash(raw: str) -> str:
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def link_path(purpose, raw: str) -> str:
+    return PATHS[purpose].format(token=raw)
+
+
+def link_url(purpose, raw: str) -> str:
+    return settings.SITE_URL + link_path(purpose, raw)
+
+
+def issue(vendor, purpose, *, actor=None) -> IssuedLink:
+    """Create a link for ``vendor`` and ``purpose``; earlier live ones for it expire."""
+    purpose = Purpose(purpose)
+    raw = _signer(purpose).sign(secrets.token_urlsafe(32))
+    with transaction.atomic():
+        now = clock.now()
+        live = AccessToken.objects.select_for_update().filter(
+            vendor=vendor, purpose=purpose, expires_at__gt=now, used_at__isnull=True
+        )
+        for old in live:
+            before = snapshot(old, ["expires_at"])
+            old.expires_at = now
+            old.save(update_fields=["expires_at"])
+            record("access_token.superseded", actor=actor, target=old, before=before,
+                   after=snapshot(old, ["expires_at"]))
+        token = AccessToken.objects.create(
+            vendor=vendor, purpose=purpose, token_hash=_hash(raw), expires_at=now + settings.VENDOR_LINK_TTL
+        )
+        record("access_token.issued", actor=actor, target=token,
+               after=snapshot(token, ["purpose", "expires_at"]))
+    return IssuedLink(raw=raw, url=link_url(purpose, raw), token=token)
+
+
+def find(raw: str, purpose=None) -> AccessToken | None:
+    """The stored token for a correctly signed ``raw``, whether or not it is still usable.
+
+    With ``purpose``, only that purpose's signature is accepted; without it, any.
+    """
+    purposes = [Purpose(purpose)] if purpose is not None else list(Purpose)
+    for candidate in purposes:
+        try:
+            _signer(candidate).unsign(raw)
+        except signing.BadSignature:
+            continue
+        return (
+            AccessToken.objects.select_related("vendor")
+            .filter(token_hash=_hash(raw), purpose=candidate)
+            .first()
+        )
+    return None
+
+
+def resolve(raw: str, purpose) -> AccessToken:
+    """The usable token for this page, or LinkInvalid / LinkUsed / LinkExpired."""
+    token = find(raw, purpose)
+    if token is None:
+        raise LinkInvalid("Not a link for this page.")
+    if token.purpose in SINGLE_USE and token.used_at is not None:
+        raise LinkUsed(token)
+    if token.expires_at <= clock.now():
+        raise LinkExpired(token)
+    return token
+
+
+def consume(token: AccessToken, *, actor="vendor") -> AccessToken:
+    """Spend a form or correction link (call inside the submission's transaction).
+
+    Status links are never spent: this returns them unchanged.
+    """
+    if token.purpose not in SINGLE_USE:
+        return token
+    with transaction.atomic():
+        locked = AccessToken.objects.select_for_update().get(pk=token.pk)
+        if locked.used_at is not None:
+            raise LinkUsed(locked)
+        if locked.expires_at <= clock.now():
+            raise LinkExpired(locked)
+        before = snapshot(locked, ["used_at"])
+        locked.used_at = clock.now()
+        locked.save(update_fields=["used_at"])
+        record("access_token.used", actor=actor, target=locked, before=before,
+               after=snapshot(locked, ["used_at"]))
+    token.used_at = locked.used_at
+    return token
+
+
+# --- Views -----------------------------------------------------------------------------
+
+
+def mask_email(email: str) -> str:
+    """r•••@acme.example: enough for the vendor to recognise the address, not to learn it."""
+    local, _, domain = email.partition("@")
+    return f"{local[:1]}•••@{domain}" if domain else "•••"
+
+
+def _no_referrer(response):
+    # The token is in the URL: never leak it to another site.
+    response["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+def render_link_error(request, error: LinkError, raw: str):
+    """The page for a link that cannot be used (issue 1.4)."""
+    if isinstance(error, LinkInvalid) or error.token is None:
+        return _no_referrer(render(request, "vendor/link_invalid.html", status=404))
+    token = error.token
+    return _no_referrer(render(request, "vendor/link_expired.html", {
+        "vendor": token.vendor,
+        "used": isinstance(error, LinkUsed),
+        "purpose": token.purpose,
+        "masked_email": mask_email(token.vendor.invited_email),
+        "link_days": settings.VENDOR_LINK_TTL.days,
+        "token": raw,
+    }, status=410))
+
+
+def vendor_link(purpose):
+    """Decorate a vendor view that takes ``<token>`` from the URL.
+
+    The view only ever sees the link's own vendor: ``request.vendor`` and
+    ``request.access_token``. Unusable links get the expired/used page (410) or
+    the invalid page (404). Responses are never cached and send no Referer.
+    """
+    purpose = Purpose(purpose)
+
+    def decorator(view):
+        @wraps(view)
+        @never_cache
+        def wrapped(request, token, *args, **kwargs):
+            try:
+                access = resolve(token, purpose)
+            except LinkError as error:
+                return render_link_error(request, error, token)
+            request.vendor = access.vendor
+            request.access_token = access
+            return _no_referrer(view(request, *args, **kwargs))
+
+        return wrapped
+
+    return decorator
