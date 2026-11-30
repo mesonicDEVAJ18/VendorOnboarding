@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. Flow 1 (authentication, epic #2) is in progress: team login and the role map (1.1) are done.
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3), Gmail service (0.4), fake Gmail (0.5) and base UI theme (0.6) are in place. Flow 1 (authentication, epic #2) is in progress: team login and the role map (1.1) and team management (1.2) are done.
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -33,7 +33,8 @@ manage.py                    Django entry point
 config/                      Project package: settings (all from env), urls, /healthz/, /ui/ style guide, SMTP guard backend
 accounts/                    Team members: User (email login, role admin/reviewer), roles.py (the role → permission map),
                              backends.py (RoleBackend), access.py (team_required / admin_required + mixins),
-                             views.py (/login/, /logout/, / → tracker), signals.py (login audit), admin.py
+                             views.py (/login/, /logout/, / → tracker, /password/forgot/, /password/set/…),
+                             passwords.py (set-password emails), signals.py (login audit), admin.py (Team members)
 onboarding/                  Domain models (Vendor, Submission, CheckResult, Decision, Document, EmailLog,
                              AccessToken, ResubmissionRequest, AuditEvent) and a plain admin
 onboarding/audit.py          Audit helper: record(), snapshot(), diff(); admin edits are audited
@@ -65,6 +66,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
   - **Superuser is break-glass**, created only with `createsuperuser` (it gets the admin role). It bypasses the role map, so no UI may grant it.
   - Guard every team view with `accounts.access.team_required` / `admin_required` (or `TeamRequiredMixin` / `AdminRequiredMixin`): anonymous → `/login/?next=`, wrong role → 403.
   - Vendor status is read-only in the admin: it changes only through a `Decision`.
+  - **Team members** (issue 1.2) are managed on the admin's Team members page (`TeamMemberAdmin`, audited). Adding a member emails a set-password link (`accounts.passwords.send_password_link`, EmailLog kind `account`); there is no password field. Members are deactivated, never deleted. Nobody changes their own role or deactivates themselves, and the team always keeps an active admin. Links last `PASSWORD_RESET_TIMEOUT` (3 days) and work once; forgot-password answers the same for any address and sends at most one email per address per 10 minutes.
 - **Time:** read the time with `onboarding.clock.now()`, not `timezone.now()`, for anything that expires, throttles or schedules.
 - **Fake Gmail:** `GMAIL_SERVICE=onboarding.gmail.fake.FakeGmailService` keeps mail in memory (`FakeGmailService.outbox(to=...)`, `.fail.add("send")`). In tests use the `fake_gmail` fixture.
 - **Gmail service** (`onboarding.gmail`). Get it with `get_gmail_service()`; `settings.GMAIL_SERVICE` names the backend class, so a fake can be swapped in. Never call the Google client directly.

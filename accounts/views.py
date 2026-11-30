@@ -1,11 +1,21 @@
-"""Team login, logout and the team home redirect (issue 1.1)."""
+"""Team login, logout and the home redirect (issue 1.1); set and reset passwords (1.2)."""
 
+from django import forms
+from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
-from django.shortcuts import redirect
-from django.urls import NoReverseMatch, reverse
+from django.db import transaction
+from django.shortcuts import redirect, render
+from django.urls import NoReverseMatch, reverse, reverse_lazy
+from django.views.decorators.http import require_http_methods
 
+from onboarding.audit import record
+
+from . import passwords
 from .access import is_team_member
+
+User = get_user_model()
 
 # The team's landing page: the tracker once issue 2.11 builds it, the admin until then.
 HOME_URL_NAMES = ("tracker", "admin:index")
@@ -62,3 +72,59 @@ def admin_login(request):
     url = reverse("login")
     query = request.META.get("QUERY_STRING")
     return redirect(f"{url}?{query}" if query else url)
+
+
+# --- Passwords (issue 1.2) --------------------------------------------------------------
+
+
+class PasswordSetView(auth_views.PasswordResetConfirmView):
+    """The link from a set-password email (invite or reset). Works once."""
+
+    template_name = "team/password_set.html"
+    success_url = reverse_lazy("login")
+    post_reset_login = False
+
+    def get_user(self, uidb64):
+        user = super().get_user(uidb64)
+        return user if user is not None and user.is_active else None
+
+    def get_context_data(self, **kwargs):
+        return {**super().get_context_data(**kwargs), "days": passwords.link_lifetime_days()}
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            response = super().form_valid(form)
+            record("team.password_set", actor=form.user, target=form.user)
+        messages.success(self.request, "Password set. Log in with your email.")
+        return response
+
+
+class ForgotPasswordForm(forms.Form):
+    email = forms.EmailField(
+        label="Email",
+        widget=forms.EmailInput(attrs={"autocomplete": "email", "autocapitalize": "none", "autofocus": True}),
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def password_forgot(request):
+    """Ask for a set-password link. The answer is the same whether or not the address
+    belongs to a member, so the page never reveals who is on the team."""
+    if request.method == "POST":
+        form = ForgotPasswordForm(request.POST)
+        if form.is_valid():
+            email = User.objects.normalize_email(form.cleaned_data["email"])
+            user = User.objects.filter(email=email, is_active=True).first()
+            send = user is not None and not passwords.recently_sent(email)
+            with transaction.atomic():
+                record("team.password_reset_requested", after={"email": email, "sent": send})
+            if send:
+                passwords.send_password_link(user, reason=passwords.RESET, actor="system")
+            return redirect(f"{reverse('password_forgot')}?sent=1")
+    else:
+        form = ForgotPasswordForm()
+    return render(request, "team/password_forgot.html", {
+        "form": form,
+        "sent": request.GET.get("sent") == "1",
+        "days": passwords.link_lifetime_days(),
+    })

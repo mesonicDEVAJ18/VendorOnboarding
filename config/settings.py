@@ -130,6 +130,9 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"  # the tracker
 LOGOUT_REDIRECT_URL = "login"
 
+# Set-password links (team invites and resets) work once and expire after 3 days.
+PASSWORD_RESET_TIMEOUT = 3 * 24 * 60 * 60
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
