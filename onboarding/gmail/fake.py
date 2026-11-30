@@ -12,6 +12,7 @@ autouse fixture in ``tests/conftest.py`` does).
 import base64
 import email
 import logging
+import uuid
 from dataclasses import dataclass, field
 from email import policy
 from email.message import EmailMessage
@@ -64,9 +65,26 @@ class FakeGmailService(GmailService):
     @classmethod
     def reset(cls):
         cls.sent.clear()
-        cls.inbox.clear()
+        cls.inbox = {}
         cls.attachments.clear()
         cls.fail.clear()
+
+    @classmethod
+    def deliver(cls, *, sender, subject, attachments=None, text="Documents attached.") -> str:
+        """Put a message in the inbox, as a vendor's reply would arrive. Returns its Gmail ID.
+
+        ``attachments`` maps file names to bytes; ``get_attachment()`` returns those bytes.
+        """
+        message_id = f"in-{uuid.uuid4().hex[:16]}"  # unique across runs: logged IDs are never re-read
+        files = list((attachments or {}).items())
+        for i, (_, data) in enumerate(files, start=1):
+            cls.attachments[(message_id, f"{message_id}-att-{i}")] = data
+        # Gmail lists newest first.
+        cls.inbox = {message_id: build_payload(message_id, sender=sender, subject=subject, text=text,
+                                               attachments=[(name, f"{message_id}-att-{i}", len(data))
+                                                            for i, (name, data) in enumerate(files, start=1)]),
+                     **cls.inbox}
+        return message_id
 
     @classmethod
     def outbox(cls, to=None) -> list[SentMessage]:
@@ -107,3 +125,38 @@ class FakeGmailService(GmailService):
     def _get_profile(self):
         self._maybe_fail("profile")
         return {"emailAddress": self.sender}
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def build_payload(message_id, *, sender, subject, text="", attachments=()) -> dict:
+    """A ``users.messages.get(format="full")`` response: multipart/mixed with text + attachments.
+
+    ``attachments`` is a list of (filename, attachment_id, size).
+    """
+    parts = [{
+        "partId": "0", "mimeType": "text/plain", "filename": "",
+        "headers": [{"name": "Content-Type", "value": 'text/plain; charset="UTF-8"'}],
+        "body": {"size": len(text), "data": _b64(text.encode())},
+    }]
+    for i, (filename, attachment_id, size) in enumerate(attachments, start=1):
+        parts.append({
+            "partId": str(i), "mimeType": "application/pdf", "filename": filename,
+            "headers": [], "body": {"attachmentId": attachment_id, "size": size},
+        })
+    return {
+        "id": message_id, "threadId": f"thread-{message_id}",
+        "payload": {
+            "mimeType": "multipart/mixed", "filename": "",
+            "headers": [
+                {"name": "From", "value": sender},
+                {"name": "To", "value": "onboarding@example.com"},
+                {"name": "Subject", "value": subject},
+                {"name": "Message-ID", "value": f"<{message_id}@mail.example>"},
+                {"name": "Date", "value": "Mon, 30 Nov 2026 10:00:00 +0530"},
+            ],
+            "body": {"size": 0}, "parts": parts,
+        },
+    }

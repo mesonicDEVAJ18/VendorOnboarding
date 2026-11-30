@@ -6,5 +6,6 @@ from . import team_views
 
 urlpatterns = [
     path("invite/", team_views.invite_vendor, name="invite_vendor"),
+    path("inbox/check/", team_views.check_inbox, name="check_inbox"),
     path("vendors/<str:reference>/resend-invite/", team_views.resend_invite, name="resend_invite"),
 ]

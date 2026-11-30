@@ -6,9 +6,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
-from accounts.access import admin_required
+from accounts.access import admin_required, team_required
 
-from . import invites
+from . import intake, invites
 from .forms import InviteForm
 from .models import EmailLog, Vendor
 
@@ -66,3 +66,18 @@ def _safe_next(request) -> str:
     url = request.POST.get("next", "")
     ok = url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()}, require_https=request.is_secure())
     return url if ok else ""
+
+
+@team_required
+@require_POST
+def check_inbox(request):
+    """Issue 2.5: the team's "Check inbox" button. Throttled; Gmail failures are shown, not raised."""
+    result = intake.poll()
+    if result.throttled:
+        messages.info(request, f"The inbox was checked under {intake.TEAM_THROTTLE} seconds ago. Try again shortly.")
+    elif result.error:
+        messages.error(request, "Gmail didn't answer. Nothing was lost; try again in a minute.")
+    else:
+        messages.success(request, f"Inbox checked: {len(result.processed)} new email(s), "
+                                  f"{result.documents} document(s).")
+    return redirect(_safe_next(request) or "home")

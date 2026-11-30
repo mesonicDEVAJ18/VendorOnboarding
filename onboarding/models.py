@@ -310,6 +310,9 @@ class EmailLog(models.Model):
     subject = models.CharField(max_length=998, blank=True)
     status = models.CharField(max_length=8, choices=Status.choices)
     error = models.TextField(blank=True)
+    processed_at = models.DateTimeField(
+        null=True, blank=True, help_text="Inbound only: when intake matched it and stored its documents.",
+    )
     # From the injectable clock: throttles and reminders compare it with clock.now().
     created_at = models.DateTimeField(default=clock.now, editable=False, db_index=True)
 
@@ -331,8 +334,9 @@ class EmailLog(models.Model):
 class Document(models.Model):
     """A document received as an email attachment.
 
-    Until finalisation only Gmail references and a hash are kept. Archived
-    files live on local disk for now; final storage is decided in issue 2.7.
+    Until finalisation only Gmail references and a hash are kept. ``submission`` is
+    the version the document first fed into (set when that version is created).
+    Archived files live on local disk for now; final storage is decided in issue 2.7.
     """
 
     vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="documents")

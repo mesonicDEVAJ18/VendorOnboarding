@@ -130,6 +130,10 @@ class GmailService(ABC):
                 messages.append(inbound)
         return messages
 
+    def get_message(self, message_id) -> InboundMessage:
+        """Read one message again (not logged: it was logged when first fetched). Raises GmailError."""
+        return parse_message(self._get_message(message_id))
+
     def get_attachment(self, message_id, attachment_id, filename=None) -> bytes:
         """The attachment's bytes. Raises GmailError.
 

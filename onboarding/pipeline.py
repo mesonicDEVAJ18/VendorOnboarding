@@ -16,7 +16,7 @@ from django.db.models import Max
 from . import access
 from .rules import engine
 from .audit import record, snapshot
-from .models import Submission, Vendor
+from .models import Document, Submission, Vendor
 
 # Every Submission column that holds a vendor-entered value (versioned, diffed, copied forward).
 SUBMISSION_FIELDS = [
@@ -81,6 +81,35 @@ def submit_form(vendor, values: dict, *, token) -> Submission:
             raise FormClosed(f"{vendor.reference} already submitted the form.")
         access.consume(token)
         submission = new_version(vendor, kind=Submission.Kind.INITIAL, values=values, actor="vendor")
+        # Documents emailed before the form feed into this first version.
+        vendor.documents.filter(submission__isnull=True, held=False).update(submission=submission)
         set_status(vendor, Vendor.Status.SUBMITTED, actor="vendor")
         engine.run(submission, trigger="form", actor="vendor")
+    return submission
+
+
+def documents_received(vendor, documents) -> Submission | None:
+    """New documents from the vendor: store a ``documents`` version and re-run everything.
+
+    Before the form is in, the documents wait for it (the status page shows them).
+    After a final status, nothing re-runs here: renewals are Flow 5 (issue 5.4).
+    Call inside the intake's transaction.
+    """
+    with transaction.atomic():
+        vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
+        types = sorted({d.doc_type for d in documents})
+        if vendor.status in access.FINAL_STATUSES:
+            record("document.after_final", actor="vendor", target=vendor, after={"documents": types})
+            return None
+        latest = latest_submission(vendor)
+        if latest is None:
+            record("pipeline.waiting_for_form", actor="system", target=vendor, after={"documents": types})
+            return None
+        values = {name: getattr(latest, name) for name in SUBMISSION_FIELDS}
+        submission = new_version(
+            vendor, kind=Submission.Kind.DOCUMENTS, values=values, actor="vendor",
+            changed=[f"documents.{t}" for t in types],
+        )
+        Document.objects.filter(pk__in=[d.pk for d in documents]).update(submission=submission)
+        engine.run(submission, trigger="documents", actor="vendor")
     return submission

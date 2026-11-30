@@ -117,14 +117,10 @@ class Context:
     vendor: Vendor
     pack: RulePack
     documents: dict[str, Document]  # latest usable document per type
-    unrecognised: list[Document]  # attachments whose file name prefix wasn't recognised
+    unrecognised: list[Document]  # this version's attachments with no known file name prefix
     held: list[Document]  # from an unknown sender, not processed until confirmed
     now: datetime
-
-    @property
-    def documents_in(self) -> bool:
-        """A documents email from the vendor has arrived (recognised or not)."""
-        return bool(self.documents or self.unrecognised)
+    documents_in: bool = False  # a documents email from the invited address has arrived
 
     def tax(self, tax_type: str) -> str:
         return tax_value(self.submission, tax_type)
@@ -146,9 +142,13 @@ def build_context(submission: Submission) -> Context:
         vendor=vendor,
         pack=pack_for(submission.country),
         documents=latest,
-        unrecognised=[d for d in docs if not d.held and d.doc_type == DocumentType.UNKNOWN],
+        # An unrecognised file counts only for the version it arrived with: once the vendor
+        # sends it again, correctly named, the old one stops asking for a fix.
+        unrecognised=[d for d in docs if not d.held and d.doc_type == DocumentType.UNKNOWN
+                      and d.submission_id in (submission.pk, None)],
         held=[d for d in docs if d.held],
         now=clock.now(),
+        documents_in=any(not d.held for d in docs),
     )
 
 

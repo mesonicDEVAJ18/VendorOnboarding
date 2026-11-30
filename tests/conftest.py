@@ -2,6 +2,7 @@
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 
 from onboarding import clock as clock_module
 from onboarding.gmail.fake import FakeGmailService
@@ -12,12 +13,14 @@ PASSWORD = "pw-123456!"
 
 @pytest.fixture(autouse=True)
 def _isolate_global_state():
-    """The fake mailbox and the clock are process-wide; start every test clean."""
+    """The fake mailbox, the clock and the cache are process-wide; start every test clean."""
     FakeGmailService.reset()
     clock_module.unfreeze()
+    cache.clear()  # intake throttles live in the cache
     yield
     FakeGmailService.reset()
     clock_module.unfreeze()
+    cache.clear()
 
 
 # --- People ------------------------------------------------------------------------
