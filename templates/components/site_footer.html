@@ -1,8 +1,11 @@
-{% load ui i18n %}{% comment %}
+{% load ui i18n static %}{% comment %}
 Global footer, on every page: product pages (base.html) and the Django admin (admin/base_site.html).
   audience="team"   link columns for the team (Always English).
   audience="vendor" no team links (vendors must never see internal pages); translatable strings.
 The credit row is the same everywhere. No taglines or marketing copy: marks, links and facts only.
+Easter egg: the credit name is a button; clicking it sends a cat (with a meow) peeking in from a random
+screen edge (static/js/cat.js, .peek-cat in chrome.css, static/audio/meow.mp3). Team pages and the admin
+only: vendor pages carry no script (invariant 14), so there the name stays plain text.
 {% endcomment %}
 <footer class="site-footer" data-audience="{{ audience|default:'team' }}">
   <div class="site-wrap">
@@ -51,11 +54,53 @@ The credit row is the same everywhere. No taglines or marketing copy: marks, lin
 
     <div class="site-footer__bottom">
       <span class="site-footer__credit">
-        {% if audience == "vendor" %}{% translate "Designed and built by" %}{% else %}Designed and built by{% endif %} Devaj Rathore
+        {% if audience == "vendor" %}{% translate "Designed and built by" %}{% else %}Designed and built by{% endif %} {% if audience == "vendor" %}Devaj Rathore{% else %}<button type="button" class="site-footer__cat-trigger" data-cat-trigger data-meow="{% static 'audio/meow.mp3' %}">Devaj Rathore</button>{% endif %}
         · <a class="site-footer__credit-link" href="https://github.com/mesonicDEVAJ18" rel="noopener" target="_blank">GitHub ↗</a>
         · <a class="site-footer__credit-link" href="https://www.linkedin.com/in/devajrathore" rel="noopener" target="_blank">LinkedIn ↗</a>
       </span>
       <span>{% now "Y" %} · Vendor Onboarding</span>
     </div>
   </div>
+  {% if audience != "vendor" %}
+  <div class="peek-cat" data-cat aria-hidden="true" hidden>
+    <svg class="peek-cat__body" viewBox="0 0 140 110" width="140" height="110" focusable="false">
+      <g stroke="#171717" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M28 110V92c0-10 18-16 42-16s42 6 42 16v18" fill="#2D2D2D"/>
+        <path d="M34 40 39 5l25 21z" fill="#2D2D2D"/>
+        <path d="M106 40 101 5 76 26z" fill="#2D2D2D"/>
+        <ellipse cx="70" cy="54" rx="40" ry="32" fill="#2D2D2D"/>
+        <path d="M41 31 43 14l13 12z" fill="#FF98D9"/>
+        <path d="M99 31 97 14 84 26z" fill="#FF98D9"/>
+        <g class="cat__eyes">
+          <ellipse cx="53" cy="51" rx="8.5" ry="9.5" fill="#F3F2EF"/>
+          <ellipse cx="87" cy="51" rx="8.5" ry="9.5" fill="#F3F2EF"/>
+          <ellipse cx="53" cy="51" rx="2.2" ry="7" fill="#171717" stroke="none"/>
+          <ellipse cx="87" cy="51" rx="2.2" ry="7" fill="#171717" stroke="none"/>
+          <circle cx="55" cy="47" r="1.6" fill="#fff" stroke="none"/>
+          <circle cx="89" cy="47" r="1.6" fill="#fff" stroke="none"/>
+        </g>
+        <path d="M65 64h10l-5 5.5z" fill="#FF98D9"/>
+        <g fill="none" stroke="#F3F2EF" stroke-width="1.2">
+          <path d="M70 69.5q-3 6-9 4"/>
+          <path d="M70 69.5q3 6 9 4"/>
+        </g>
+        <g fill="none" stroke="#858585" stroke-width="1.2">
+          <path d="M46 66 12 60"/>
+          <path d="M46 70 10 72"/>
+          <path d="M47 74 14 84"/>
+          <path d="M94 66l34-6"/>
+          <path d="M94 70l36 2"/>
+          <path d="M93 74l33 10"/>
+        </g>
+        <ellipse cx="38" cy="93" rx="16" ry="10" fill="#2D2D2D"/>
+        <ellipse cx="102" cy="93" rx="16" ry="10" fill="#2D2D2D"/>
+        <g fill="none" stroke="#F3F2EF" stroke-width="1.2">
+          <path d="M32 86v6M38 85v7M44 86v6"/>
+          <path d="M96 86v6M102 85v7M108 86v6"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <script src="{% static 'js/cat.js' %}" defer></script>
+  {% endif %}
 </footer>

@@ -204,10 +204,65 @@
 }
 .site-footer a.site-footer__credit-link:hover { color: #000; }
 
+/* --- Easter egg: the peeking cat (static/js/cat.js) ------------------------------ */
+/* The credit name is a button that looks like the credit links beside it. */
+.site-footer button.site-footer__cat-trigger {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: .8px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.site-footer button.site-footer__cat-trigger:hover { color: #000; }
+.site-footer button.site-footer__cat-trigger:focus-visible { outline: 2px solid var(--zamp-blue); outline-offset: 2px; border-radius: 2px; }
+
+/* The cat is drawn peeking up over a bottom edge; other edges rotate the wrapper so the head
+   always comes from outside the screen. --along (set by the script) is the spot along the edge.
+   Off-screen it is clipped by the viewport, so it never adds scroll. The one sanctioned slide in
+   the product UI; under reduced motion it simply appears. */
+.peek-cat {
+  position: fixed;
+  z-index: 1000;
+  left: var(--x);
+  top: var(--y);
+  width: 140px;
+  height: 110px;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(var(--turn));
+}
+.peek-cat[hidden] { display: none; }
+.peek-cat[data-edge="bottom"] { --x: var(--along, 50%); --y: calc(100% - 55px); --turn: 0deg; }
+.peek-cat[data-edge="top"]    { --x: var(--along, 50%); --y: 55px;              --turn: 180deg; }
+.peek-cat[data-edge="left"]   { --x: 55px;              --y: var(--along, 50%); --turn: 90deg; }
+.peek-cat[data-edge="right"]  { --x: calc(100% - 55px); --y: var(--along, 50%); --turn: -90deg; }
+
+.peek-cat .peek-cat__body {
+  display: block;
+  transform: translateY(105%);
+  transition: transform 250ms cubic-bezier(.2, .8, .2, 1);
+}
+.peek-cat.is-out .peek-cat__body { transform: translateY(8%); }
+
+.peek-cat .cat__eyes { transform-box: fill-box; transform-origin: center; }
+.peek-cat.is-out .cat__eyes { animation: cat-blink 2600ms ease 1; }
+@keyframes cat-blink {
+  0%, 48%, 56%, 100% { transform: scaleY(1); }
+  52% { transform: scaleY(.1); }
+}
+
 @media (max-width: 900px) {
   .site-footer .site-footer__top { grid-template-columns: 1fr; gap: 32px; padding-top: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .site-header *, .site-footer * { transition-duration: 0s !important; }
+  .peek-cat.is-out .cat__eyes { animation: none; }
 }

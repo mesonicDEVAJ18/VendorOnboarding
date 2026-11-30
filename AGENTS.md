@@ -47,6 +47,8 @@ onboarding/templatetags/ui.py  {% load ui %}: status → pill mapping (pill_vari
 static/js/vendor_form.js     Shows the chosen country's rule-pack blocks on the vendor form (progressive)
 static/js/check_inbox.js     Disables Check inbox and shows "Checking inbox…" on submit (#60)
 static/js/step_through.js    Step-through rail: select steps in place, Play/Pause, ←/→, URL kept in step (#62)
+static/js/cat.js             Footer easter egg: clicking the credit name sends a cat peeking in from a random edge
+static/audio/                meow.mp3 for the easter egg
 templates/                   team/: tracker, vendor_detail, step_through, audit_trail, invite · vendor/: form, form_done,
                              correction, resubmit, status · email/: invite, form_received, pending, approval, new_link, team_password
                              base.html · team/base.html · vendor/base.html · email/base.{html,txt} ·
@@ -143,7 +145,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
 - Submission fields are typed columns. Tax IDs are a JSON list of `{"type", "value"}` pairs with a GIN index; look them up with `tax_ids__contains=[{"type": "PAN", "value": ...}]`.
 - **UI building blocks** (issue 0.6). Check `/ui/` (team only) to see every component before building a screen.
   - Team pages extend `team/base.html` (always English, no `{% trans %}`). Vendor pages extend `vendor/base.html` (every string translatable; pass `vendor` to show its reference). Use the classes in `static/css/theme.css`, not new one-off styles.
-  - **One global header and footer** (`components/site_header.html`, `site_footer.html`) on every page, the Django admin included; pages pick `audience="team"` or `"vendor"`, never their own chrome. Vendors never see team links. The footer credits Devaj Rathore with GitHub and LinkedIn links; keep it. It shows no clock (#58): only the year and the product name. The header shows the member's **full email** over their role, never truncated or upper-cased; `{{ user.email|meta_size }}` steps the font from 12 to 11 to 10px as the address grows (#59), and the end column is never narrower than its content.
+  - **One global header and footer** (`components/site_header.html`, `site_footer.html`) on every page, the Django admin included; pages pick `audience="team"` or `"vendor"`, never their own chrome. Vendors never see team links. The footer credits Devaj Rathore with GitHub and LinkedIn links; keep it. The name is a button (easter egg): a click plays `static/audio/meow.mp3` and a cat peeks in from a random screen edge (`static/js/cat.js`, `.peek-cat` in `chrome.css`). Team pages and the admin only; vendor pages keep the plain name and no script. It shows no clock (#58): only the year and the product name. The header shows the member's **full email** over their role, never truncated or upper-cased; `{{ user.email|meta_size }}` steps the font from 12 to 11 to 10px as the address grows (#59), and the end column is never narrower than its content.
   - The team nav (`TEAM_NAV` in `onboarding/templatetags/ui.py`) resolves by URL name, falls back to the admin stand-in, else shows "soon". Tracker (`/tracker/`) and Audit trail (`/audit/`) are real pages since 2.11; Review queue (4.3) and Analytics (4.6) still show "soon". Register these names: `tracker`, `review_queue`, `analytics`, `audit_trail`, `invite_vendor`, `logout`. "Invite vendor" shows only to `user.is_admin_role` and opens `/invite/`.
   - **Vendors are created only by the invite** (`onboarding.invites.invite`, issue 2.2): the admin's Vendor add form is off, and an address that is already onboarding can't be invited again. The invite email carries a single-use form link and a reusable status link (the status page is live from the invite). Resend (invite page or admin action) issues new links and works only while the status is `invited`. `settings.LANGUAGES` lists the invite languages (English until issue 6.1).
   - The admin index shows its app modules side by side in a grid (vendor onboarding first), with recent actions on the right.
@@ -407,7 +409,7 @@ The fonts are **Geist** and **Geist Mono**: variable (100–900) and free; the `
 
 ### Motion
 
-The product UI (all of this app) keeps only the calm parts: **150–250ms fades, no scroll-jacking**. Honour `prefers-reduced-motion` and show the final state. The marketing patterns (typed headlines, pinned scroll scenes, scroll-driven tickers) are not for product screens.
+The product UI (all of this app) keeps only the calm parts: **150–250ms fades, no scroll-jacking**. Honour `prefers-reduced-motion` and show the final state. The one exception is the footer cat easter egg, which slides in (250ms) and just appears under reduced motion. The marketing patterns (typed headlines, pinned scroll scenes, scroll-driven tickers) are not for product screens.
 
 ### Voice (p.08)
 
