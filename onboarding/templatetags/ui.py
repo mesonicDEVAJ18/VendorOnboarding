@@ -99,3 +99,19 @@ def team_nav(context) -> list[dict]:
 def status_pill(status, label=None):
     """`{% status_pill vendor.status %}` renders the pill; `label=` overrides the text."""
     return {"status": status, "label": label}
+
+
+# --- Header meta (#59) -------------------------------------------------------------------
+# The member's email is shown in full, never cut; longer addresses step the font down.
+
+META_SIZES = ((24, ""), (34, "site-header__email--sm"))
+
+
+@register.filter
+def meta_size(email) -> str:
+    """CSS modifier for the header email: none up to 24 characters, --sm up to 34, --xs beyond."""
+    length = len(str(email or ""))
+    for limit, modifier in META_SIZES:
+        if length <= limit:
+            return modifier
+    return "site-header__email--xs"

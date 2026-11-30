@@ -57,7 +57,8 @@ def test_admin_invites_a_reviewer_who_logs_in_with_a_scoped_view(
     assert response["Location"] == reverse("tracker")
 
     # Role-scoped: the tracker is readable; team management and vendor edits are not.
-    assert "Neha · Reviewer" in client.get("/admin/").content.decode()
+    header = client.get("/admin/").content.decode()
+    assert ">neha@example.com</span>" in header and 'site-header__role">Reviewer<' in header
     assert client.get("/admin/onboarding/vendor/").status_code == 200
     assert client.get("/admin/accounts/user/").status_code == 403
     assert client.get("/admin/onboarding/vendor/add/").status_code == 403

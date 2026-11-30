@@ -147,7 +147,7 @@ def test_team_nav_links_built_pages_and_marks_the_rest_soon():
     assert '<a class="site-header__link" href="/audit/" aria-current="page">Audit trail</a>' in html
     for label in ["Review queue", "Analytics"]:
         assert f'aria-disabled="true" title="Not built yet">{label}</span>' in html, label
-    assert "Asha · Admin" in html and "Log out" in html
+    assert ">asha@example.com</span>" in html and 'site-header__role">Admin<' in html and "Log out" in html
     assert '<a class="site-header__cta" href="/invite/">Invite vendor</a>' in html
     # Footer columns are for logged-in team members.
     assert 'aria-label="Footer"' in html and "Style guide" in html
@@ -269,3 +269,18 @@ def test_footer_shows_no_clock():
     html = render_to_string("team/base.html", {"user": _team_user()}, request=_request())
     footer = html[html.index('class="site-footer"'):]
     assert not re.search(r"\d{1,2}:\d{2}", footer) and " IST" not in footer
+
+
+@pytest.mark.parametrize("email, modifier", [
+    ("asha@example.com", ""),
+    ("procurement.lead@example.com", "site-header__email--sm"),
+    ("procurement.operations.lead@zamp-vendors.example", "site-header__email--xs"),
+])
+def test_header_shows_the_whole_email_smaller_as_it_grows(email, modifier):
+    """#59: never truncated; the font steps down with the address's length."""
+    user = get_user_model()(email=email, role="reviewer")
+    html = render_to_string("team/base.html", {"user": user}, request=_request())
+    assert f'<span class="site-header__email {modifier}">{email}</span>' in html
+    css = _css("css/chrome.css")
+    meta = re.search(r"\.site-header__meta\s*\{[^}]*\}", css).group(0)
+    assert "ellipsis" not in meta and "overflow" not in meta

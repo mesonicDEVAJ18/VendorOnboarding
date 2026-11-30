@@ -26,7 +26,10 @@ Anonymous visitors (the admin login page) see the mark alone.
           </ul>
         </nav>
         <div class="site-header__end">
-          <span class="site-header__meta" title="{{ user.get_username }}">{{ user.get_short_name|default:user.get_username }} · {{ user.role_label }}</span>
+          <span class="site-header__meta">
+            <span class="site-header__email {{ user.email|meta_size }}">{{ user.email }}</span>
+            <span class="site-header__role">{{ user.role_label }}</span>
+          </span>
           {% first_url "logout" "admin:logout" as logout_url %}
           <form class="site-header__logout" method="post" action="{{ logout_url }}">{% csrf_token %}<button type="submit" class="site-header__text-btn">Log out</button></form>
           {% if user.is_admin_role %}

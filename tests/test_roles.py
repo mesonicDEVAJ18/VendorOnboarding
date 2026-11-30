@@ -211,8 +211,9 @@ def test_admin_pages_redirect_anonymous_to_team_login(client, db):
     assert response.context["next"] == "/admin/onboarding/vendor/"
 
 
-def test_header_shows_the_role(reviewer_client):
-    assert "Ravi · Reviewer" in reviewer_client.get("/admin/").content.decode()
+def test_header_shows_the_email_and_role(reviewer_client):
+    html = reviewer_client.get("/admin/").content.decode()
+    assert ">rev@example.com</span>" in html and 'site-header__role">Reviewer<' in html
 
 
 # --- Access guards for team views ----------------------------------------------------
