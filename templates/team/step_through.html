@@ -1,0 +1,100 @@
+{% extends "team/base.html" %}
+{% load ui static %}
+{% comment %}
+Stage step-through (issue 2.10): every check of one run (one submission version), stage by stage.
+Without ?stage the whole run shows; Prev/Next (?stage=N) reveal stages 0..N one at a time, server-side.
+"Replay" (static/js/step_through.js) reveals them in order with 200 ms fades; reduced motion shows the final state.
+Team view: internal notes and evidence are shown here, never to the vendor.
+{% endcomment %}
+
+{% block page_title %}{{ vendor.reference }} v{{ submission.version }} · Step-through{% endblock %}
+
+{% block content %}
+<section class="section split-25-75">
+  <div class="stack-24">
+    <div class="stack-8">
+      <span class="label">{{ vendor.reference }} · Run</span>
+      <h1 class="h2-alt">{{ vendor.name }}</h1>
+      <p class="secondary small">Version {{ submission.version }} · {{ submission.get_kind_display }} · {{ submission.created_at|date:"j M, H:i" }}</p>
+    </div>
+    <div class="stack-8">
+      <span class="label">Result</span>
+      <div>{% if decision %}{% status_pill decision.status %}{% else %}<span class="secondary">No decision: waiting for documents</span>{% endif %}</div>
+      <p class="mono small secondary">{{ check_count }} checks · {{ total_us }} µs</p>
+    </div>
+    <div class="stack-8">
+      <span class="label">Step</span>
+      <div class="row">
+        {% if prev_stage is not None %}<a class="btn btn--ghost btn--sm" href="?stage={{ prev_stage }}">Prev</a>{% endif %}
+        {% if next_stage is not None %}<a class="btn btn--sm" href="?stage={{ next_stage }}">{% if current is None %}Step through{% else %}Next{% endif %}</a>{% endif %}
+        {% if current is not None %}<a class="link-arrow small" href="?">Show all</a>{% endif %}
+      </div>
+      <button class="btn btn--ghost btn--sm" type="button" data-replay hidden>Replay</button>
+    </div>
+    {% if versions|length > 1 %}
+    <div class="stack-8">
+      <span class="label">Versions</span>
+      <ul class="list small">
+        {% for number, kind in versions %}
+        <li{% if number == submission.version %} aria-current="page"{% endif %}><a href="{% url 'step_through' vendor.reference number %}">v{{ number }}</a> · <span class="secondary">{{ kind|cut:"_"|capfirst }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="stack-24">
+    {% if changes %}
+    <div class="card stack-16">
+      <span class="label">Changed from v{{ submission.version|add:"-1" }}</span>
+      <dl class="pairs">
+        {% for change in changes %}
+        <dt>{{ change.field }}</dt>
+        <dd>{% if change.before %}<span class="diff"><span class="diff__before mono">{{ change.before }}</span><span class="diff__arrow">→</span><span class="diff__after mono">{{ change.after }}</span></span>{% else %}{{ change.after }}{% endif %}</dd>
+        {% endfor %}
+      </dl>
+    </div>
+    {% endif %}
+
+    <ol class="stages" data-stages>
+      {% for stage in stages %}
+      <li class="stage step{% if not stage.revealed or stage.waiting or not stage.has_checks %} is-inactive{% endif %}" data-stage="{{ stage.index }}">
+        <span class="stage__counter">{{ stage.counter }} {{ stage.name }}</span>
+        <div class="stack-16">
+          <div>
+            <div class="stage__name">{{ stage.name }}</div>
+            <p class="stage__reason secondary small mono">
+              {% if not stage.has_checks %}No checks at this stage yet
+              {% elif stage.waiting %}Waiting for documents
+              {% elif not stage.revealed %}Not reached yet
+              {% else %}{{ stage.checks|length }} check{{ stage.checks|pluralize }} · {{ stage.duration_us }} µs{% if stage.pending %} · {{ stage.pending }} waiting for documents{% endif %}{% endif %}
+            </p>
+          </div>
+          {% if stage.revealed and stage.open and stage.checks %}
+          <ul class="list step__checks">
+            {% for c in stage.checks %}
+            <li class="stack-8">
+              <div class="row" style="justify-content:space-between">
+                <span><span class="ink">{{ c.title }}</span> <span class="mono small secondary">{{ c.code }}</span></span>
+                <span class="outcome outcome--{{ c.outcome }}">{{ c.outcome }}</span>
+              </div>
+              <p>{{ c.note }}</p>
+              {% if c.vendor_message %}<p class="small secondary">Vendor sees: “{{ c.vendor_message }}”</p>{% endif %}
+              {% if c.evidence %}
+              <dl class="pairs small">{% for key, value in c.evidence %}<dt>{{ key }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}</dl>
+              {% endif %}
+              <p class="mono small secondary">{{ c.duration_us }} µs{% if c.fields %} · flags {{ c.fields|join:", " }}{% endif %}</p>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+        <span class="outcome{% if stage.revealed and stage.outcome %} outcome--{{ stage.outcome }}{% endif %}">{% if stage.revealed and stage.outcome %}{{ stage.outcome }}{% else %}—{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/step_through.js' %}" defer></script>{% endblock %}

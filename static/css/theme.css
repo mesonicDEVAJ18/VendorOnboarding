@@ -331,6 +331,11 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
   .stage { grid-template-columns: 1fr; gap: 6px; }
 }
 
+/* Step-through (issue 2.10): the open stage's checks, and stages hidden while Replay runs. */
+.step__checks { border-top: var(--hairline); }
+.step__checks .pairs { grid-template-columns: minmax(120px, 1fr) 3fr; }
+.step--hidden { opacity: 0; }
+
 /* --- Forms ----------------------------------------------------------------- */
 
 .form { display: grid; gap: 24px; }

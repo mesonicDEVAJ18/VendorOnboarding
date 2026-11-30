@@ -11,7 +11,8 @@ from accounts.access import admin_required, team_required
 
 from . import archive, intake, invites
 from .forms import InviteForm
-from .models import EmailLog, Vendor
+from .models import EmailLog, Submission, Vendor
+from .rules import engine
 
 RECENT_INVITES = 8
 
@@ -93,3 +94,74 @@ def record_pack(request, reference):
     response["Content-Disposition"] = f'attachment; filename="{vendor.reference}-record-pack.zip"'
     response["Cache-Control"] = "no-store"
     return response
+
+
+# --- Stage step-through (issue 2.10) -------------------------------------------------------
+
+
+def _evidence_pairs(evidence: dict) -> list[tuple[str, str]]:
+    pairs = []
+    for key, value in (evidence or {}).items():
+        if isinstance(value, list):
+            value = ", ".join(str(v) for v in value) or "—"
+        pairs.append((key.replace("_", " "), "—" if value in (None, "") else str(value)))
+    return pairs
+
+
+def version_changes(submission) -> list[dict]:
+    """What changed from the previous version: field, before, after (documents as names)."""
+    previous = submission.vendor.submissions.filter(version__lt=submission.version).order_by("-version").first()
+    changes = []
+    for name in submission.changed_fields:
+        if name.startswith("documents."):
+            changes.append({"field": f"{name.split('.', 1)[1]} document", "before": "", "after": "received"})
+        elif previous is not None:
+            changes.append({"field": name.replace("_", " "), "before": getattr(previous, name, ""),
+                            "after": getattr(submission, name, "")})
+    return changes
+
+
+@team_required
+def step_through(request, reference, version):
+    """Every check of one run, stage by stage. ?stage=N reveals stages 0..N (Prev/Next), none = all."""
+    vendor = get_object_or_404(Vendor, reference=reference)
+    submission = get_object_or_404(Submission, vendor=vendor, version=version)
+    views = engine.stage_views(submission)
+    try:
+        current = min(max(int(request.GET["stage"]), 0), len(views) - 1)
+    except (KeyError, ValueError):
+        current = None
+    stages = []
+    for view in views:
+        checks = []
+        for result in view.results:
+            registered = engine.get_check(result.code)
+            checks.append({
+                "code": result.code, "title": registered.title if registered else result.code,
+                "outcome": result.outcome, "note": result.internal_note, "vendor_message": result.vendor_message,
+                "fields": result.fields, "evidence": _evidence_pairs(result.evidence), "duration_us": result.duration_us,
+            })
+        index = view.stage.value
+        ran = {r.code for r in view.results}
+        pending = sum(1 for c in engine.REGISTRY if c.stage == index and c.code not in ran)
+        stages.append({
+            "pending": pending,
+            "index": index, "counter": view.counter, "name": view.stage.label, "outcome": view.outcome,
+            "waiting": view.waiting and not view.results, "has_checks": view.has_checks, "checks": checks,
+            "duration_us": sum(c["duration_us"] for c in checks),
+            "revealed": current is None or index <= current, "open": current is None or index == current,
+        })
+    decision = submission.decisions.order_by("-created_at").first()
+    return render(request, "team/step_through.html", {
+        "vendor": vendor,
+        "submission": submission,
+        "versions": vendor.submissions.order_by("version").values_list("version", "kind"),
+        "stages": stages,
+        "current": current,
+        "prev_stage": None if current in (None, 0) else current - 1,
+        "next_stage": 0 if current is None else (current + 1 if current < len(stages) - 1 else None),
+        "decision": decision,
+        "check_count": sum(len(s["checks"]) for s in stages),
+        "total_us": sum(s["duration_us"] for s in stages),
+        "changes": version_changes(submission) if submission.version > 1 else [],
+    })
