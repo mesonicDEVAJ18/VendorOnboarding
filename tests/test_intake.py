@@ -1,10 +1,12 @@
 """Issue 2.5: inbox intake (stage 0): match by reference + sender, classify, hash, re-run."""
 
 import hashlib
+from datetime import timedelta
 
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
+from django.utils import timezone
 
 from onboarding import intake, pipeline
 from onboarding.models import (
@@ -197,13 +199,48 @@ def test_process_inbox_command(vendor, mailbox, capsys):
     assert "processed 1, 3 document(s)" in capsys.readouterr().out
 
 
-def test_check_inbox_button(reviewer_client, vendor, mailbox):
+def test_check_inbox_button(reviewer_client, vendor, mailbox, clock):
     submit(vendor)
     reply(mailbox, vendor)
-    response = reviewer_client.post(reverse("check_inbox"), follow=True)
-    assert "Inbox checked: 1 new email(s), 3 document(s)." in response.content.decode()
-    again = reviewer_client.post(reverse("check_inbox"), follow=True)
-    assert "checked under 15 seconds ago" in again.content.decode()
+    when = timezone.localtime(clock.now()).strftime("%H:%M:%S")
+    html = reviewer_client.post(reverse("check_inbox"), follow=True).content.decode()
+    expected = (f"Inbox checked at {when}: 1 new email, 3 documents. "
+                f"{vendor.reference}: Submitted → Pending: action needed.")
+    assert expected in html
+
+
+def test_repeat_click_reports_the_same_check_not_a_stale_notice(reviewer_client, vendor, mailbox, clock):
+    """#60: a second click inside the throttle shows the first check's result, with its time."""
+    submit(vendor)
+    reply(mailbox, vendor)
+    when = timezone.localtime(clock.now()).strftime("%H:%M:%S")
+    reviewer_client.post(reverse("check_inbox"))
+    clock.advance(timedelta(seconds=3))
+    html = reviewer_client.post(reverse("check_inbox"), follow=True).content.decode()
+    assert f"Inbox checked at {when}: 1 new email, 3 documents." in html
+    assert "seconds ago" not in html
+    assert Document.objects.count() == 3  # the second click didn't read the inbox again
+
+
+def test_click_during_a_running_check_says_so(reviewer_client, db, clock):
+    from django.core.cache import cache
+
+    started = clock.now()
+    cache.add("intake:poll", 1, timeout=15)
+    cache.set(intake.LAST_CHECK_KEY, {"started": started.isoformat(), "finished": False})
+    html = reviewer_client.post(reverse("check_inbox"), follow=True).content.decode()
+    assert f"A check started at {timezone.localtime(started):%H:%M:%S} is still running" in html
+
+
+def test_no_new_mail_says_so(reviewer_client, db, mailbox):
+    html = reviewer_client.post(reverse("check_inbox"), follow=True).content.decode()
+    assert ": no new email." in html
+
+
+def test_check_inbox_button_disables_itself(reviewer_client, db):
+    html = reviewer_client.get(reverse("tracker")).content.decode()
+    assert "data-check-inbox" in html and 'data-busy-label="Checking inbox…"' in html
+    assert "js/check_inbox.js" in html
 
 
 def test_check_inbox_needs_a_team_member(client, db):

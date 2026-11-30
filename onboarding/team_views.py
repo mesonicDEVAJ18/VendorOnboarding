@@ -1,6 +1,7 @@
 """Team pages (always English). Every view is guarded by role (accounts.access)."""
 
 import json
+from datetime import datetime
 
 from django import forms
 from django.conf import settings
@@ -80,16 +81,47 @@ def _safe_next(request) -> str:
 @team_required
 @require_POST
 def check_inbox(request):
-    """Issue 2.5: the team's "Check inbox" button. Throttled; Gmail failures are shown, not raised."""
+    """The team's "Check inbox" button (2.5). The notice always says when the check ran and
+    what it changed. A repeat click within the throttle reports that same check, with its
+    time, instead of a stale "checked recently" (#60)."""
     result = intake.poll()
-    if result.throttled:
-        messages.info(request, f"The inbox was checked under {intake.TEAM_THROTTLE} seconds ago. Try again shortly.")
-    elif result.error:
-        messages.error(request, "Gmail didn't answer. Nothing was lost; try again in a minute.")
+    if not result.throttled:
+        summary = result.summary()
+    elif result.last and result.last.get("finished"):
+        summary = result.last
+    elif result.last:
+        messages.info(request, f"A check started at {_clock_time(result.last['started'])} is still running. "
+                               "Reload in a moment for its result.")
+        return redirect(_safe_next(request) or "home")
     else:
-        messages.success(request, f"Inbox checked: {len(result.processed)} new email(s), "
-                                  f"{result.documents} document(s).")
+        messages.info(request, "The inbox was just checked. Reload in a moment.")
+        return redirect(_safe_next(request) or "home")
+    text = inbox_notice(summary)
+    (messages.error if summary.get("error") else messages.success)(request, text)
     return redirect(_safe_next(request) or "home")
+
+
+def _clock_time(iso: str) -> str:
+    return timezone.localtime(datetime.fromisoformat(iso)).strftime("%H:%M:%S")
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def inbox_notice(summary: dict) -> str:
+    """'Inbox checked at 20:51:03: 1 new email, 3 documents. VND-0003: Submitted → Approved.'"""
+    when = _clock_time(summary["started"])
+    if summary.get("error"):
+        return f"Gmail didn't answer at {when}. Nothing was lost; try again in a minute."
+    processed, documents = summary.get("processed", 0), summary.get("documents", 0)
+    text = f"Inbox checked at {when}: " + (
+        f"{_plural(processed, 'new email')}, {_plural(documents, 'document')}." if processed else "no new email."
+    )
+    labels = dict(Vendor.Status.choices)
+    for reference, before, after in summary.get("changes", []):
+        text += f" {reference}: {labels.get(before, before)} → {labels.get(after, after)}."
+    return text
 
 
 @team_required

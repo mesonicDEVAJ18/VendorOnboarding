@@ -1,5 +1,5 @@
 {% extends "team/base.html" %}
-{% load ui %}
+{% load ui static %}
 {% comment %}
 Onboarding tracker (issue 2.11): the team home. Reviewer view of design study p.11.
 Context: kpis (tracker.Kpis), rows (tracker.Row), filters, matching, filtered.
@@ -14,9 +14,9 @@ Context: kpis (tracker.Kpis), rows (tracker.Row), filters, matching, filtered.
       <span class="label">Tracker</span>
       <h1 class="h2-alt">{{ kpis.total }} onboarding{{ kpis.total|pluralize }}</h1>
     </div>
-    <form method="post" action="{% url 'check_inbox' %}">
+    <form method="post" action="{% url 'check_inbox' %}" data-check-inbox>
       {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button class="btn btn--ghost" type="submit">Check inbox</button>
+      <button class="btn btn--ghost" type="submit" data-busy-label="Checking inbox…">Check inbox</button>
     </form>
   </div>
   <div class="kpis">
@@ -66,3 +66,5 @@ Context: kpis (tracker.Kpis), rows (tracker.Row), filters, matching, filtered.
   {% endif %}
 </section>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/check_inbox.js' %}" defer></script>{% endblock %}

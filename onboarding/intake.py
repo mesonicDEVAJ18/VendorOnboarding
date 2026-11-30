@@ -23,6 +23,7 @@ import hashlib
 import logging
 import re
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from django.conf import settings
 from django.core.cache import cache
@@ -52,10 +53,31 @@ class PollResult:
     processed: list[EmailLog] = field(default_factory=list)
     throttled: bool = False
     error: str = ""
+    # Vendors whose status this poll changed: (reference, before, after).
+    changes: list[tuple[str, str, str]] = field(default_factory=list)
+    started_at: datetime | None = None
+    # When throttled: the last team check's summary (see last_check()), so the caller can
+    # report that result with its time instead of a stale "checked recently" (#60).
+    last: dict | None = None
 
     @property
     def documents(self) -> int:
         return sum(log.documents.count() for log in self.processed)
+
+    def summary(self) -> dict:
+        return {
+            "started": self.started_at.isoformat() if self.started_at else None,
+            "finished": True, "fetched": self.fetched, "processed": len(self.processed),
+            "documents": self.documents, "changes": [list(c) for c in self.changes], "error": self.error,
+        }
+
+
+LAST_CHECK_KEY = "intake:last"
+
+
+def last_check() -> dict | None:
+    """The latest team check: {"started", "finished", "processed", "documents", "changes", "error"}."""
+    return cache.get(LAST_CHECK_KEY)
 
 
 def classify(filename: str) -> str:
@@ -74,11 +96,13 @@ def poll(*, reference: str | None = None, throttle: bool = True) -> PollResult:
     if throttle:
         key, seconds = (f"intake:poll:{reference}", VENDOR_THROTTLE) if reference else ("intake:poll", TEAM_THROTTLE)
         if not cache.add(key, 1, timeout=seconds):
-            return PollResult(throttled=True)
+            return PollResult(throttled=True, last=None if reference else last_check())
 
     service = get_gmail_service()
     query = settings.GMAIL_INBOX_QUERY + (f' subject:"{reference}"' if reference else "")
-    result = PollResult()
+    result = PollResult(started_at=clock.now())
+    if reference is None:  # a team check: others who click meanwhile see it is still running
+        cache.set(LAST_CHECK_KEY, {"started": result.started_at.isoformat(), "finished": False}, None)
     fetched = {}
     try:
         for message in service.fetch_inbox(query):
@@ -86,12 +110,17 @@ def poll(*, reference: str | None = None, throttle: bool = True) -> PollResult:
     except GmailError as exc:
         result.error = str(exc)  # already logged as a failed inbound EmailLog
     result.fetched = len(fetched)
-    result.processed = process_pending(service, fetched)
+    result.processed = process_pending(service, fetched, changes=result.changes)
+    if reference is None:
+        cache.set(LAST_CHECK_KEY, result.summary(), None)
     return result
 
 
-def process_pending(service, fetched: dict | None = None) -> list[EmailLog]:
-    """Process every received message not processed yet, oldest first."""
+def process_pending(service, fetched: dict | None = None, changes: list | None = None) -> list[EmailLog]:
+    """Process every received message not processed yet, oldest first.
+
+    ``changes`` collects (reference, before, after) for each vendor whose status moved.
+    """
     fetched = fetched or {}
     done = []
     pending = EmailLog.objects.filter(
@@ -102,11 +131,21 @@ def process_pending(service, fetched: dict | None = None) -> list[EmailLog]:
         try:
             if inbound is None:
                 inbound = service.get_message(log.gmail_message_id)
+            before = _status_of(inbound)
             if process_message(service, log, inbound):
                 done.append(log)
+                after = _status_of(inbound)
+                if changes is not None and before and after and before[1] != after[1]:
+                    changes.append((before[0], before[1], after[1]))
         except GmailError as exc:
             logger.warning("Intake of %s failed, will retry: %s", log.gmail_message_id, exc)
     return done
+
+
+def _status_of(inbound) -> tuple[str, str] | None:
+    ref = reference_in(inbound.subject)
+    status = Vendor.objects.filter(reference=ref).values_list("status", flat=True).first() if ref else None
+    return (ref, status) if status else None
 
 
 def process_message(service, log: EmailLog, inbound) -> bool:
