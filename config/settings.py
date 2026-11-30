@@ -157,10 +157,24 @@ STORAGES = {
 
 # --- Email ------------------------------------------------------------------
 # Render's free tier blocks SMTP, so all email goes through the Gmail API
-# service (issue 0.4). Django's default backend is SMTP; replace it with a guard
-# that raises if anything bypasses the Gmail service. Never configure SMTP.
+# service (onboarding.gmail). Django's default backend is SMTP; replace it with a
+# guard that raises if anything bypasses the Gmail service. Never configure SMTP.
 
 EMAIL_BACKEND = "config.email.GmailServiceOnlyBackend"
+
+# Backend class for onboarding.gmail.get_gmail_service(); swap for a fake locally.
+GMAIL_SERVICE = os.environ.get("GMAIL_SERVICE", "").strip() or "onboarding.gmail.google.GoogleGmailService"
+# OAuth "Desktop app" client; the refresh token comes from `manage.py gmail_authorize`.
+# Optional at import so dev and tests run without Gmail; checked on first use.
+GMAIL_CLIENT_ID = os.environ.get("GMAIL_CLIENT_ID", "").strip()
+GMAIL_CLIENT_SECRET = os.environ.get("GMAIL_CLIENT_SECRET", "").strip()
+GMAIL_REFRESH_TOKEN = os.environ.get("GMAIL_REFRESH_TOKEN", "").strip()
+GMAIL_SENDER = os.environ.get("GMAIL_SENDER", "").strip()
+GMAIL_SENDER_NAME = os.environ.get("GMAIL_SENDER_NAME", "").strip() or "Vendor Onboarding"
+# Only onboarding mail: replies carry the vendor reference (VND-0042) in the subject.
+GMAIL_INBOX_QUERY = (
+    os.environ.get("GMAIL_INBOX_QUERY", "").strip() or "in:inbox -from:me subject:VND newer_than:30d"
+)
 
 
 # --- Production hardening ---------------------------------------------------

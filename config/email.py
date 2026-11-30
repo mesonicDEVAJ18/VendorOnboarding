@@ -12,5 +12,6 @@ class GmailServiceOnlyBackend(BaseEmailBackend):
 
     def send_messages(self, email_messages):
         raise ImproperlyConfigured(
-            "Send email through the Gmail service, not django.core.mail (SMTP is blocked)."
+            "Send email through onboarding.gmail.get_gmail_service(), not django.core.mail "
+            "(SMTP is blocked)."
         )

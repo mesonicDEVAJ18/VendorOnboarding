@@ -279,6 +279,7 @@ class EmailLog(models.Model):
         TEAM_ALERT = "team_alert", "Team alert"
         NEW_LINK = "new_link", "New link"
         INBOUND = "inbound", "Inbound"
+        TEST = "test", "Service check"
 
     class Status(models.TextChoices):
         SENT = "sent", "Sent"
@@ -301,6 +302,14 @@ class EmailLog(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            # Each inbox message is logged once, however often the inbox is read.
+            models.UniqueConstraint(
+                fields=["gmail_message_id"],
+                condition=models.Q(direction="in") & ~models.Q(gmail_message_id=""),
+                name="unique_inbound_gmail_message",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.get_direction_display()} {self.kind} · {self.subject}"

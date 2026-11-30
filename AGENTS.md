@@ -6,7 +6,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 **Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
 
-- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2) is in place; no flows exist yet.
+- **Status:** the design is complete and the project is **scaffolded** (issue 0.1): Django 5.2 LTS on Python 3.12, managed with uv, Postgres via `DATABASE_URL`, and pytest. The data model (issue 0.2), audit helper (0.3) and Gmail service (0.4) are in place; no flows exist yet.
 - **Deadline:** the submission is due **2 December 2026, 11:59 PM**. `Zamp Case Study.md` says 1 December; the 2 December date is the current one.
 
 ## Sources of truth
@@ -35,6 +35,9 @@ accounts/                    Custom User model (team logins) with role: admin or
 onboarding/                  Domain models (Vendor, Submission, CheckResult, Decision, Document, EmailLog,
                              AccessToken, ResubmissionRequest, AuditEvent) and a plain admin
 onboarding/audit.py          Audit helper: record(), snapshot(), diff(); admin edits are audited
+onboarding/gmail/            Gmail service: get_gmail_service() → send(), fetch_inbox(), get_attachment()
+                             base.py logs + audits every message; google.py is the real Gmail API backend
+onboarding/management/       gmail_authorize (OAuth consent → .env), gmail_check (live round trip)
 tests/                       pytest suite
 .env.example                 Every env key with placeholders; copy to .env
 .env                         Secrets, gitignored (SECRET_KEY, DATABASE_URL, SUBMISSION_FORM_URL…). Never commit or print it.
@@ -42,6 +45,11 @@ tests/                       pytest suite
 
 - `config/settings.py` reads everything from the environment. `SECRET_KEY` and `DATABASE_URL` are required, and there is no SQLite fallback.
 - `EMAIL_BACKEND` is a guard (`config.email.GmailServiceOnlyBackend`) that raises if anything calls `django.core.mail`. Send through the Gmail service instead.
+- **Gmail service** (`onboarding.gmail`). Get it with `get_gmail_service()`; `settings.GMAIL_SERVICE` names the backend class, so a fake can be swapped in. Never call the Google client directly.
+  - `send(to=, subject=, text=, kind=, html=, vendor=, thread_id=, in_reply_to=)` returns an `EmailLog`. **An API failure does not raise**: it returns a log with `status=FAILED` and the error, so check `log.status`. Call `send()` after your change commits (`transaction.on_commit`) or outside `atomic()`.
+  - `fetch_inbox(query=None)` returns new `InboundMessage`s, oldest first, each already logged (`EmailLog` in/received, `vendor` empty; stage 0 matches the vendor). Messages already logged are skipped, and a partial unique constraint enforces it. The default query is `settings.GMAIL_INBOX_QUERY` (`subject:VND`, not sent by us).
+  - `get_attachment(message_id, attachment_id, filename=)` returns bytes. Pass `filename`: stale attachment IDs are looked up again by name.
+  - Every message in or out writes an `email.sent`, `email.failed` or `email.received` audit event. Scopes are `gmail.send` and `gmail.readonly`. Credentials are checked on first use, so the app and tests run without them.
 - `Submission`, `CheckResult`, `Decision` and `AuditEvent` extend `onboarding.models.AppendOnlyModel`. Saving an existing row, deleting one, or calling `.update()` / `.delete()` on their querysets raises `AppendOnlyError`. To change anything, write a new row (for submissions, a new version).
 - Write audit events only through `onboarding.audit.record(action, actor=…, target=…, before=…, after=…)`, inside the same `transaction.atomic()` as the action. Actions are dotted lowercase `noun.verb` names (`vendor.invited`). The actor is `"system"` (default), `"vendor"` or a team `User`. Use `snapshot()` and `diff()` to capture before/after values. Admin classes that edit records extend `AuditedAdmin`.
 - `Vendor.reference` is set to `VND-{pk:04d}` on first save. `Vendor.invited_email` raises `ValueError` if changed after creation.
@@ -421,6 +429,8 @@ Run everything through uv. Local setup: copy `.env.example` to `.env`, fill it i
 - Apply migrations: `uv run python manage.py migrate`
 - Create a team login: `uv run python manage.py createsuperuser`
 - Run the tests: `uv run pytest` (pytest-django creates and drops a `test_vendor_onboarding` database, so the DB user needs `CREATEDB`)
+- Authorise Gmail (a person runs this once, locally; it opens a browser): `uv run python manage.py gmail_authorize` (writes `GMAIL_REFRESH_TOKEN` to `.env`; add `--print` to copy it to Render)
+- Check Gmail live: `uv run python manage.py gmail_check [--send-to ADDRESS] [--fetch]`
 - Load the fixture vendors: _TBD (issue 2.1)_
 - Run the daily job: _TBD (issue 5.2)_
 
