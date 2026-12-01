@@ -2,7 +2,7 @@
 
 Handlers run after the decision commits, outside any transaction, so they may email.
 Flow 2 wires approval (issue 2.7), Flow 3 action needed (3.1), Flow 4 rejection (4.2)
-and review alerts (4.3).
+and review alerts (4.3), Flow 5 auto-close (5.3).
 """
 
 from django.conf import settings
@@ -154,4 +154,23 @@ def send_pending(vendor, decision) -> EmailLog:
     return get_gmail_service().send(
         to=vendor.invited_email, subject=email.subject, text=email.text, html=email.html,
         kind=EmailLog.Kind.PENDING, vendor=vendor,
+    )
+
+
+@on_decision(Decision.Status.AUTO_CLOSED)
+def auto_closed(vendor, decision):
+    """Silent for 14 days (issue 5.3): a closing email with no link, then archive."""
+    send_auto_closed(vendor, decision)
+    archive.finalise(vendor)
+
+
+def send_auto_closed(vendor, decision) -> EmailLog:
+    from .followup import silent_since  # followup imports the engine
+
+    days = (decision.created_at - silent_since(vendor, before=decision.created_at)).days
+    with translation.override(vendor.language):
+        email = render_email("email/auto_closed", {"vendor": vendor, "silent_days": days})
+    return get_gmail_service().send(
+        to=vendor.invited_email, subject=email.subject, text=email.text, html=email.html,
+        kind=EmailLog.Kind.AUTO_CLOSED, vendor=vendor,
     )

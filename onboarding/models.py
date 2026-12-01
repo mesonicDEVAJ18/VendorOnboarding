@@ -285,6 +285,7 @@ class EmailLog(models.Model):
         APPROVAL = "approval", "Approval"
         REJECTION = "rejection", "Rejection"
         REMINDER = "reminder", "Reminder"
+        AUTO_CLOSED = "auto_closed", "Auto-closed"
         RENEWAL = "renewal", "Renewal"
         SENDER_CONFIRM = "sender_confirm", "Sender confirmation"
         TEAM_ALERT = "team_alert", "Team alert"

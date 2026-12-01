@@ -1,0 +1,192 @@
+"""Issue 5.3: reminders after 5 days of silence, auto-close after 14, with a moved clock."""
+
+import re
+from datetime import timedelta
+
+import pytest
+
+from onboarding import access, daily, followup, intake, invites, pipeline, samples, tracker
+from onboarding.models import AuditEvent, Decision, EmailLog, Submission, Vendor
+
+S = Vendor.Status
+SITE = "https://onboarding.example"
+PDF = b"%PDF-1.4 followup "
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def site(settings, fake_gmail):
+    settings.SITE_URL = SITE
+    return fake_gmail
+
+
+@pytest.fixture
+def run(django_capture_on_commit_callbacks):
+    """Call a follow-up function with its after-commit handlers (emails, archive) run."""
+
+    def call(func, *args):
+        with django_capture_on_commit_callbacks(execute=True):
+            return func(*args)
+
+    return call
+
+
+@pytest.fixture
+def invited(team_admin, clock):
+    vendor, _ = invites.invite(name="Acme Technologies", email="ops@acme.example", language="en", actor=team_admin)
+    return vendor
+
+
+def submit_form(vendor):
+    token = access.issue(vendor, access.Purpose.FORM).token
+    pipeline.submit_form(vendor, {**samples.india_company(), "contact_email": vendor.invited_email}, token=token)
+    vendor.refresh_from_db()
+
+
+def send_documents(vendor, fake_gmail, clock, run, files=samples.INDIA_DOCUMENTS):
+    clock.advance(timedelta(minutes=1))
+    fake_gmail.deliver(sender=vendor.invited_email, subject=f"Re: {vendor.reference}",
+                       attachments={name: PDF + name.encode() for name in files})
+    run(intake.poll)
+    vendor.refresh_from_db()
+
+
+def reminders(fake_gmail, vendor):
+    return [m for m in fake_gmail.outbox(to=vendor.invited_email) if "Reminder" in m.subject]
+
+
+def link(message, kind):
+    match = re.search(re.escape(SITE) + rf"/v/{kind}/([^\s\"<]+)/", message.text)
+    return match.group(1) if match else None
+
+
+# --- Reminders -----------------------------------------------------------------------------
+
+
+def test_an_invited_vendor_is_reminded_on_day_five_with_a_fresh_form_link(invited, site, clock, run):
+    old_form = link(site.outbox()[0], "form")
+    clock.advance(timedelta(days=4, hours=23))
+    assert run(followup.send_reminders) == {"sent": 0, "failed": 0}
+    clock.advance(timedelta(hours=1))
+    assert run(followup.send_reminders) == {"sent": 1, "failed": 0}
+
+    [reminder] = reminders(site, invited)
+    assert reminder.subject == f"{invited.reference} · Reminder: your onboarding form is waiting"
+    assert "for 5 days" in reminder.text and "close this onboarding" in reminder.text
+    new_form = link(reminder, "form")
+    assert new_form and new_form != old_form
+    assert access.find(new_form, access.Purpose.FORM).expires_at > clock.now()
+    assert access.find(old_form, access.Purpose.FORM).expires_at <= clock.now()  # replaced
+    assert link(reminder, "status")
+    event = AuditEvent.objects.get(action="vendor.reminded")
+    assert event.after["silent_days"] == 5 and event.after["status"] == S.INVITED and event.after["sent"]
+    assert EmailLog.objects.get(kind=EmailLog.Kind.REMINDER).vendor == invited
+
+    clock.advance(timedelta(days=1))
+    assert run(followup.send_reminders)["sent"] == 0  # once per silence
+
+
+def test_a_vendor_with_the_form_in_is_reminded_to_send_documents(invited, site, clock, run):
+    submit_form(invited)
+    assert invited.status == S.SUBMITTED
+    clock.advance(timedelta(days=5))
+    run(followup.send_reminders)
+    [reminder] = reminders(site, invited)
+    assert "waiting for your documents" in reminder.subject
+    assert "Your documents, as a reply to our email" in reminder.text
+    assert "PAN: PAN card" in reminder.text and link(reminder, "form") is None
+
+
+def test_an_action_needed_vendor_gets_whats_still_open_and_a_correction_link(invited, site, clock, run):
+    submit_form(invited)
+    send_documents(invited, site, clock, run, files=("PAN_acme.pdf", "BANK_acme.pdf"))
+    assert invited.status == S.ACTION_NEEDED  # the GST certificate is missing
+    clock.advance(timedelta(days=5))
+    run(followup.send_reminders)
+    [reminder] = reminders(site, invited)
+    assert "a few things still to fix" in reminder.subject
+    assert "GST certificate" in reminder.text
+    assert access.find(link(reminder, "fix"), access.Purpose.CORRECTION).used_at is None
+
+
+def test_vendor_activity_restarts_the_silence(invited, site, clock, run):
+    clock.advance(timedelta(days=4))
+    submit_form(invited)
+    clock.advance(timedelta(days=4))  # day 8, 4 days since the form
+    assert run(followup.send_reminders)["sent"] == 0
+    clock.advance(timedelta(days=1))
+    assert run(followup.send_reminders)["sent"] == 1
+    assert followup.silent_days(invited) == 5
+
+
+def test_a_reminder_that_failed_to_send_is_tried_again_next_day(invited, site, clock, run):
+    clock.advance(timedelta(days=5))
+    site.fail.add("send")
+    assert run(followup.send_reminders) == {"sent": 0, "failed": 1}
+    site.fail.clear()
+    clock.advance(timedelta(days=1))
+    assert run(followup.send_reminders) == {"sent": 1, "failed": 0}
+
+
+def test_vendors_under_review_or_finished_are_left_alone(team_admin, site, clock, run):
+    for status in (S.UNDER_REVIEW, S.APPROVED, S.REJECTED):
+        vendor = Vendor.objects.create(name=status, invited_email=f"{status}@acme.example")
+        Vendor.objects.filter(pk=vendor.pk).update(status=status)
+    clock.advance(timedelta(days=30))
+    assert run(followup.send_reminders)["sent"] == 0
+    assert run(followup.close_silent)["closed"] == 0
+    assert not site.outbox()
+
+
+# --- Auto-close ----------------------------------------------------------------------------
+
+
+def test_a_silent_invited_vendor_is_auto_closed_on_day_fourteen(invited, site, clock, run):
+    clock.advance(timedelta(days=5))
+    run(followup.send_reminders)
+    clock.advance(timedelta(days=8, hours=23))
+    assert run(followup.close_silent)["closed"] == 0
+    clock.advance(timedelta(hours=1))
+    assert run(followup.close_silent) == {"closed": 1, "vendors": [invited.reference]}
+
+    invited.refresh_from_db()
+    assert invited.status == S.AUTO_CLOSED
+    decision = invited.decisions.get()
+    assert decision.status == Decision.Status.AUTO_CLOSED and decision.submission is None
+    assert decision.decided_by is None and decision.notes == "Silent for 14 days; auto-closed."
+    made = AuditEvent.objects.get(action="decision.made")
+    assert made.after["previous_status"] == S.INVITED and made.after["silent_days"] == 14
+    assert AuditEvent.objects.filter(action="vendor.status_changed", after__status=S.AUTO_CLOSED).exists()
+
+    closing = site.outbox()[-1]
+    assert closing.subject == f"{invited.reference} · Onboarding closed"
+    assert "for 14 days" in closing.text and "/v/" not in closing.text
+    assert EmailLog.objects.filter(kind=EmailLog.Kind.AUTO_CLOSED, vendor=invited).count() == 1
+    assert AuditEvent.objects.filter(action="vendor.archived", vendor=invited).exists()
+    assert tracker.row_for(invited).reason == "Silent for 14 days; auto-closed."
+
+    clock.advance(timedelta(days=5))
+    assert run(followup.send_reminders)["sent"] == 0 and run(followup.close_silent)["closed"] == 0
+
+
+def test_auto_close_keeps_the_latest_run_and_archives_its_documents(invited, site, clock, run):
+    submit_form(invited)
+    send_documents(invited, site, clock, run, files=("PAN_acme.pdf", "BANK_acme.pdf"))
+    assert invited.status == S.ACTION_NEEDED
+    clock.advance(timedelta(days=15))
+    run(followup.close_silent)
+    invited.refresh_from_db()
+    decision = invited.decisions.latest("created_at", "pk")
+    assert decision.status == Decision.Status.AUTO_CLOSED
+    assert decision.submission == invited.submissions.get(kind=Submission.Kind.INITIAL)
+    assert decision.notes == "Silent for 15 days; auto-closed."
+    assert not invited.documents.filter(archived_at__isnull=True).exists()
+
+
+def test_the_daily_job_closes_before_it_reminds(invited, site, clock, django_capture_on_commit_callbacks):
+    clock.advance(timedelta(days=20))  # the job didn't run for a while
+    with django_capture_on_commit_callbacks(execute=True):
+        result = daily.run()
+    assert result.steps["auto_close"]["closed"] == 1 and result.steps["reminders"]["sent"] == 0
+    assert not reminders(site, invited)

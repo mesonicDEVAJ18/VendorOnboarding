@@ -1,0 +1,20 @@
+{% extends "email/base.txt" %}
+{% load i18n %}
+{% block heading %}{% translate "Still waiting on you" %}{% endblock %}
+{% block content %}{% blocktranslate with name=vendor.name count n=silent_days %}We haven't heard from you about {{ name }} for {{ n }} day.{% plural %}We haven't heard from you about {{ name }} for {{ n }} days.{% endblocktranslate %}
+{% if state == "invited" %}
+{% translate "Fill in the onboarding form with the link below, then reply to this email with your documents attached." %}
+{% else %}{% if waiting %}
+{% translate "Still to come:" %}
+{% for item in waiting %}{{ forloop.counter }}. {{ item }}
+{% endfor %}{% endif %}{% if state == "action_needed" %}
+{% translate "The link below opens the fields we flagged. Send any files as a reply to this email, with each file's type in its name." %}
+{% elif pack %}
+{% translate "Reply to this email with these files attached. Put each file's type in its name:" %}
+{% for rule in pack.documents %}- {{ rule.type }}: {{ rule.label }}{% if not rule.required %} ({% translate "optional" %}){% endif %}
+{% endfor %}{% endif %}{% endif %}
+{% blocktranslate with date=closes_on %}If we don't hear from you by {{ date }}, we'll close this onboarding.{% endblocktranslate %}
+{% blocktranslate count days=days %}The links work for {{ days }} day.{% plural %}The links work for {{ days }} days.{% endblocktranslate %}{% endblock %}
+{% block cta %}{{ block.super }}{% if cta_url != status_url %}
+{% translate "See your status" %}: {{ status_url }}
+{% endif %}{% endblock %}

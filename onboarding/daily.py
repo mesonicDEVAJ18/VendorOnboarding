@@ -11,7 +11,9 @@ what each step did.
 Steps, in order:
 - ``holds``: sender holds with no answer in time expire, and the onboarding goes to review (4.4).
 - ``inbox``: read new mail, as ``process_inbox`` does (2.5).
-Issues 5.3 and 5.4 add reminders, auto-close and renewals.
+- ``auto_close``: pending vendors silent for 14+ days are closed (5.3).
+- ``reminders``: pending vendors silent for 5+ days get one reminder per silence (5.3).
+Issue 5.4 adds renewals.
 """
 
 import logging
@@ -21,7 +23,7 @@ from datetime import datetime
 from django.core.cache import cache
 from django.db import transaction
 
-from . import clock, holds, intake
+from . import clock, followup, holds, intake
 from .audit import record
 
 logger = logging.getLogger(__name__)
@@ -70,6 +72,8 @@ def read_inbox() -> dict:
 STEPS = [
     ("holds", expire_holds),
     ("inbox", read_inbox),
+    ("auto_close", followup.close_silent),
+    ("reminders", followup.send_reminders),
 ]
 
 

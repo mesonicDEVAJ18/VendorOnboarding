@@ -1,0 +1,6 @@
+{% extends "email/base.txt" %}
+{% load i18n %}
+{% block heading %}{% blocktranslate with name=vendor.name %}We closed the onboarding for {{ name }}{% endblocktranslate %}{% endblock %}
+{% block content %}{% blocktranslate with reference=vendor.reference count n=silent_days %}We didn't hear from you for {{ n }} day, so onboarding {{ reference }} is now closed.{% plural %}We didn't hear from you for {{ n }} days, so onboarding {{ reference }} is now closed.{% endblocktranslate %}
+
+{% translate "If you still want to become a vendor, contact the person who invited you. They can start a new onboarding." %}{% endblock %}

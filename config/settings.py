@@ -144,6 +144,11 @@ VENDOR_LINK_TTL = timedelta(days=5)
 # to review. Same as the link in the confirmation email.
 SENDER_CONFIRM_TTL = VENDOR_LINK_TTL
 
+# Silent pending vendors (issue 5.3): one reminder after REMINDER_AFTER, with fresh links
+# (the old ones expire then), and auto-close after AUTO_CLOSE_AFTER.
+REMINDER_AFTER = timedelta(days=5)
+AUTO_CLOSE_AFTER = timedelta(days=14)
+
 # The daily job (issue 5.2) runs from a GitHub Actions schedule that POSTs to /jobs/daily/
 # with this bearer token. Empty turns the endpoint off; `manage.py daily_job` always works.
 DAILY_JOB_TOKEN = os.environ.get("DAILY_JOB_TOKEN", "").strip()

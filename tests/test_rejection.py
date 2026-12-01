@@ -12,7 +12,7 @@ def onboard(vendor, values, fake_gmail, capture):
     with capture(execute=True):
         pipeline.new_version(vendor, kind=Submission.Kind.INITIAL, values=values, actor="vendor")
     fake_gmail.deliver(sender=vendor.invited_email, subject=f"Re: {vendor.reference} documents",
-                       attachments={f"{name[:-4]}_{vendor.pk}.pdf": PDF + name.encode() + bytes([vendor.pk])
+                       attachments={f"{name[:-4]}_{vendor.pk}.pdf": PDF + name.encode() + str(vendor.pk).encode()
                                     for name in samples.INDIA_DOCUMENTS})
     with capture(execute=True):
         intake.poll(throttle=False)

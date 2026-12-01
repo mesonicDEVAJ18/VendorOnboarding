@@ -38,16 +38,16 @@ class Row:
 
 def row_for(vendor: Vendor, last_action=None) -> Row:
     submission = vendor.submissions.order_by("-version").first()
+    if vendor.status == S.AUTO_CLOSED:
+        latest = vendor.decisions.order_by("-created_at", "-pk").first()
+        reason = (latest.notes if latest and latest.notes else "Silent too long; auto-closed.")
+        return Row(vendor, stage_label(Stage.INTAKE), reason, last_action, submission.version if submission else None)
     if submission is None:
         return Row(vendor, stage_label(Stage.INTAKE), "Invite sent; waiting for the form.", last_action, None)
     results = list(submission.check_results.order_by("stage", "id"))
     worst = [r for r in results if r.outcome in (Outcome.FIX, Outcome.REVIEW, Outcome.REJECT)]
     decision = submission.decisions.order_by("-created_at", "-pk").first()
 
-    if vendor.status == S.AUTO_CLOSED:
-        latest = vendor.decisions.order_by("-created_at", "-pk").first()
-        reason = (latest.notes if latest and latest.notes else "Silent too long; auto-closed.")
-        return Row(vendor, stage_label(Stage.INTAKE), reason, last_action, submission.version)
     if decision is None:
         return Row(vendor, stage_label(Stage.INTAKE), "Form in; waiting for documents.", last_action, submission.version)
     if worst:

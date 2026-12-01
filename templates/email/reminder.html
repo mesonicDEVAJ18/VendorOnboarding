@@ -1,0 +1,28 @@
+{% extends "email/base.html" %}
+{% load i18n %}
+{% comment %}Reminder (issue 5.3): sent once after 5 days of silence, with fresh links and what we're still waiting
+for. Fix items only, never review or reject reasons (invariant 5). Translated (6.2).{% endcomment %}
+{% block preheader %}{% blocktranslate with date=closes_on %}We'll close this onboarding if we don't hear from you by {{ date }}.{% endblocktranslate %}{% endblock %}
+{% block heading %}{% translate "Still waiting on you" %}{% endblock %}
+{% block content %}
+<p style="margin:0 0 16px 0;">{% blocktranslate with name=vendor.name count n=silent_days %}We haven't heard from you about {{ name }} for {{ n }} day.{% plural %}We haven't heard from you about {{ name }} for {{ n }} days.{% endblocktranslate %}</p>
+{% if state == "invited" %}
+<p style="margin:0 0 16px 0;">{% translate "Fill in the onboarding form with the link below, then reply to this email with your documents attached." %}</p>
+{% else %}
+{% if waiting %}
+<p style="margin:0 0 8px 0;color:#171717;">{% translate "Still to come:" %}</p>
+<ol style="margin:0 0 16px 0;padding-left:20px;">{% for item in waiting %}<li style="margin:0 0 8px 0;color:#171717;">{{ item }}</li>{% endfor %}</ol>
+{% endif %}
+{% if state == "action_needed" %}
+<p style="margin:0 0 16px 0;">{% translate "The link below opens the fields we flagged. Send any files as a reply to this email, with each file's type in its name." %}</p>
+{% elif pack %}
+<p style="margin:0 0 8px 0;color:#171717;">{% translate "Reply to this email with these files attached. Put each file's type in its name:" %}</p>
+<ul style="margin:0 0 16px 0;padding-left:20px;">
+  {% for rule in pack.documents %}<li><span style="font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;">{{ rule.type }}</span> · {{ rule.label }}{% if not rule.required %} <span style="color:#858585;">({% translate "optional" %})</span>{% endif %}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endif %}
+<p style="margin:0 0 16px 0;color:#171717;">{% blocktranslate with date=closes_on %}If we don't hear from you by {{ date }}, we'll close this onboarding.{% endblocktranslate %}</p>
+<p style="margin:0 0 16px 0;color:#858585;">{% blocktranslate count days=days %}The links work for {{ days }} day.{% plural %}The links work for {{ days }} days.{% endblocktranslate %}</p>
+{% if cta_url != status_url %}<p style="margin:0;"><a href="{{ status_url }}" style="color:#2d2d2d;text-decoration:underline;">{% translate "See your status" %} →</a></p>{% endif %}
+{% endblock %}

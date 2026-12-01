@@ -45,8 +45,10 @@ onboarding/gmail/            Gmail service: get_gmail_service() → send(), fetc
 onboarding/management/       gmail_authorize (OAuth consent → .env), gmail_check (live round trip), process_inbox,
                              load_fixtures, update_sanctions (download the OFAC SDN list into rules/data/ofac_sdn.csv),
                              daily_job [--at] (5.2)
-onboarding/daily.py          The daily job (5.2): run() goes through STEPS in order (holds, inbox, …), each isolated
-                             and idempotent; a cache lock stops overlapping runs; audits job.daily_ran
+onboarding/daily.py          The daily job (5.2): run() goes through STEPS in order (holds, inbox, auto_close, reminders, …),
+                             each isolated and idempotent; a cache lock stops overlapping runs; audits job.daily_ran
+onboarding/followup.py       Silent pending vendors (5.3): silent_since(), remind() after 5 days (once per silence, fresh
+                             links), auto_close() after 14 days (system Decision + closing email + archive)
 .github/workflows/daily-job.yml  GitHub Actions schedule (09:00 IST) → POST /jobs/daily/ with the bearer token
 onboarding/emails.py         render_email(prefix, context) → subject, text, html (renders only; send via Gmail service)
 onboarding/templatetags/ui.py  {% load ui %}: status → pill mapping (pill_variant, pill_label, {% status_pill %})
@@ -57,7 +59,7 @@ static/js/cat.js             Footer easter egg: clicking the credit name sends a
 static/audio/                meow.mp3 for the easter egg
 templates/                   team/: tracker, vendor_detail, step_through, audit_trail, invite, review_queue, review_detail ·
                              vendor/: form, form_done, correction, resubmit, status · email/: invite, form_received, pending,
-                             approval, rejection, team_alert, sender_confirm, new_link, team_password
+                             approval, rejection, team_alert, sender_confirm, new_link, team_password, reminder, auto_closed
                              base.html · team/base.html · vendor/base.html · email/base.{html,txt} ·
                              components/ (site_header, site_footer, status_pill, kpi, notices, mark, stage_rail) ·
                              admin/base_site.html · ui/ (style guide)
@@ -119,7 +121,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
                              Flow 4: test_risk, test_rejection, test_review, test_sender_hold, test_document_reuse, test_sanctions,
                              test_flow4 (end to end);
                              test_document_types (status-page type picker); test_expected (when a run starts, the list); test_clock (5.1);
-                             Flow 5: test_daily_job;
+                             Flow 5: test_daily_job, test_followup;
                              vendor_link_urls.py adds a bare @vendor_link page (/v/test/correction/) to test the decorator
 .env.example                 Every env key with placeholders; copy to .env
 .env                         Secrets, gitignored (SECRET_KEY, DATABASE_URL, SUBMISSION_FORM_URL…). Never commit or print it.
@@ -143,7 +145,8 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
   - `fetch_inbox(query=None)` returns new `InboundMessage`s, oldest first, each already logged (`EmailLog` in/received, `vendor` empty; stage 0 matches the vendor). Messages already logged are skipped, and a partial unique constraint enforces it. The default query is `settings.GMAIL_INBOX_QUERY` (`subject:VND`, not sent by us).
   - `get_attachment(message_id, attachment_id, filename=)` returns bytes. Pass `filename`: stale attachment IDs are looked up again by name.
   - Every message in or out writes an `email.sent`, `email.failed` or `email.received` audit event. Scopes are `gmail.send` and `gmail.readonly`. Credentials are checked on first use, so the app and tests run without them.
-- **Daily job** (issue 5.2, `onboarding.daily`): `daily.run()` runs `daily.STEPS` in order (`holds`: expire overdue sender holds; `inbox`: `intake.poll(throttle=False)`; 5.3 and 5.4 add theirs). A step returns a dict of counts; one that raises is reported in `result.errors` (`StepFailed` for an expected failure such as Gmail) and the rest still run. **Every step must be idempotent** (running twice a day sends nothing twice), because the cron retries. A cache lock (`daily:running`) skips a run while another is going. Each run audits `job.daily_ran` with every step's counts and errors. Triggers: `manage.py daily_job [--at]` (exit 1 on a step error) and `POST /jobs/daily/` (`config.views.daily_job`, CSRF-exempt, `Authorization: Bearer <DAILY_JOB_TOKEN>` compared in constant time; 404 while the token is empty, 403 on a mismatch, 500 with the summary if a step failed).
+- **Daily job** (issue 5.2, `onboarding.daily`): `daily.run()` runs `daily.STEPS` in order (`holds`: expire overdue sender holds; `inbox`: `intake.poll(throttle=False)`; `auto_close` and `reminders` (5.3); 5.4 adds renewals). A step returns a dict of counts; one that raises is reported in `result.errors` (`StepFailed` for an expected failure such as Gmail) and the rest still run. **Every step must be idempotent** (running twice a day sends nothing twice), because the cron retries. A cache lock (`daily:running`) skips a run while another is going. Each run audits `job.daily_ran` with every step's counts and errors. Triggers: `manage.py daily_job [--at]` (exit 1 on a step error) and `POST /jobs/daily/` (`config.views.daily_job`, CSRF-exempt, `Authorization: Bearer <DAILY_JOB_TOKEN>` compared in constant time; 404 while the token is empty, 403 on a mismatch, 500 with the summary if a step failed).
+- **Reminders and auto-close** (issue 5.3, `onboarding.followup`, timings decided with the user): a vendor is **pending** while `invited`, `submitted` or `action_needed` (under review is the team's turn; final statuses are never touched). **Silence** runs from `silent_since(vendor)`: the latest audit event with actor `vendor`, `vendor.status_changed` (the system asked something new) or `vendor.invite_resent`, else the invite. After `settings.REMINDER_AFTER` (5 days) `remind()` sends **one reminder per silence** (`email/reminder`, kind `reminder`, audit `vendor.reminded`): fresh status link plus, by status, a fresh form link (invited), the documents to send (submitted), or what's still open on the fix list (`expected.outstanding`) with a fresh correction link (action needed); it names the date we'll close. A reminder that failed to send is retried the next day. After `settings.AUTO_CLOSE_AFTER` (14 days) `auto_close()` stores a system `Decision(auto_closed)` on the latest version (none before the form) with notes "Silent for N days; auto-closed." (the tracker's reason), audits `decision.made` and the status change, and after the commit `outcomes.auto_closed` sends `email/auto_closed` (kind `auto_closed`, no link) and runs `archive.finalise()`. The daily job runs `auto_close` before `reminders`, so a vendor already past 14 days gets no last reminder.
 - `Submission`, `CheckResult`, `Decision` and `AuditEvent` extend `onboarding.models.AppendOnlyModel`. Saving an existing row, deleting one, or calling `.update()` / `.delete()` on their querysets raises `AppendOnlyError`. To change anything, write a new row (for submissions, a new version).
 - Write audit events only through `onboarding.audit.record(action, actor=…, target=…, before=…, after=…)`, inside the same `transaction.atomic()` as the action. Actions are dotted lowercase `noun.verb` names (`vendor.invited`). The actor is `"system"` (default), `"vendor"` or a team `User`. Use `snapshot()` and `diff()` to capture before/after values. Admin classes that edit records extend `AuditedAdmin`.
 - `Vendor.reference` is set to `VND-{pk:04d}` on first save. `Vendor.invited_email` raises `ValueError` if changed after creation.
@@ -578,7 +581,7 @@ These are undecided. **Ask the user before settling any of them**, then record t
 | Testing and demo workflows | Proposed above; to finalise |
 | Languages to support | To decide |
 | Where finalised documents live | **Decided (2.7): hashes only.** No file bytes are stored anywhere (Render's free tier has no persistent disk). `archive.finalise()` re-downloads each file at finalisation to verify its SHA-256 and stamps `Document.archived_at`; `archive.record_pack()` builds the zip on demand at `/vendors/<ref>/record-pack.zip`, fetching files from Gmail and listing any it can't retrieve. |
-| Reminder timings | The X and Y days are to be decided |
+| Reminder timings | **Decided (5.3):** one reminder after **5 days** of silence (`REMINDER_AFTER`; the vendor's links expire then, so it brings fresh ones), **auto-close after 14 days** (`AUTO_CLOSE_AFTER`). |
 | Daily job trigger on the free tier | **Decided (5.2): GitHub Actions cron** (`.github/workflows/daily-job.yml`, 09:00 IST, retries while Render wakes) POSTs to `/jobs/daily/` with a bearer token (`DAILY_JOB_TOKEN`; empty turns the endpoint off). |
 
 ## Secrets and git
