@@ -67,7 +67,7 @@ PAN_LETTER = {"company": "C", "individual": "P", "sole_proprietor": "P", "llp_pa
 
 
 def india_ids(n: int, *, initial="A", entity_type="company", state_code="27") -> dict:
-    """Distinct, valid-format IDs for the n-th fictional Indian vendor (PAN, GSTIN, account, IFSC).
+    """Distinct, valid-format IDs and contact details for the n-th fictional Indian vendor.
 
     ``initial`` is the first letter of the vendor's legal name: a company's PAN carries it as
     its 5th character (CROSS_PAN_NAME).
@@ -82,4 +82,7 @@ def india_ids(n: int, *, initial="A", entity_type="company", state_code="27") ->
         "account_number": account,
         "account_number_confirm": account,
         "bank_id_value": f"HDFC000{1000 + n:04d}",
+        # Each vendor's own contact details: shared ones are RISK_SHARED_CONTACT.
+        "phone": f"+91 98765 4{n:04d}",
+        "address": f"{n} Lake Road, Powai, Mumbai",
     }

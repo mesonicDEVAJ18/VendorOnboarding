@@ -43,7 +43,8 @@ def india(n, **overrides):
 @pytest.mark.django_db
 def test_stage_5_runs_duplicates_first():
     codes = [c.code for c in engine.checks() if c.stage == 5]
-    assert codes == ["RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID", "RISK_DOCUMENT_REUSED", "RISK_DETAILS_CHANGED", "RISK_RESUBMISSIONS"]
+    assert codes == ["RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID", "RISK_DOCUMENT_REUSED", "RISK_SHARED_CONTACT",
+                     "RISK_DETAILS_CHANGED", "RISK_RESUBMISSIONS"]
 
 
 @pytest.mark.parametrize("other_status", [S.APPROVED, S.SUBMITTED, S.ACTION_NEEDED, S.UNDER_REVIEW])
@@ -149,3 +150,39 @@ def test_more_than_three_resubmissions_go_to_review(db, kinds, outcome):
     if outcome == Outcome.REVIEW:
         assert result.evidence["count"] == 4
         assert "4 times" in result.internal_note
+
+
+# --- Shared contact details (issue 4.10) -------------------------------------------------
+
+
+@pytest.mark.parametrize("field, mine", [
+    ("phone", "+91-98765 4000 1"),  # same digits, written differently
+    ("address", "1, LAKE ROAD - Powai, Mumbai"),  # same words and PIN
+])
+def test_contact_details_shared_with_another_vendor_go_to_review(db, field, mine):
+    first = make_vendor(**india(1))
+    theirs = samples.india_ids(1, initial="F")[field]
+    second = make_vendor(**india(2, **{field: mine}))
+    result = results(second)["RISK_SHARED_CONTACT"]
+    assert result.outcome == Outcome.REVIEW and result.fields == [field]
+    assert result.evidence[f"{field}_other_vendors"] == [f"{first.reference} (approved)"]
+    assert theirs != mine and first.reference in result.internal_note
+    assert second.status == S.UNDER_REVIEW
+
+
+def test_a_contact_email_used_by_another_vendor_goes_to_review(db):
+    first = make_vendor(**india(1))
+    again = Vendor.objects.create(name="Same Inbox", invited_email=first.invited_email)  # re-invited after approval
+    submission = pipeline.new_version(again, kind=Submission.Kind.INITIAL, actor="vendor",
+                                      values={**india(2), "contact_email": again.invited_email})
+    engine.run(submission, trigger="test")
+    result = results(again)["RISK_SHARED_CONTACT"]
+    assert result.fields == ["contact_email"] and result.outcome == Outcome.REVIEW
+
+
+def test_own_contacts_and_rejected_vendors_are_not_shared(db):
+    make_vendor(S.REJECTED, **india(1))
+    second = make_vendor(**india(2, phone=samples.india_ids(1)["phone"], address=samples.india_ids(1)["address"]))
+    assert results(second)["RISK_SHARED_CONTACT"].outcome == Outcome.PASS
+    lone = make_vendor(**india(3))
+    assert results(lone)["RISK_SHARED_CONTACT"].outcome == Outcome.PASS

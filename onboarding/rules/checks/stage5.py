@@ -4,12 +4,16 @@
   that belongs to another approved or in-progress vendor → reject, no review
   (AGENTS.md invariant 10).
 - RISK_DOCUMENT_REUSED (issue 4.9): the same file as another vendor's → review.
+- RISK_SHARED_CONTACT (issue 4.10): the same phone, contact email or address as another
+  approved or in-progress vendor → review.
 - RISK_DETAILS_CHANGED (issue 3.3): any change to the bank account, bank identifier,
   PAN or GSTIN → review (invariant 4).
 - RISK_RESUBMISSIONS (issue 4.1): more than 3 resubmissions → review.
 
 Checks run in this order (registration order within the stage).
 """
+
+import re
 
 from django.db.models import Max, OuterRef, Subquery
 
@@ -109,6 +113,47 @@ def document_reused(ctx):
             files=sorted(found), other_vendors=sorted({w for who in found.values() for w in who}),
         )
     return passed(f"None of the {len(mine)} file(s) appears on another vendor.")
+
+
+def _digits(value) -> str:
+    return "".join(ch for ch in value or "" if ch.isdigit())
+
+
+def _address_key(submission) -> str:
+    words = re.findall(r"[a-z0-9]+", (submission.address or "").lower())
+    return f"{' '.join(words)} | {_digits(submission.postal_code)}" if words else ""
+
+
+# field -> (label, reader): compared after normalising (phone digits, lower-case email, address words + PIN).
+CONTACT_FIELDS = {
+    "phone": ("Phone", lambda s: _digits(s.phone)),
+    "contact_email": ("Contact email", lambda s: (s.contact_email or "").strip().lower()),
+    "address": ("Address", _address_key),
+}
+
+
+@check("RISK_SHARED_CONTACT", Stage.RISK, title="Contact details not shared with another vendor")
+def shared_contact(ctx):
+    """The same phone, contact email or address as another approved or in-progress vendor: shell
+    or related companies (issue 4.10). Review, not reject: an accountant may serve several."""
+    mine = {field: read(ctx.submission) for field, (_label, read) in CONTACT_FIELDS.items()}
+    if not any(mine.values()):
+        return passed("Not applicable: no contact details yet.")
+    found = {}
+    for other in _others_latest(ctx.vendor):
+        for field, (_label, read) in CONTACT_FIELDS.items():
+            if mine[field] and read(other) == mine[field]:
+                found.setdefault(field, set()).update(_who([other]))
+    if found:
+        evidence, notes = {}, []
+        for field, who in found.items():
+            value = getattr(ctx.submission, field)
+            evidence[field] = value
+            evidence[f"{field}_other_vendors"] = sorted(who)
+            notes.append(f"{CONTACT_FIELDS[field][0]} {value} is also on {', '.join(sorted(who))}")
+        return review(f"{'; '.join(notes)}.", fields=list(found), **evidence)
+    shown = ", ".join(CONTACT_FIELDS[f][0].lower() for f, v in mine.items() if v)
+    return passed(f"No other approved or in-progress vendor has this {shown}.")
 
 
 # key -> (flagged field, label, reader). Compared as stored: the form already trims and upper-cases.
