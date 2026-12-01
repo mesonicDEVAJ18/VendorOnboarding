@@ -110,7 +110,7 @@ def assert_nothing_internal(mails, *secrets):
 # --- Hard fraud signal ------------------------------------------------------------------
 
 
-OTHER_IDS = {t["type"]: t["value"] for t in samples.india_ids(20)["tax_ids"]}
+OTHER_IDS = {t["type"]: t["value"] for t in samples.india_ids(20, initial="C")["tax_ids"]}
 
 
 @pytest.mark.parametrize("changes, code", [

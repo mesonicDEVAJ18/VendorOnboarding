@@ -93,3 +93,34 @@ def cross_holder_name(ctx):
         fields=["account_holder_name"], holder=holder, legal_name=sub.legal_name, trade_name=sub.trade_name,
         holder_normalised=normalise(holder), legal_normalised=normalise(sub.legal_name),
     )
+
+
+# Entity types whose PAN carries the entity's own name: its 5th character is the name's first letter.
+# (An individual's or proprietor's PAN carries their surname, which the form doesn't ask for.)
+PAN_NAMED_ENTITIES = (E.COMPANY, E.LLP_PARTNERSHIP)
+
+
+@check("CROSS_PAN_NAME", Stage.CROSS_FIELD, title="PAN 5th letter matches the name")
+def cross_pan_name(ctx):
+    """A company's or firm's PAN has the first letter of its name as the 5th character.
+
+    Both values pass their own checks; only together do they show a PAN borrowed from
+    another entity (issue 4.7). Review: the vendor isn't told which check fired.
+    """
+    sub = ctx.submission
+    if ctx.pack is not INDIA:
+        return passed("Not applicable: no PAN outside India.")
+    if sub.entity_type not in PAN_NAMED_ENTITIES:
+        return passed("Not applicable: an individual's or proprietor's PAN carries the surname.")
+    pan, name = ctx.tax(PAN), normalise(sub.legal_name)
+    if not v.is_pan(pan) or not name or not name[0].isalpha():
+        return passed("Nothing to compare: PAN malformed or legal name blank or not starting with a letter.")
+    pan_letter, name_letter = pan[4], name[0].upper()
+    if pan_letter != name_letter:
+        return review(
+            f"PAN {pan} has {pan_letter} as its 5th letter, but the legal name {sub.legal_name!r} starts with "
+            f"{name_letter}: the PAN may belong to another entity.",
+            fields=["tax_ids.PAN", "legal_name"],
+            pan=pan, pan_letter=pan_letter, name_letter=name_letter, legal_name=sub.legal_name,
+        )
+    return passed(f"PAN {pan} carries {pan_letter}, the first letter of {sub.legal_name!r}.")

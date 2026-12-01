@@ -66,10 +66,14 @@ GENERIC_DOCUMENTS = ("TRC_beispiel.pdf", "BANK_beispiel_letter.pdf")
 PAN_LETTER = {"company": "C", "individual": "P", "sole_proprietor": "P", "llp_partnership": "F"}
 
 
-def india_ids(n: int, *, entity_type="company", state_code="27") -> dict:
-    """Distinct, valid-format IDs for the n-th fictional Indian vendor (PAN, GSTIN, account, IFSC)."""
+def india_ids(n: int, *, initial="A", entity_type="company", state_code="27") -> dict:
+    """Distinct, valid-format IDs for the n-th fictional Indian vendor (PAN, GSTIN, account, IFSC).
+
+    ``initial`` is the first letter of the vendor's legal name: a company's PAN carries it as
+    its 5th character (CROSS_PAN_NAME).
+    """
     letters = "ABCDEFGHJKLMNPQRSTUVWXYZ"
-    pan = f"AA{letters[n % 24]}{PAN_LETTER.get(entity_type, 'C')}{letters[(n * 7) % 24]}{1000 + n:04d}{letters[(n * 3) % 24]}"
+    pan = f"AA{letters[n % 24]}{PAN_LETTER.get(entity_type, 'C')}{initial.upper()}{1000 + n:04d}{letters[(n * 3) % 24]}"
     gstin = f"{state_code}{pan}1Z"
     gstin += gstin_check_char(gstin)
     account = f"{50100000000000 + n * 7919}"

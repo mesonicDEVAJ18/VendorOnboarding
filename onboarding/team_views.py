@@ -385,6 +385,7 @@ SIDE_BY_SIDE = {
     "CROSS_HOLDER_NAME": ("Bank account holder", "Company", [
         ("Name", "holder", "legal_name"), ("Normalised", "holder_normalised", "legal_normalised")]),
     "INTAKE_SENDER": ("Sent from", "Invited address", [("Email", "senders", "invited")]),
+    "CROSS_PAN_NAME": ("PAN", "Legal name", [("Letter", "pan_letter", "name_letter"), ("Value", "pan", "legal_name")]),
 }
 REVIEW_HISTORY = 10
 

@@ -60,23 +60,23 @@ def fixtures() -> list[Fixture]:
             "edge1_pan_gstin", "Kestrel Logistics", "accounts@kestrel.example",
             "Edge 1: PAN and GSTIN both valid, but the PAN inside the GSTIN is another one.",
             india(legal_name="Kestrel Logistics Pvt Ltd", trade_name="", account_holder_name="Kestrel Logistics Pvt Ltd",
-                  **{**samples.india_ids(2), "tax_ids": [
-                      {"type": "PAN", "value": samples.india_ids(3)["tax_ids"][0]["value"]},
-                      samples.india_ids(2)["tax_ids"][1]]}),
+                  **{**samples.india_ids(2, initial="K"), "tax_ids": [
+                      {"type": "PAN", "value": samples.india_ids(3, initial="K")["tax_ids"][0]["value"]},
+                      samples.india_ids(2, initial="K")["tax_ids"][1]]}),
             samples.INDIA_DOCUMENTS, expected=Vendor.Status.UNDER_REVIEW,
         ),
         Fixture(
             "edge2a_suffixes", "Harbor Foods", "billing@harborfoods.example",
             "Edge 2a: bank says HARBOR FOODS PRIVATE LIMITED, form says Harbor Foods Pvt. Ltd.: passes.",
             india(legal_name="Harbor Foods Pvt. Ltd.", trade_name="", account_holder_name="HARBOR FOODS PRIVATE LIMITED",
-                  **samples.india_ids(4)),
+                  **samples.india_ids(4, initial="H")),
             samples.INDIA_DOCUMENTS, expected=Vendor.Status.APPROVED,
         ),
         Fixture(
             "edge2b_individual", "Lotus Interiors", "hello@lotusinteriors.example",
             "Edge 2b: the account is held by an individual, Rahul Sharma.",
             india(legal_name="Lotus Interiors Pvt Ltd", trade_name="", account_holder_name="Rahul Sharma",
-                  **samples.india_ids(5)),
+                  **samples.india_ids(5, initial="L")),
             samples.INDIA_DOCUMENTS, expected=Vendor.Status.UNDER_REVIEW,
         ),
         Fixture(
@@ -84,7 +84,7 @@ def fixtures() -> list[Fixture]:
             "Edge 3: pending for a missing GST certificate; the full resubmission also swaps the bank account "
             "and waits for the certificate, then one run takes both.",
             india(legal_name="Orbit Packaging Pvt Ltd", trade_name="", account_holder_name="Orbit Packaging Pvt Ltd",
-                  **samples.india_ids(6)),
+                  **samples.india_ids(6, initial="O")),
             ("PAN_orbit.pdf", "BANK_orbit.pdf"), expected=Vendor.Status.UNDER_REVIEW,
             resubmission={
                 "sections": ["bank", "documents"],
@@ -98,7 +98,7 @@ def fixtures() -> list[Fixture]:
             "edge4_unknown_sender", "Saffron Textiles", "owner@saffrontextiles.example",
             "Edge 4: documents arrive from an address that wasn't invited; they are held.",
             india(legal_name="Saffron Textiles Pvt Ltd", trade_name="", account_holder_name="Saffron Textiles Pvt Ltd",
-                  **samples.india_ids(7)),
+                  **samples.india_ids(7, initial="S")),
             samples.INDIA_DOCUMENTS, sender="assistant@gmail.example", expected=Vendor.Status.SUBMITTED,
             then=["Confirm or decline on the status page: confirmed -> processed; declined or 5 days -> review"],
         ),
@@ -107,7 +107,7 @@ def fixtures() -> list[Fixture]:
             "Edge 4, declined: documents from an unknown address are held; the invited address says it doesn't "
             "know the sender, then sends its own documents. The run goes to review.",
             india(legal_name="Marigold Exports Pvt Ltd", trade_name="", account_holder_name="Marigold Exports Pvt Ltd",
-                  **samples.india_ids(9)),
+                  **samples.india_ids(9, initial="M")),
             samples.INDIA_DOCUMENTS, sender="billing@marigold-payments.example", decline_sender=True,
             later_documents=samples.INDIA_DOCUMENTS, expected=Vendor.Status.UNDER_REVIEW,
         ),
@@ -116,7 +116,7 @@ def fixtures() -> list[Fixture]:
             "Hard fraud signal: the bank account already belongs to Acme Technologies (the clean fixture). "
             "Rejected without review; generic email; archived.",
             india(legal_name="Copper Leaf Traders Pvt Ltd", trade_name="", account_holder_name="Copper Leaf Traders Pvt Ltd",
-                  **{**samples.india_ids(10), **{k: samples.india_ids(1)[k] for k in
+                  **{**samples.india_ids(10, initial="C"), **{k: samples.india_ids(1)[k] for k in
                                                  ("account_number", "account_number_confirm", "bank_id_value")}}),
             samples.INDIA_DOCUMENTS, expected=Vendor.Status.REJECTED,
         ),

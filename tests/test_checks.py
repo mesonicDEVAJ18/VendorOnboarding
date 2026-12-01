@@ -33,7 +33,7 @@ def test_clean_indian_company_is_approved(vendor):
     expected = {"INTAKE_SENDER", "INTAKE_FILE_TYPES", "COMPLETE_FIELDS", "COMPLETE_DOCUMENTS", "FORMAT_PAN",
                 "FORMAT_GSTIN", "FORMAT_TAX_ID", "FORMAT_BANK_ID", "FORMAT_ACCOUNT_NUMBER", "FORMAT_ACCOUNT_MATCH",
                 "FORMAT_EMAIL", "FORMAT_PHONE", "CROSS_PAN_GSTIN", "CROSS_GSTIN_STATE", "CROSS_PAN_ENTITY",
-                "CROSS_HOLDER_NAME", "DOC_EXPIRY", "RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID",
+                "CROSS_HOLDER_NAME", "CROSS_PAN_NAME", "DOC_EXPIRY", "RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID",
                 "RISK_DETAILS_CHANGED", "RISK_RESUBMISSIONS"}
     assert set(results) == expected
 
@@ -160,3 +160,30 @@ def test_clock_drives_expiry(vendor, clock):
     clock.advance(timedelta(days=45))
     results = run(vendor, samples.german_gmbh(trc_expiry=expiry), samples.GENERIC_DOCUMENTS)
     assert results["DOC_EXPIRY"].outcome == Outcome.WARN  # 15 days left on the moved clock
+
+
+@pytest.mark.parametrize("legal_name, entity, outcome", [
+    ("Acme Technologies Pvt Ltd", "company", Outcome.PASS),  # ACME_PAN AAACA1234F: 5th letter A
+    ("M/s. The Acme Co", "company", Outcome.PASS),  # prefixes ignored
+    ("Zenith Technologies Pvt Ltd", "company", Outcome.REVIEW),  # someone else's PAN
+    ("Zenith Partners LLP", "llp_partnership", Outcome.REVIEW),
+    ("3M India Ltd", "company", Outcome.PASS),  # not a letter: nothing to compare
+])
+def test_pan_5th_letter_is_the_names_initial(vendor, legal_name, entity, outcome):
+    pan = samples.ACME_PAN if entity == "company" else "AAAFA1234F"
+    values = samples.india_company(legal_name=legal_name, trade_name="", account_holder_name=legal_name,
+                                   entity_type=entity, tax_ids=[{"type": "PAN", "value": pan}],
+                                   gst_registered=False, gst_declaration=True)
+    result = run(vendor, values)["CROSS_PAN_NAME"]
+    assert result.outcome == outcome
+    if outcome == Outcome.REVIEW:
+        assert result.vendor_message == "" and result.evidence["pan_letter"] == "A"
+        assert result.evidence["name_letter"] == "Z" and "may belong to another entity" in result.internal_note
+
+
+def test_pan_name_skips_individuals_and_other_countries(vendor):
+    values = samples.india_company(entity_type="individual", legal_name="Zoya Khan",
+                                   tax_ids=[{"type": "PAN", "value": "AAAPA1234F"}])
+    assert run(vendor, values)["CROSS_PAN_NAME"].internal_note.startswith("Not applicable")
+    other = Vendor.objects.create(name="Beispiel", invited_email="b@example.com")
+    assert run(other, samples.german_gmbh(), samples.GENERIC_DOCUMENTS)["CROSS_PAN_NAME"].outcome == Outcome.PASS
