@@ -4,12 +4,13 @@ Each check compares only well-formed values; a malformed one is stage 2's fix.
 """
 
 from django.utils.translation import gettext as _
+from django_countries import countries
 
 from ...models import Stage, Submission
 from .. import validators as v
 from ..engine import check, fix, passed, review
 from ..names import names_match, normalise
-from ..packs import GSTIN, INDIA, INDIA_STATES, PAN
+from ..packs import GSTIN, IBAN_COUNTRIES, INDIA, INDIA_STATES, PAN
 
 E = Submission.EntityType
 
@@ -124,3 +125,64 @@ def cross_pan_name(ctx):
             pan=pan, pan_letter=pan_letter, name_letter=name_letter, legal_name=sub.legal_name,
         )
     return passed(f"PAN {pan} carries {pan_letter}, the first letter of {sub.legal_name!r}.")
+
+
+# Where a bank identifier type places the bank (SWIFT carries its country in characters 5–6).
+BANK_ID_COUNTRY = {"ifsc": "IN", "routing": "US", "sort_code": "GB"}
+
+
+def _country(code: str) -> str:
+    return str(countries.name(code) or code)
+
+
+def _bank_points_to(sub) -> list[tuple[str, str, str]]:
+    """(country, what says so, flagged field) for each bank detail that names a country."""
+    found = []
+    number = v.compact(sub.account_number or "").upper()
+    if sub.bank_country in IBAN_COUNTRIES and number[:2].isalpha():
+        found.append((number[:2], f"IBAN {number[:2]}…", "account_number"))
+    kind, value = sub.bank_id_type, v.compact(sub.bank_id_value or "").upper()
+    if kind in BANK_ID_COUNTRY and value:
+        found.append((BANK_ID_COUNTRY[kind], f"{kind.upper()} {value}", "bank_id_value"))
+    elif kind == "swift" and v.is_swift(value):
+        found.append((value[4:6], f"SWIFT {value}", "bank_id_value"))
+    return found
+
+
+@check("CROSS_BANK_COUNTRY", Stage.CROSS_FIELD, title="Bank details match the bank country")
+def cross_bank_country(ctx):
+    """The IBAN prefix and the bank identifier must point to the declared bank country (issue 4.8)."""
+    sub = ctx.submission
+    if not sub.bank_country:
+        return passed("Nothing to compare: no bank country (stage 1 asks for it).")
+    wrong = [(c, what, f) for c, what, f in _bank_points_to(sub) if c != sub.bank_country]
+    if wrong:
+        country, what, _field = wrong[0]
+        return fix(
+            _("Your bank details point to %(found)s, but you chose %(declared)s as the bank's country. Check both.")
+            % {"found": _country(country), "declared": _country(sub.bank_country)},
+            f"{', '.join(w for _, w, _ in wrong)} point(s) to {', '.join(sorted({c for c, _, _ in wrong}))}, "
+            f"but the bank country is {sub.bank_country}.",
+            fields=["bank_country", *dict.fromkeys(f for _, _, f in wrong)],
+            bank_country=sub.bank_country, points_to=sorted({c for c, _, _ in wrong}),
+            details=[w for _, w, _ in wrong],
+        )
+    named = _bank_points_to(sub)
+    if not named:
+        return passed(f"Bank country {sub.bank_country}; no detail names another country.")
+    return passed(f"{', '.join(w for _, w, _ in named)} match bank country {sub.bank_country}.")
+
+
+@check("CROSS_BANK_ABROAD", Stage.CROSS_FIELD, title="Bank account in the country of registration")
+def cross_bank_abroad(ctx):
+    """An account abroad is a classic way to redirect payments: a person looks (issue 4.8)."""
+    sub = ctx.submission
+    if not sub.bank_country or not sub.country:
+        return passed("Nothing to compare: country of registration or bank country missing.")
+    if sub.bank_country != sub.country:
+        return review(
+            f"Bank account in {sub.bank_country} ({_country(sub.bank_country)}) for a company registered in "
+            f"{sub.country} ({_country(sub.country)}).",
+            fields=["bank_country"], bank_country=sub.bank_country, registered_in=sub.country,
+        )
+    return passed(f"Bank account and registration are both in {sub.country}.")

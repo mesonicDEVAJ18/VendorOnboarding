@@ -33,7 +33,7 @@ def test_clean_indian_company_is_approved(vendor):
     expected = {"INTAKE_SENDER", "INTAKE_FILE_TYPES", "COMPLETE_FIELDS", "COMPLETE_DOCUMENTS", "FORMAT_PAN",
                 "FORMAT_GSTIN", "FORMAT_TAX_ID", "FORMAT_BANK_ID", "FORMAT_ACCOUNT_NUMBER", "FORMAT_ACCOUNT_MATCH",
                 "FORMAT_EMAIL", "FORMAT_PHONE", "CROSS_PAN_GSTIN", "CROSS_GSTIN_STATE", "CROSS_PAN_ENTITY",
-                "CROSS_HOLDER_NAME", "CROSS_PAN_NAME", "DOC_EXPIRY", "RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID",
+                "CROSS_HOLDER_NAME", "CROSS_PAN_NAME", "CROSS_BANK_COUNTRY", "CROSS_BANK_ABROAD", "DOC_EXPIRY", "RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID",
                 "RISK_DETAILS_CHANGED", "RISK_RESUBMISSIONS"}
     assert set(results) == expected
 
@@ -187,3 +187,29 @@ def test_pan_name_skips_individuals_and_other_countries(vendor):
     assert run(vendor, values)["CROSS_PAN_NAME"].internal_note.startswith("Not applicable")
     other = Vendor.objects.create(name="Beispiel", invited_email="b@example.com")
     assert run(other, samples.german_gmbh(), samples.GENERIC_DOCUMENTS)["CROSS_PAN_NAME"].outcome == Outcome.PASS
+
+
+@pytest.mark.parametrize("changes, points_to", [
+    ({"bank_id_type": "ifsc", "bank_id_value": "HDFC0001234"}, "IN"),  # IFSC for a German bank
+    ({"bank_id_value": "BNPAFRPP"}, "FR"),  # SWIFT of a French bank
+    ({"account_number": "FR1420041010050500013M02606", "account_number_confirm": "FR1420041010050500013M02606"}, "FR"),
+])
+def test_bank_details_must_point_to_the_bank_country(vendor, changes, points_to):
+    result = run(vendor, samples.german_gmbh(**changes), samples.GENERIC_DOCUMENTS)["CROSS_BANK_COUNTRY"]
+    assert result.outcome == Outcome.FIX
+    assert result.evidence["points_to"] == [points_to] and "bank_country" in result.fields
+    assert "but you chose Germany as the bank's country" in result.vendor_message
+
+
+def test_clean_bank_details_match_their_country(vendor):
+    results = run(vendor, samples.german_gmbh(), samples.GENERIC_DOCUMENTS)
+    assert results["CROSS_BANK_COUNTRY"].outcome == Outcome.PASS
+    assert results["CROSS_BANK_ABROAD"].outcome == Outcome.PASS
+
+
+def test_an_account_abroad_goes_to_review(vendor):
+    values = samples.german_gmbh(country="AT", state_region="Wien")  # Austrian company, German account
+    result = run(vendor, values, samples.GENERIC_DOCUMENTS)["CROSS_BANK_ABROAD"]
+    assert result.outcome == Outcome.REVIEW and result.vendor_message == ""
+    assert result.evidence == {"bank_country": "DE", "registered_in": "AT"}
+    assert vendor.status == S.UNDER_REVIEW
