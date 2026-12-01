@@ -1,0 +1,380 @@
+VENDOR ONBOARDING: WHERE THE BUILD DEVIATES FROM THE DOCS
+=========================================================
+
+Compared against docs/design.pdf (behaviour, rules, data model),
+docs/Zamp_Design_Study.pdf (UI/UX) and Zamp Case Study.md (the brief).
+Last updated 1 December 2026, after issue #68.
+
+Each entry gives:
+  Docs   what the document says (with section or page)
+  Built  what the app does now
+  Why    the reason, in one line
+  Who    owner  = decided by the project owner
+         agent  = judgement call made during the build; open to change
+         fix    = came from a bug-fix issue
+  Where  code or issue
+
+AGENTS.md records the same decisions in more detail. When the build
+departs from a PDF again, add an entry here.
+
+
+----------------------------------------------------------------------
+1. design.pdf: BEHAVIOUR, RULES AND FLOWS
+----------------------------------------------------------------------
+
+1.1 How a document's type is found
+   Docs:  Attachment types are identified by a file name prefix: PAN,
+          GST, BANK, MSME, INSURANCE (§2, §6 stage 0).
+   Built: A type word anywhere in the file name, as a whole word, in
+          any case ("acme-pan.pdf", "Acme GST certificate.pdf"). Two
+          types or none means UNKNOWN. The vendor can also set any
+          document's type on the status page.
+   Why:   Vendors don't rename files to a strict prefix.
+   Who:   owner
+   Where: onboarding/intake.py classify(); pipeline.assign_document_types();
+          commit 69a8419
+
+1.2 When the pipeline runs
+   Docs:  The whole pipeline runs on every submission; a correction
+          creates a new version and the full pipeline re-runs (§6, §7
+          Flow 3).
+   Built: Every check runs only once everything asked for is in.
+          Before the first decision, that means the form and the first
+          documents email: one run, whichever arrives last. While action
+          is needed, it means every item on the pending email's fix list.
+          Inputs that complete nothing are stored and wait. Under review,
+          a new or retyped document re-runs at once. After a final status
+          nothing re-runs. When a run happens, all six stages still run
+          on the complete submission.
+   Why:   Avoids half-finished runs and a pending email per input.
+   Who:   owner
+   Where: onboarding/expected.py; pipeline._advance(); commit c87efc6
+
+1.3 What counts as a version
+   Docs:  Each submission (initial, correction, full resubmission,
+          renewal) is stored as a new version (§6, §9).
+   Built: A version is created only by a verification run. A correction
+          sent before the rest of the fix list waits as a
+          StagedCorrection and becomes part of the next run's version.
+          There is an extra kind, "documents", for a re-run with the same
+          fields and new files.
+   Why:   Every version is then exactly one run of every check.
+   Who:   owner (with 1.2)
+   Where: onboarding/models.py StagedCorrection, Submission.Kind
+
+1.4 Extra vendor statuses
+   Docs:  Statuses are approved, pending (action needed / under review),
+          rejected and auto-closed (§6, §10).
+   Built: There are also "invited" (no form yet) and "submitted" (form in,
+          waiting for documents). The status page is live from the invite
+          and shows every stage as waiting.
+   Why:   The tracker and status page need a state before any decision.
+   Who:   agent
+   Where: Vendor.Status; onboarding/views.py vendor_status
+
+1.5 Vendor link lifetime
+   Docs:  Signed, expiring links scoped to the vendor (§2, §7 Flow 1).
+   Built: Every link lasts 5 days. Form and correction links work once.
+          Status links can be reused and never cancel each other: issuing
+          a new form or correction link expires the old ones, but status
+          links stay valid.
+   Why:   Each email carries a status link; if a new one cancelled the old
+          ones, the page the vendor had open would stop working.
+   Who:   fix (2.9)
+   Where: onboarding/access.py
+
+1.6 Where finished documents are kept
+   Docs:  At finalisation the attachments are downloaded and archived
+          (§2, §7 Flow 2); "in Postgres, with a downloadable record pack"
+          (§13, proposed).
+   Built: Only hashes are kept. At finalisation each file is downloaded
+          once to verify its SHA-256 and stamped archived, but its bytes
+          are not stored. The record pack zip is built on demand,
+          fetching each file from Gmail again and checking its hash.
+   Why:   Render's free tier has no persistent disk, and its Postgres is
+          limited to 1 GB.
+   Who:   owner (2.7)
+   Where: onboarding/archive.py
+
+1.7 The onboarding tracker
+   Docs:  "Django admin as the onboarding tracker" (§4).
+   Built: The tracker is a set of custom team pages: /tracker/, the
+          vendor page, the stage step-through, /audit/ and /review/. The
+          Django admin stays as the raw data view.
+   Why:   The design study's reviewer view (p.11) needs a KPI strip,
+          stage counters and reasons that the admin can't show.
+   Who:   agent (2.11)
+   Where: onboarding/team_views.py, onboarding/tracker.py
+
+1.8 RISK_DETAILS_CHANGED compares with every earlier version
+   Docs:  "Bank, PAN or GSTIN changed from the previous version" →
+          review (§6 stage 5).
+   Built: A change from a value in ANY earlier version goes to review,
+          even when the earlier value had been flagged to fix. Going from
+          blank to filled is not a change.
+   Why:   Otherwise a later documents-only run would wash out a bank swap.
+   Who:   owner (3.3)
+   Where: onboarding/rules/checks/stage5.py details_changed
+
+1.9 What counts as a duplicate
+   Docs:  A bank account, PAN or GSTIN that belongs to another vendor →
+          reject; compared only against approved or in-progress vendors
+          (§6 stage 5, §7 Flow 4).
+   Built:
+          - A bank account is the account number plus the bank identifier
+            (type and value).
+          - Only each other vendor's latest version counts.
+          - The generic pack's national TAX_ID is also compared, but only
+            within the same country.
+   Why:   Indian account numbers repeat across banks; tax IDs repeat
+          across countries.
+   Who:   agent (4.1)
+   Where: stage5.py duplicate_bank, duplicate_tax_id
+
+1.10 "More than 3 resubmissions"
+   Docs:  More than 3 resubmissions → review (§6 stage 5).
+   Built: Counts correction and full-resubmission versions, including the
+          current one. Documents-only re-runs don't count.
+   Why:   Sending a missing file is not resubmitting.
+   Who:   agent (4.1)
+   Where: stage5.py resubmissions
+
+1.11 Unknown sender
+   Docs:  Unknown sender → review, documents held, confirmation sent to
+          the invited address (§6 stage 0). The vendor replies to confirm
+          or decline; no reply → review (§7 Flow 4, §8 case 4).
+   Built: The documents are held and a confirmation email goes to the
+          invited address only. While the hold is pending, the run does
+          NOT go to review: the held files are simply not processed. The
+          vendor answers with Yes / No buttons on the status page, not by
+          replying. Confirmed → the files are released into the pipeline.
+          Declined, or no answer within 5 days → INTAKE_SENDER sends the
+          run to review. Expiry is checked at every inbox poll.
+   Why:   Buttons are more reliable than parsing reply emails, and an
+          honest forwarded email shouldn't hold up the onboarding.
+   Who:   owner (4.4)
+   Where: onboarding/holds.py, SenderHold, stage0.py intake_sender
+
+1.12 A declined sender re-runs every check at once
+   Docs:  Not specified.
+   Built: A declined or expired hold forces a verification run
+          immediately, even if fix items are still outstanding (it skips
+          the expected-changes gate in 1.2). Before the form and the
+          vendor's own documents are in, the first run picks it up.
+   Why:   A declined sender is a risk signal; a person should look now.
+   Who:   agent (4.4)
+   Where: pipeline.sender_flagged()
+
+1.13 Who gets the review alert
+   Docs:  "The team is alerted" when a vendor goes under review (§6, §7
+          Flow 4).
+   Built: The alert goes to active reviewers only. If none is active it
+          goes to active admins; if nobody is active it is skipped and
+          audited. It is sent only when a vendor enters review, not on
+          every re-run while it stays there.
+   Why:   Reviewers act on it; repeat alerts are noise.
+   Who:   owner (reviewers only); agent (fallback, entry-only)
+   Where: onboarding/outcomes.py under_review, send_team_alert
+
+1.14 Reviewer notes
+   Docs:  The reviewer adds notes and can override (§3, §7 Flow 4).
+   Built: Every reviewer decision requires a note, which is stored on the
+          decision. There are no standalone notes.
+   Why:   The design study: "the override is logged with a note".
+   Who:   agent (4.3)
+   Where: onboarding/review.py decide()
+
+1.15 The override flag
+   Docs:  Approve or reject "with an override flag" (§3, §9).
+   Built: is_override is set when a reviewer approves past the risk
+          flags. A reviewer reject is not marked as an override.
+   Why:   Rejecting confirms the flag; approving overrules it.
+   Who:   agent (4.3)
+   Where: review.decide()
+
+1.16 The rejection email has no link
+   Docs:  Rejection email with a generic reason (§7 Flow 4).
+   Built: Generic text only, with no status link and no CTA.
+   Why:   After a rejection the status page shows no detail anyway.
+   Who:   agent (4.2)
+   Where: templates/email/rejection.*
+
+1.17 Eight checks not in the design
+   Docs:  §6 lists the stage 0-5 checks.
+   Built: These are added:
+          CROSS_PAN_NAME             review  PAN 5th letter ≠ name initial
+          CROSS_BANK_COUNTRY         fix     IBAN/SWIFT/IFSC country ≠ bank
+                                             country
+          CROSS_BANK_ABROAD          review  bank country ≠ registration
+          DOC_REUSED                 fix     one file sent as two types
+          RISK_DOCUMENT_REUSED       review  same file as another vendor
+          RISK_SHARED_CONTACT        review  phone/email/address shared
+          RISK_PREVIOUSLY_REJECTED   review  IDs from a rejected vendor
+          RISK_SANCTIONS             review  name on the OFAC SDN list
+          The OFAC list ships with the app as
+          onboarding/rules/data/ofac_sdn.csv and is refreshed with
+          manage.py update_sanctions. Runs read it offline.
+          Document reuse and the bank-country checks are each split into
+          two codes, so every code has one outcome and only stage 5
+          queries the database.
+   Why:   The brief stresses subtle cross-field inconsistencies and fraud
+          or compliance risk.
+   Who:   owner (which checks); agent (outcomes, splits, matching rules)
+   Where: onboarding/rules/checks/stage3-5.py; issues #63-#68
+
+1.18 Which rejected vendors count
+   Docs:  Not specified (an addition, see 1.17).
+   Built: RISK_PREVIOUSLY_REJECTED only counts vendors that were rejected
+          before this vendor was invited.
+   Why:   Otherwise an original vendor would be flagged by the copycat it
+          got rejected.
+   Who:   agent (#67)
+   Where: stage5.py _rejected_before
+
+1.19 "Expires within 30 days"
+   Docs:  Expires within 30 days → pass, with a renewal reminder
+          scheduled (§6 stage 4).
+   Built: The outcome is stored as "warn", which counts as a pass in the
+          decision and is listed in the approval email. Scheduling the
+          renewal reminder belongs to the daily job (Flow 5).
+   Why:   A distinct outcome lets the approval email and the daily job
+          find it.
+   Who:   agent (2.6)
+   Where: stage4.py doc_expiry
+
+1.20 Data model additions
+   Docs:  §9 data model.
+   Built:
+          - New tables: StagedCorrection (corrections waiting for the
+            rest of the fix list) and SenderHold (unknown-sender holds).
+          - Document: held flag, archived_at, a link to the email,
+            sha256 and size. No archived file (see 1.6).
+          - CheckResult: evidence and flagged fields, as well as the
+            notes and duration.
+          - EmailLog: processed_at, recipients and subject.
+          - ResubmissionRequest: a link to the run it opened.
+          - Document expiry dates are entered on the form and stored on
+            Submission (insurance_expiry, trc_expiry).
+            Document.expiry_date exists but is unused.
+   Why:   Each one supports a behaviour above.
+   Who:   agent
+   Where: onboarding/models.py, onboarding/migrations/
+
+1.21 Additions with no counterpart in the docs
+   Built:
+          - Throttles: status-page Refresh once per 30 s per vendor, team
+            Check inbox once per 15 s, new-link and forgot-password
+            emails once per 10 min.
+          - Team members log in by email and set their password from an
+            emailed link. There are no Django Groups; permissions come
+            only from the role. A break-glass superuser is created only
+            from the command line.
+          - A "Check inbox" button on team pages.
+          - Audit trail export as a .log file (#57).
+          - Vendor link pages send Referrer-Policy: same-origin
+            (commit 28f4251; "no-referrer" broke the form's CSRF check).
+   Who:   agent / fix
+   Where: onboarding/intake.py, accounts/, onboarding/access.py
+
+1.22 Gmail OAuth client type
+   Docs:  .env.example says "OAuth client type: Desktop app".
+   Built: A Web application client with the redirect
+          http://localhost:8080/. The refresh token is minted locally with
+          "gmail_authorize --port 8080".
+   Why:   The existing Google client was a web client; kept it.
+   Who:   owner (#14)
+   Where: onboarding/management/commands/gmail_authorize.py
+
+
+----------------------------------------------------------------------
+2. Zamp_Design_Study.pdf: UI/UX
+----------------------------------------------------------------------
+
+2.1 Primary CTA text
+   Docs:  The CTA is a black pill reading "Book Demo" (p.12).
+   Built: The pill names its action ("Invite vendor").
+   Who:   owner (AGENTS.md)
+
+2.2 "Prove it with numbers"
+   Docs:  Metrics in every headline area; claims are numbers (p.02, p.08).
+   Built: Numbers appear only when they are real data (KPIs, counts,
+          stage counters). No taglines or invented stats in the header,
+          footer or labels.
+   Who:   owner (commit 31050ba)
+
+2.3 Motion exception: the footer cat
+   Docs:  Product UI uses only 150-250 ms fades (p.07, p.12).
+   Built: Clicking the footer credit plays a sound and a cat slides in
+          from a random edge (250 ms; it just appears under reduced
+          motion). Team pages and the admin only; never on vendor pages.
+   Who:   owner (commit 88f44bf)
+   Where: static/js/cat.js, static/audio/meow.mp3
+
+2.4 "Invite vendor" pill
+   Docs:  The reviewer view shows the black "Invite vendor" pill (p.11).
+   Built: Only admins see it; reviewers can't invite.
+   Who:   agent (roles from design.pdf §3)
+
+2.5 Status pills
+   Docs:  Four pills: approved (olive), review (red tint), pending
+          (grey), rejected (ink). The mock-up shows an auto-closed vendor
+          with the "Rejected" pill (p.11).
+   Built: "Invited" and "Submitted" use the grey pill with their own
+          labels. Auto-closed uses the ink style but is labelled
+          "Auto-closed".
+   Who:   agent
+   Where: onboarding/templatetags/ui.py PILL_VARIANTS / PILL_LABELS
+
+2.6 Stage counter labels
+   Docs:  "3/6 FORMAT", "2/6 COMPLETE", "5/6 DOCS", "6/6 DONE" (p.11).
+   Built: The full stage names: "2/6 COMPLETENESS", "4/6 CROSS-FIELD",
+          "5/6 DOCUMENTS". When every check passes it shows "6/6 RISK",
+          not "DONE".
+   Who:   agent (2.11)
+   Where: onboarding/tracker.py stage_label
+
+2.7 Step accordion → vertical stage rail
+   Docs:  Step accordion: sticky title, large step names, an art card
+          that swaps per step (p.06).
+   Built: A vertical rail of six stages ending in the decision, with a
+          sticky detail card for the selected step and Prev / Play / Next.
+          The vendor status page uses the same rail.
+   Who:   owner (#62)
+   Where: templates/components/stage_rail.html, onboarding/rail.py
+
+2.8 "Verification run" instead of "version"
+   Docs:  design.pdf and the data model say "version".
+   Built: Pages say "Verification run 2 · Documents received". Code and
+          models keep Submission.version.
+   Who:   owner (#61)
+
+2.9 Header and footer details
+   Docs:  Nav bar and footer layout (p.06); nothing on member details.
+   Built: The header shows the member's full email (the font steps from
+          12 to 11 to 10 px as it gets longer, never truncated) above
+          their role. The footer has no clock and credits Devaj Rathore
+          with GitHub and LinkedIn links.
+   Who:   owner (#58, #59)
+
+2.10 Side-by-side evidence table
+   Docs:  Not in the study's component kit.
+   Built: A ".compare" hairline table on the review page (label | left |
+          right) for before/after and declared/found values.
+   Who:   agent (4.3)
+   Where: static/css/theme.css
+
+
+----------------------------------------------------------------------
+3. DOCS NOW OUT OF DATE
+----------------------------------------------------------------------
+These texts are stale; they are not decisions.
+
+- AGENTS.md, "Stack and platform": "Django admin is the onboarding
+  tracker" (see 1.7).
+- README.md: the "Status" line still says implementation is in progress,
+  and the feature list describes reminders, renewals and analytics as
+  done.
+- .env.example: "OAuth client type: Desktop app" (see 1.22).
+- design.pdf §13: "Where finalised documents live: in Postgres"
+  (see 1.6).
+- design.pdf §2 and §6: "file name prefix" (see 1.1).

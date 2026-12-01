@@ -19,6 +19,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 - Where the two overlap (for example, status colours), the design study decides how things **look** and the design document decides what **happens**.
 - If this file and the PDFs disagree, the PDFs win. Fix this file.
 - Don't change a documented decision on your own. Raise it with the user, and update this file once they agree.
+- [`docs/deviations.txt`](docs/deviations.txt) lists every place the build departs from the PDFs, with who decided it. Add an entry whenever that happens again.
 
 ## Repo map
 
