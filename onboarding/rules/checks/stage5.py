@@ -8,6 +8,8 @@
 - RISK_DOCUMENT_REUSED (issue 4.9): the same file as another vendor's → review.
 - RISK_SHARED_CONTACT (issue 4.10): the same phone, contact email or address as another
   approved or in-progress vendor → review.
+- RISK_SANCTIONS (issue 4.12): legal name, trade name or account holder on the OFAC SDN list
+  (shipped as rules/data/ofac_sdn.csv) → review.
 - RISK_DETAILS_CHANGED (issue 3.3): any change to the bank account, bank identifier,
   PAN or GSTIN → review (invariant 4).
 - RISK_RESUBMISSIONS (issue 4.1): more than 3 resubmissions → review.
@@ -20,6 +22,7 @@ import re
 from django.db.models import Max, OuterRef, Subquery
 
 from ...models import Decision, Document, Stage, Submission, Vendor
+from .. import sanctions
 from ..engine import check, passed, reject, review
 from ..packs import GSTIN, PAN, TAX_ID, tax_value
 
@@ -205,6 +208,39 @@ def shared_contact(ctx):
         return review(f"{'; '.join(notes)}.", fields=list(found), **evidence)
     shown = ", ".join(CONTACT_FIELDS[f][0].lower() for f, v in mine.items() if v)
     return passed(f"No other approved or in-progress vendor has this {shown}.")
+
+
+# field -> label, for the names screened against the sanctions list.
+SCREENED_NAMES = {"legal_name": "Legal name", "trade_name": "Trade name", "account_holder_name": "Account holder"}
+
+
+@check("RISK_SANCTIONS", Stage.RISK, title="Names not on the OFAC sanctions list")
+def sanctions_screen(ctx):
+    """Legal name, trade name and account holder against the OFAC SDN list, after normalising
+    (issue 4.12). A hit goes to review: a person compares the entry with the vendor."""
+    listed = sanctions.current()
+    hits, fields, evidence = [], [], {}
+    for field, label in SCREENED_NAMES.items():
+        name = getattr(ctx.submission, field) or ""
+        found = listed.match(name)
+        if not found:
+            continue
+        entry = found[0]
+        fields.append(field)
+        hits.append(f"{label} {name!r} matches {entry.name!r} ({entry.type}, {entry.program or 'no program'}, "
+                    f"SDN #{entry.ent_num}{', an alias' if entry.alias else ''})")
+        evidence[field] = name
+        evidence[f"{field}_matched"] = entry.name
+        evidence[f"{field}_program"] = entry.program
+        evidence[f"{field}_ent_num"] = entry.ent_num
+    if hits:
+        evidence["list_date"] = listed.downloaded
+        return review(f"{'; '.join(hits)} on the {sanctions.SOURCE} of {listed.downloaded}.", fields=fields, **evidence)
+    screened = [label.lower() for field, label in SCREENED_NAMES.items() if getattr(ctx.submission, field)]
+    if not screened:
+        return passed("Not applicable: no name to screen yet.")
+    return passed(f"No match for the {', '.join(screened)} on the {sanctions.SOURCE} of {listed.downloaded} "
+                  f"({len(listed.entries)} names and aliases).", list_date=listed.downloaded)
 
 
 # key -> (flagged field, label, reader). Compared as stored: the form already trims and upper-cases.

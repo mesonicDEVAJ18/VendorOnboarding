@@ -385,6 +385,9 @@ SIDE_BY_SIDE = {
     "CROSS_HOLDER_NAME": ("Bank account holder", "Company", [
         ("Name", "holder", "legal_name"), ("Normalised", "holder_normalised", "legal_normalised")]),
     "INTAKE_SENDER": ("Sent from", "Invited address", [("Email", "senders", "invited")]),
+    "RISK_SANCTIONS": ("Vendor", "Sanctions list", [
+        ("Legal name", "legal_name", "legal_name_matched"), ("Trade name", "trade_name", "trade_name_matched"),
+        ("Account holder", "account_holder_name", "account_holder_name_matched")]),
     "CROSS_BANK_ABROAD": ("Bank account", "Company", [("Country", "bank_country", "registered_in")]),
     "CROSS_PAN_NAME": ("PAN", "Legal name", [("Letter", "pan_letter", "name_letter"), ("Value", "pan", "legal_name")]),
 }
