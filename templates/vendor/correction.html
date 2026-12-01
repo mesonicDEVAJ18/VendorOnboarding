@@ -1,5 +1,5 @@
 {% extends "vendor/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% comment %}
 The correction form (issue 3.2). Only the fields the fix items flagged are shown, filled in with what was sent;
 every other field keeps its value (the server never reads it from the post). Documents are fixed by email.
@@ -33,7 +33,7 @@ Context: vendor, form, fields (unlocked: [{field, check}]), items (fix messages)
   {% endif %}
 
   {% if fields %}
-  <form class="form" method="post" novalidate>
+  <form class="form" method="post" data-keep-on-switch novalidate>
     {% csrf_token %}
     <fieldset class="fieldset card">
       <legend><span class="label">{% blocktranslate count n=fields|length %}1 field to fix{% plural %}{{ n }} fields to fix{% endblocktranslate %}</span></legend>
@@ -53,3 +53,5 @@ Context: vendor, form, fields (unlocked: [{field, check}]), items (fix messages)
   {% if resubmit_url %}<p class="secondary small">{% translate "Need to change something we didn't flag? Request a full resubmission: tell us what and why, and the whole form opens." %}</p>{% endif %}
 </section>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/language.js' %}" defer></script>{% endblock %}

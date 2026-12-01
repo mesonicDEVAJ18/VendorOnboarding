@@ -1,5 +1,5 @@
 {% extends "vendor/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% comment %}
 Resubmission request (issue 3.3): what the vendor wants to change outside the fix list, and why. It is granted
 automatically and logged, then the whole form opens on the same correction link. Context: vendor, form, correction_url.
@@ -19,7 +19,7 @@ automatically and logged, then the whole form opens on the same correction link.
   <ul class="notices" role="alert"><li class="notice notice--error">{% translate "Some answers need another look. They're marked below." %}</li></ul>
   {% endif %}
 
-  <form class="form" method="post" novalidate>
+  <form class="form" method="post" data-keep-on-switch novalidate>
     {% csrf_token %}
     <fieldset class="fieldset card">
       <legend><span class="label">{{ form.sections.label }}</span></legend>
@@ -38,3 +38,5 @@ automatically and logged, then the whole form opens on the same correction link.
   </form>
 </section>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/language.js' %}" defer></script>{% endblock %}

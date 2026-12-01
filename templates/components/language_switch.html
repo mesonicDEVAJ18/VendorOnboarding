@@ -1,0 +1,18 @@
+{% load i18n %}{% comment %}
+The vendor's language switcher (issue 6.1), in the vendor header on every page reached by a live link.
+request.language_url is set by onboarding.access.vendor_link. The choice is saved on the vendor
+(emails follow it). Works without JS: pick, then "Change". Pages with a form to fill also load
+static/js/language.js, which submits on change and keeps what was typed across the reload; the
+status page stays script-free (invariant 14).
+{% endcomment %}{% get_current_language as current_language %}{% get_available_languages as available_languages %}{% get_language_info_list for available_languages as language_options %}
+<form class="lang-switch" method="post" action="{{ request.language_url }}" data-lang-switch>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <label class="visually-hidden" for="lang-switch-select">{% translate "Language" %}</label>
+  <select class="lang-switch__select" id="lang-switch-select" name="language">
+    {% for option in language_options %}
+    <option value="{{ option.code }}" lang="{{ option.code }}"{% if option.code == current_language %} selected{% endif %}>{{ option.name_local }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="site-header__text-btn lang-switch__submit">{% translate "Change" %}</button>
+</form>

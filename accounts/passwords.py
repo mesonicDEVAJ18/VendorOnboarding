@@ -14,6 +14,7 @@ from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.db import connection, transaction
 from django.urls import reverse
+from django.utils import translation
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
@@ -59,14 +60,15 @@ def send_password_link(user, *, reason=INVITE, actor=None) -> EmailLog:
     """
     if reason not in (INVITE, RESET):
         raise ValueError(f"Unknown reason {reason!r}.")
-    email = render_email("email/team_password", {
-        "user": user,
-        "reason": reason,
-        "invited_by": actor if reason == INVITE and getattr(actor, "pk", None) else None,
-        "cta_url": password_link_url(user),
-        "cta_label": "Set your password" if reason == INVITE else "Choose a new password",
-        "days": link_lifetime_days(),
-    })
+    with translation.override("en"):  # team email: always English, whatever is active
+        email = render_email("email/team_password", {
+            "user": user,
+            "reason": reason,
+            "invited_by": actor if reason == INVITE and getattr(actor, "pk", None) else None,
+            "cta_url": password_link_url(user),
+            "cta_label": "Set your password" if reason == INVITE else "Choose a new password",
+            "days": link_lifetime_days(),
+        })
     log = get_gmail_service().send(
         to=user.email, subject=email.subject, text=email.text, html=email.html,
         kind=EmailLog.Kind.ACCOUNT if reason == INVITE else EmailLog.Kind.PASSWORD_RESET,

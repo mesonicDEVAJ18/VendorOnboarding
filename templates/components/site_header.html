@@ -10,7 +10,7 @@ Anonymous visitors (the admin login page) see the mark alone.
       {% include "components/mark.html" only %}
       <span></span>
       <div class="site-header__end">
-        {# Issue 6.1 adds the language switcher here. #}
+        {% if request.language_url %}{% include "components/language_switch.html" %}{% endif %}
         {% if vendor.reference %}<span class="site-header__meta">{{ vendor.reference }}</span>{% endif %}
       </div>
     {% else %}

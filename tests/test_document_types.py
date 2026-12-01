@@ -125,7 +125,7 @@ def test_finished_onboarding_shows_no_picker(client, unnamed_gst, status, captur
     with capture(execute=True):
         client.post(f"{status}documents/", {f"type-{scan.pk}": "GST"})
     html = client.get(status).content.decode()
-    assert "<select" not in html and "Save document types" not in html
+    assert f"type-{scan.pk}" not in html and "Save document types" not in html
     client.post(f"{status}documents/", {f"type-{scan.pk}": "BANK"})
     scan.refresh_from_db()
     assert scan.doc_type == "GST"

@@ -162,11 +162,17 @@ AUTH_PASSWORD_VALIDATORS = [
 
 
 # --- Internationalisation ---------------------------------------------------
-# Vendor-facing languages are added in issue 6.1. The team UI is always English.
+# Vendor pages and emails use the vendor's language (Vendor.language, set on the invite,
+# switchable from the vendor's header). The team UI and the admin are always English:
+# there is deliberately no LocaleMiddleware, so a browser's Accept-Language picks nothing.
+# Vendor views run under onboarding.access.in_vendor_language(); emails under
+# translation.override(vendor.language).
 
 LANGUAGE_CODE = "en"
-# Languages a vendor can be invited in. Issue 6.1 adds the rest (open item: which ones).
-LANGUAGES = [("en", "English")]
+# Languages a vendor can be invited in (decided in 6.1). English names: the invite form is team UI;
+# the vendor's switcher shows each one's own name.
+LANGUAGES = [("en", "English"), ("hi", "Hindi"), ("ta", "Tamil"), ("de", "German")]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = "Asia/Kolkata"
 USE_I18N = True
 USE_TZ = True

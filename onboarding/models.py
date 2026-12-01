@@ -114,6 +114,11 @@ class Vendor(models.Model):
     def __str__(self):
         return f"{self.reference or 'VND-?'} · {self.name}"
 
+    @property
+    def language_name(self) -> str:
+        """The vendor's language in English, for team pages ("Hindi", not "hi")."""
+        return dict(settings.LANGUAGES).get(self.language, self.language)
+
     @classmethod
     def from_db(cls, db, field_names, values):
         instance = super().from_db(db, field_names, values)

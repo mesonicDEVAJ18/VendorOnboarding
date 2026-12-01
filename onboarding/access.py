@@ -32,6 +32,8 @@ from django.conf import settings
 from django.core import signing
 from django.db import transaction
 from django.shortcuts import render
+from django.urls import reverse
+from django.utils import translation
 from django.views.decorators.cache import never_cache
 
 from . import clock
@@ -208,11 +210,38 @@ def _no_referrer(response):
     return response
 
 
+def vendor_language(vendor) -> str:
+    """The language a vendor's pages render in: theirs if we offer it, else the default (6.1)."""
+    codes = {code for code, _ in settings.LANGUAGES}
+    return vendor.language if vendor.language in codes else settings.LANGUAGE_CODE
+
+
+def in_vendor_language(vendor, render_page):
+    """Call ``render_page()`` under the vendor's language and label the response with it.
+
+    There is no LocaleMiddleware: the browser's Accept-Language never picks the language,
+    so team pages stay English and vendor pages follow ``vendor.language`` only.
+    """
+    language = vendor_language(vendor)
+    with translation.override(language):
+        response = render_page()
+    response["Content-Language"] = language
+    return response
+
+
 def render_link_error(request, error: LinkError, raw: str):
-    """The page for a link that cannot be used (issue 1.4)."""
+    """The page for a link that cannot be used (issue 1.4).
+
+    The invalid page names no vendor, so it stays in the default language; the
+    expired/used page is in the link's vendor's language.
+    """
     if isinstance(error, LinkInvalid) or error.token is None:
         return _no_referrer(render(request, "vendor/link_invalid.html", status=404))
     token = error.token
+    return in_vendor_language(token.vendor, lambda: _render_expired(request, error, token, raw))
+
+
+def _render_expired(request, error: LinkError, token: AccessToken, raw: str):
     return _no_referrer(render(request, "vendor/link_expired.html", {
         "vendor": token.vendor,
         "used": isinstance(error, LinkUsed),
@@ -227,8 +256,10 @@ def vendor_link(purpose):
     """Decorate a vendor view that takes ``<token>`` from the URL.
 
     The view only ever sees the link's own vendor: ``request.vendor`` and
-    ``request.access_token``. Unusable links get the expired/used page (410) or
-    the invalid page (404). Responses are never cached and never send a Referer to another site.
+    ``request.access_token``. It renders in the vendor's language (6.1), and
+    ``request.language_url`` is where the header's language switcher posts. Unusable
+    links get the expired/used page (410) or the invalid page (404). Responses are
+    never cached and never send a Referer to another site.
     """
     purpose = Purpose(purpose)
 
@@ -242,7 +273,9 @@ def vendor_link(purpose):
                 return render_link_error(request, error, token)
             request.vendor = access.vendor
             request.access_token = access
-            return _no_referrer(view(request, *args, **kwargs))
+            # The header's language switcher posts here (6.1).
+            request.language_url = reverse("vendor_language", args=[token])
+            return _no_referrer(in_vendor_language(access.vendor, lambda: view(request, *args, **kwargs)))
 
         return wrapped
 

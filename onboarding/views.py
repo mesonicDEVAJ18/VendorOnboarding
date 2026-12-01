@@ -8,12 +8,13 @@ from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils import translation
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from . import access, clock, expected, holds, intake, outcomes, pipeline, rail, renewals
-from .audit import record
+from .audit import record, snapshot
 from .emails import render_email
 from .gmail import get_gmail_service
 from .models import EmailLog, Outcome, Submission, Vendor
@@ -109,12 +110,58 @@ def new_link(request, token):
         "link_days": settings.VENDOR_LINK_TTL.days,
         "purpose": purpose,
     }
-    if log is not None and log.status == EmailLog.Status.FAILED:
-        response = render(request, "vendor/link_expired.html", {
-            **context, "token": token, "used": found.used_at is not None, "send_failed": True,
-        }, status=503)
-    else:
-        response = render(request, "vendor/link_sent.html", context)
+    def page():
+        if log is not None and log.status == EmailLog.Status.FAILED:
+            return render(request, "vendor/link_expired.html", {
+                **context, "token": token, "used": found.used_at is not None, "send_failed": True,
+            }, status=503)
+        return render(request, "vendor/link_sent.html", context)
+
+    response = access.in_vendor_language(vendor, page)
+    response["Referrer-Policy"] = access.REFERRER_POLICY
+    return response
+
+
+# --- The language switcher (issue 6.1) ----------------------------------------------------
+
+
+def _same_site_vendor_path(request, target) -> bool:
+    return bool(target) and target.startswith("/v/") and url_has_allowed_host_and_scheme(
+        target, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
+    )
+
+
+@never_cache
+@require_POST
+def vendor_language(request, token):
+    """The header's language switcher: works from any live link, whatever its purpose.
+
+    The choice is saved on the vendor, so later pages, emails and check messages follow
+    it. Messages already written (earlier runs, sent emails) keep their language.
+    """
+    found = access.find(token)
+    if found is None:
+        return access.render_link_error(request, access.LinkInvalid(), token)
+    try:
+        link = access.resolve(token, found.purpose)
+    except access.LinkError as error:
+        return access.render_link_error(request, error, token)
+
+    language = request.POST.get("language", "")
+    if language in dict(settings.LANGUAGES):
+        with transaction.atomic():
+            vendor = Vendor.objects.select_for_update().get(pk=link.vendor_id)
+            if vendor.language != language:
+                before = snapshot(vendor, ["language"])
+                vendor.language = language
+                vendor.save(update_fields=["language"])
+                record("vendor.language_changed", actor="vendor", target=vendor, before=before,
+                       after=snapshot(vendor, ["language"]))
+
+    target = request.POST.get("next", "")
+    if not _same_site_vendor_path(request, target):
+        target = access.link_path(link.purpose, token)
+    response = redirect(target)
     response["Referrer-Policy"] = access.REFERRER_POLICY
     return response
 

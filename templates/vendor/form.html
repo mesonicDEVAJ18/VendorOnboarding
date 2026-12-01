@@ -32,7 +32,7 @@ pipeline, not here, so every outcome traces to a named check.
   <ul class="notices" role="alert"><li class="notice notice--error">{% translate "Some answers need another look. They're marked below." %}</li></ul>
   {% endif %}
 
-  <form class="form" method="post" data-vendor-form novalidate>
+  <form class="form" method="post" data-vendor-form data-keep-on-switch novalidate>
     {% csrf_token %}
 
     <fieldset class="fieldset card">
@@ -118,4 +118,4 @@ pipeline, not here, so every outcome traces to a named check.
 </section>
 {% endblock %}
 
-{% block extra_js %}<script src="{% static 'js/vendor_form.js' %}" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/language.js' %}" defer></script><script src="{% static 'js/vendor_form.js' %}" defer></script>{% endblock %}

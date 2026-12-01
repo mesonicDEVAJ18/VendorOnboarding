@@ -266,3 +266,19 @@
   .site-header *, .site-footer * { transition-duration: 0s !important; }
   .peek-cat.is-out .cat__eyes { animation: none; }
 }
+
+/* --- Vendor language switcher (issue 6.1) -------------------------------------- */
+/* A quiet mono select beside the reference; "Change" shows only without JS. */
+.site-header .lang-switch { display: inline-flex; align-items: center; gap: 10px; margin: 0; }
+.site-header .lang-switch__select {
+  appearance: none;
+  height: 32px;
+  padding: 0 28px 0 12px;
+  border: .8px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--n50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%232d2d2d' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;
+  font: 400 13px/1 var(--font-sans);
+  color: var(--graphite);
+  cursor: pointer;
+}
+.site-header .lang-switch__select:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; }

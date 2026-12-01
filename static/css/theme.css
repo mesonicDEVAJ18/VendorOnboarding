@@ -543,3 +543,9 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
     scroll-behavior: auto !important;
   }
 }
+
+/* --- Indic scripts (issue 6.1) ------------------------------------------------- */
+/* Devanagari and Tamil join letters into clusters: the study's negative display tracking and the
+   mono labels' positive tracking pull them apart or overlap them. Geist has no glyphs for either,
+   so the browser falls back to the system's Indic font; keep its natural spacing. */
+html:lang(hi) *, html:lang(ta) * { letter-spacing: normal !important; }

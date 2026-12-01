@@ -98,7 +98,7 @@ def test_fix_items_are_emailed_and_corrected(client, journey, site):
     # 3. The correction form shows only what was flagged: phone, state, and the GSTIN choice.
     correction = link(mail, "fix")
     html = client.get(correction).content.decode()
-    shown = set(re.findall(r'<(?:input|select|textarea)[^>]*\sname="([a-z_]+)"', html)) - {"csrfmiddlewaretoken"}
+    shown = set(re.findall(r'<(?:input|select|textarea)[^>]*\sname="([a-z_]+)"', html)) - {"csrfmiddlewaretoken", "language", "next"}  # minus the header's language switcher
     assert shown == {"phone", "state_in", "gstin", "not_gst_registered", "gst_declaration"}
 
     # 4. Phone and state corrected (the GSTIN left as it was). The correction is kept, but no
