@@ -3,7 +3,7 @@ VENDOR ONBOARDING: WHERE THE BUILD DEVIATES FROM THE DOCS
 
 Compared against docs/design.pdf (behaviour, rules, data model),
 docs/Zamp_Design_Study.pdf (UI/UX) and Zamp Case Study.md (the brief).
-Last updated 1 December 2026, after issue #68.
+Last updated 1 December 2026, after Flow 5 (epic #6, issues #51, #39-#42).
 
 Each entry gives:
   Docs   what the document says (with section or page)
@@ -235,18 +235,24 @@ departs from a PDF again, add an entry here.
    Docs:  Expires within 30 days → pass, with a renewal reminder
           scheduled (§6 stage 4).
    Built: The outcome is stored as "warn", which counts as a pass in the
-          decision and is listed in the approval email. Scheduling the
-          renewal reminder belongs to the daily job (Flow 5).
-   Why:   A distinct outcome lets the approval email and the daily job
-          find it.
-   Who:   agent (2.6)
-   Where: stage4.py doc_expiry
+          decision and is listed in the approval email. Nothing is
+          scheduled at decision time: the daily job reads the expiry dates
+          on record each day and sends the renewal notices (see 1.26).
+   Why:   A distinct outcome lets the approval email find it; reading the
+          dates daily needs no scheduler and survives date changes.
+   Who:   agent (2.6, 5.4)
+   Where: stage4.py doc_expiry; onboarding/renewals.py
 
 1.20 Data model additions
    Docs:  §9 data model.
    Built:
           - New tables: StagedCorrection (corrections waiting for the
-            rest of the fix list) and SenderHold (unknown-sender holds).
+            rest of the fix list), SenderHold (unknown-sender holds) and
+            Renewal (an approved vendor's dated document up for renewal:
+            expiry on record, notices sent, new date, the renewal run).
+          - AccessToken: a fourth purpose, "renewal" (see 1.26).
+          - EmailLog: an "auto_closed" kind for the closing email.
+          - Every created_at comes from the injectable clock (see 1.28).
           - Document: held flag, archived_at, a link to the email,
             sha256 and size. No archived file (see 1.6).
           - CheckResult: evidence and flagged fields, as well as the
@@ -284,6 +290,99 @@ departs from a PDF again, add an entry here.
    Why:   The existing Google client was a web client; kept it.
    Who:   owner (#14)
    Where: onboarding/management/commands/gmail_authorize.py
+
+
+1.23 Reminder and auto-close timings
+   Docs:  A reminder after X days with no reply; auto-close after Y days
+          of silence; X and Y to decide (§7 Flow 5, §13).
+   Built: One reminder after 5 days of silence; auto-close after 14 days.
+   Why:   5 days is when the vendor's links expire, so the reminder brings
+          fresh ones; 14 matches the design study's "Silent for 14 days;
+          auto-closed".
+   Who:   owner (5.3)
+   Where: settings REMINDER_AFTER, AUTO_CLOSE_AFTER; onboarding/followup.py
+
+1.24 Who is "pending" and what "silent" means
+   Docs:  "Pending vendors" get the reminder and the auto-close (§7 Flow 5).
+   Built:
+          - Pending means invited (no form yet), submitted (no documents
+            yet) or action needed. Under review is the team's turn and is
+            never reminded or closed.
+          - Silence runs from the vendor's last action, the last status
+            change (the system asked something new) or a resent invite;
+            otherwise from the invite.
+          - One reminder per silence; a reminder that failed to send is
+            tried again the next day. It carries fresh links and only
+            what is still outstanding.
+          - The job closes before it reminds, so a vendor already past 14
+            days gets no last reminder.
+          - Auto-close stores a system Decision with the reason "Silent
+            for N days; auto-closed.", sends a closing email with no link
+            and archives, like a rejection.
+   Why:   Not specified; these keep every nudge tied to something the
+          vendor still owes.
+   Who:   agent (5.3)
+   Where: onboarding/followup.py; outcomes.auto_closed
+
+1.25 Daily job trigger and steps
+   Docs:  One daily job for reminders, auto-close and renewals; the
+          free-tier trigger to decide at deployment (§7 Flow 5, §13).
+   Built: A GitHub Actions schedule (09:00 IST) POSTs to /jobs/daily/
+          with a bearer token (DAILY_JOB_TOKEN; empty turns the endpoint
+          off). manage.py daily_job runs it by hand; --at runs it as of
+          another day (local checks and the demo only). The job also
+          expires overdue sender holds and reads the inbox. Each step is
+          idempotent and a failing step doesn't stop the rest.
+   Why:   Render's free tier has no cron; the workflow also wakes the
+          service and keeps a run log.
+   Who:   owner (trigger); agent (extra steps, --at)
+   Where: onboarding/daily.py; .github/workflows/daily-job.yml;
+          config/views.py daily_job
+
+1.26 How a renewal works
+   Docs:  A renewal email before a document expires; the new document is
+          emailed as before and runs the full pipeline (§7 Flow 5).
+   Built:
+          - Notices go out 30 and 7 days before the expiry date on record
+            (one only if first seen within 7 days).
+          - The email carries a single-use renewal link (/v/renew/) where
+            the vendor enters the new expiry date; the file comes by email.
+          - Once both are in, one "renewal" version runs every check.
+            Approved again sends the approval email as "Renewal accepted"
+            and archives the new file.
+          - A file from an approved vendor with no renewal open is stored
+            and changes nothing. Files from an unknown sender during a
+            renewal are not held for confirmation, as for any finished
+            onboarding.
+   Why:   Expiry dates live on the submission (1.20), so a renewal needs a
+          new date as well as a file.
+   Who:   owner (30/7 days); agent (renewal link, wording, unknown sender)
+   Where: onboarding/renewals.py; pipeline._renewal_version();
+          views.vendor_renewal
+
+1.27 A renewal that never comes
+   Docs:  Not specified.
+   Built: On the expiry date, with the renewal still open, it lapses and
+          every check runs on the details on record. DOC_EXPIRY fails, the
+          vendor moves from approved to action needed and gets the pending
+          email; Flow 3, the reminders and the auto-close then apply. An
+          approved vendor can therefore end up auto-closed.
+   Why:   An expired certificate shouldn't stay approved silently; reusing
+          the pipeline keeps the outcome traced to a named check.
+   Who:   owner (5.4)
+   Where: renewals.expiry_run(); pipeline.expiry_run()
+
+1.28 Every timestamp follows the controllable clock
+   Docs:  The daily job reads the time from a controllable clock (§11,
+          invariant 13).
+   Built: Not just the job: every model's created_at defaults to the
+          clock, so records made after time travel carry the moved time.
+          Anything sorted by time also sorts by id, as frozen time can
+          give two records the same timestamp.
+   Why:   Silence and renewal windows compare created_at with the clock;
+          mixing real and moved time broke them.
+   Who:   agent (5.1)
+   Where: onboarding/clock.py; onboarding/models.py; migration 0013
 
 
 ----------------------------------------------------------------------
@@ -372,9 +471,12 @@ These texts are stale; they are not decisions.
 - AGENTS.md, "Stack and platform": "Django admin is the onboarding
   tracker" (see 1.7).
 - README.md: the "Status" line still says implementation is in progress,
-  and the feature list describes reminders, renewals and analytics as
-  done.
+  and the feature list describes analytics as done (reminders, auto-close
+  and renewals now are, Flow 5).
 - .env.example: "OAuth client type: Desktop app" (see 1.22).
 - design.pdf §13: "Where finalised documents live: in Postgres"
   (see 1.6).
 - design.pdf §2 and §6: "file name prefix" (see 1.1).
+- design.pdf §13: "Reminder timings: X and Y days to decide" and "Daily
+  job trigger on the free tier: to decide at deployment" (see 1.23, 1.25).
+- design.pdf §6 stage 4: "renewal reminder scheduled" (see 1.19).
