@@ -121,9 +121,19 @@ def fixtures() -> list[Fixture]:
             samples.INDIA_DOCUMENTS, expected=Vendor.Status.REJECTED,
         ),
         Fixture(
+            "expiring", "Cedar Insurance Brokers", "ops@cedarbrokers.example",
+            "Approved, with an insurance certificate that expires in 20 days: the daily job sends the renewal "
+            "notice (5.4).",
+            india(legal_name="Cedar Insurance Brokers Pvt Ltd", trade_name="",
+                  account_holder_name="Cedar Insurance Brokers Pvt Ltd",
+                  insurance_expiry=clock.now().date() + timedelta(days=20), **samples.india_ids(11, initial="C")),
+            (*samples.INDIA_DOCUMENTS, "INSURANCE_cedar.pdf"), expected=Vendor.Status.APPROVED,
+            then=["manage.py daily_job: renewal notice; --at the expiry date: action needed"],
+        ),
+        Fixture(
             "invited_only", "Nimbus Analytics", "team@nimbus.example",
             "Invited, nothing back yet: every stage waits.", expected=Vendor.Status.INVITED,
-            then=["5.3: reminder after X days, auto-close after Y"],
+            then=["manage.py daily_job --at +5 days: reminder; --at +14 days: auto-closed"],
         ),
     ]
 

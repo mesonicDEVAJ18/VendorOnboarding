@@ -1,0 +1,18 @@
+{% extends "email/base.html" %}
+{% load i18n %}
+{% comment %}Renewal notice (issue 5.4): 30 and 7 days before a dated document expires. A renewal link for the new
+expiry date (CTA) and how to send the file. Translated (6.2).{% endcomment %}
+{% block preheader %}{% translate "Enter the new expiry date and reply with the new file." %}{% endblock %}
+{% block heading %}{% translate "Time to renew" %}{% endblock %}
+{% block content %}
+<p style="margin:0 0 16px 0;">{% blocktranslate with name=vendor.name %}{{ name }} is approved. A document on record expires soon:{% endblocktranslate %}</p>
+<ul style="margin:0 0 16px 0;padding-left:20px;">{% for item in items %}<li style="margin:0 0 8px 0;color:#171717;">{{ item.label }} <span style="font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;">{{ item.type }}</span> · {% blocktranslate with date=item.expires_on count n=item.days_left %}expires on {{ date }}, in {{ n }} day{% plural %}expires on {{ date }}, in {{ n }} days{% endblocktranslate %}</li>{% endfor %}</ul>
+<p style="margin:0 0 8px 0;color:#171717;">{% translate "To renew it:" %}</p>
+<ol style="margin:0 0 16px 0;padding-left:20px;">
+  <li>{% translate "Enter the new expiry date with the link below." %}</li>
+  <li>{% translate "Reply to this email with the new file attached. Put its type in the file name, for example INSURANCE_acme.pdf." %}</li>
+</ol>
+<p style="margin:0 0 16px 0;">{% translate "Every check runs again once both are in. If nothing arrives by the expiry date, we'll ask you to fix it before your onboarding is complete again." %}</p>
+<p style="margin:0 0 16px 0;color:#858585;">{% blocktranslate count days=days %}The link works for {{ days }} day and works once.{% plural %}The link works for {{ days }} days and works once.{% endblocktranslate %}</p>
+<p style="margin:0;"><a href="{{ status_url }}" style="color:#2d2d2d;text-decoration:underline;">{% translate "See your status" %} →</a></p>
+{% endblock %}

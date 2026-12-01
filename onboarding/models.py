@@ -421,6 +421,7 @@ class AccessToken(models.Model):
         FORM = "form", "Form"
         CORRECTION = "correction", "Correction"
         STATUS = "status", "Status"
+        RENEWAL = "renewal", "Renewal"
 
     vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="access_tokens")
     purpose = models.CharField(max_length=16, choices=Purpose.choices)
@@ -503,6 +504,44 @@ class StagedCorrection(models.Model):
 
     def __str__(self):
         return f"{self.vendor.reference} staged {self.kind}"
+
+
+class Renewal(models.Model):
+    """An approved vendor's dated document coming up for renewal (issue 5.4).
+
+    Opened by the daily job 30 days before ``expires_on``. ``notices`` counts the renewal
+    emails sent (1 at 30 days, 2 at 7). The vendor enters ``new_expiry`` on the renewal
+    link and emails the new file; the run that takes both fills ``submission`` (done).
+    Still open on the expiry date, it lapses and the checks run on the old date.
+    """
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        DONE = "done", "Renewed"
+        LAPSED = "lapsed", "Lapsed"
+
+    vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="renewals")
+    doc_type = models.CharField(max_length=16, choices=DocumentType.choices)
+    expires_on = models.DateField(help_text="The expiry date on record when the renewal opened.")
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN, db_index=True)
+    notices = models.PositiveSmallIntegerField(default=0, help_text="Renewal emails sent: 1 at 30 days, 2 at 7.")
+    new_expiry = models.DateField(null=True, blank=True, help_text="Entered by the vendor on the renewal link.")
+    date_entered_at = models.DateTimeField(null=True, blank=True)
+    submission = models.ForeignKey(
+        Submission, on_delete=models.PROTECT, null=True, blank=True, related_name="renewals",
+        help_text="The renewal run that took the new date and file.",
+    )
+    created_at = models.DateTimeField(default=clock.now, editable=False)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["vendor", "doc_type", "expires_on"], name="unique_renewal_per_expiry"),
+        ]
+
+    def __str__(self):
+        return f"{self.vendor.reference} {self.doc_type} renewal ({self.expires_on})"
 
 
 # --- Audit ----------------------------------------------------------------------

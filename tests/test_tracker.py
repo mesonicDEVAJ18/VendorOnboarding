@@ -21,10 +21,10 @@ def test_home_is_the_tracker(reviewer_client):
 
 def test_kpis(loaded):
     kpis = tracker.kpis()
-    assert kpis.total == 10
+    assert kpis.total == 11
     assert kpis.in_pipeline == 6  # 4 review, 1 submitted, 1 invited
     assert kpis.needs_judgement == 4
-    assert kpis.auto_approved_pct == 75  # 3 approved by the system, 1 rejected
+    assert kpis.auto_approved_pct == 80  # 4 approved by the system, 1 rejected
     assert kpis.median_to_decision[1] in {"min", "h", "days"}
 
 
@@ -44,7 +44,7 @@ def test_rows_name_the_stage_and_reason(loaded):
 
 def test_tracker_page(reviewer_client, loaded):
     html = reviewer_client.get(reverse("tracker")).content.decode()
-    assert "10 onboardings" in html and "Needs judgement" in html and "kpi--alert" in html
+    assert "11 onboardings" in html and "Needs judgement" in html and "kpi--alert" in html
     for vendor in loaded.values():
         assert vendor.name in html
     assert reverse("step_through", args=[loaded["clean"].reference, 1]) in html  # one run: form + documents

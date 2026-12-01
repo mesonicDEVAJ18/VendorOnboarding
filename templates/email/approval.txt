@@ -1,7 +1,7 @@
 {% extends "email/base.txt" %}
 {% load i18n %}
-{% block heading %}{% blocktranslate with name=vendor.name %}{{ name }} is approved{% endblocktranslate %}{% endblock %}
-{% block content %}{% blocktranslate with reference=vendor.reference %}Every check passed. You're set up as a vendor under reference {{ reference }}.{% endblocktranslate %}
+{% block heading %}{% if renewal %}{% translate "Renewal accepted" %}{% else %}{% blocktranslate with name=vendor.name %}{{ name }} is approved{% endblocktranslate %}{% endif %}{% endblock %}
+{% block content %}{% if renewal %}{% blocktranslate with reference=vendor.reference %}Every check passed on your renewed document. You stay set up as a vendor under reference {{ reference }}.{% endblocktranslate %}{% else %}{% blocktranslate with reference=vendor.reference %}Every check passed. You're set up as a vendor under reference {{ reference }}.{% endblocktranslate %}{% endif %}
 {% if warnings %}
 {% translate "Worth knowing:" %}
 {% for warning in warnings %}- {{ warning }}

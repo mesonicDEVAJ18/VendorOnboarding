@@ -13,7 +13,8 @@ Steps, in order:
 - ``inbox``: read new mail, as ``process_inbox`` does (2.5).
 - ``auto_close``: pending vendors silent for 14+ days are closed (5.3).
 - ``reminders``: pending vendors silent for 5+ days get one reminder per silence (5.3).
-Issue 5.4 adds renewals.
+- ``renewals``: approved vendors' dated documents: notices at 30 and 7 days, and the checks
+  run on the expiry date if the renewal isn't done (5.4).
 """
 
 import logging
@@ -23,7 +24,7 @@ from datetime import datetime
 from django.core.cache import cache
 from django.db import transaction
 
-from . import clock, followup, holds, intake
+from . import clock, followup, holds, intake, renewals
 from .audit import record
 
 logger = logging.getLogger(__name__)
@@ -74,6 +75,7 @@ STEPS = [
     ("inbox", read_inbox),
     ("auto_close", followup.close_silent),
     ("reminders", followup.send_reminders),
+    ("renewals", renewals.watch),
 ]
 
 

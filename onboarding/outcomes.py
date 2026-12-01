@@ -15,7 +15,7 @@ from . import access, archive
 from .audit import record
 from .emails import render_email
 from .gmail import get_gmail_service
-from .models import Decision, EmailLog, Outcome
+from .models import Decision, EmailLog, Outcome, Submission
 from .rules.engine import on_decision
 
 
@@ -35,6 +35,7 @@ def send_approval(vendor, decision) -> EmailLog:
     with translation.override(vendor.language):
         email = render_email("email/approval", {
             "vendor": vendor,
+            "renewal": decision.submission is not None and decision.submission.kind == Submission.Kind.RENEWAL,
             "warnings": warnings,
             "cta_url": link.url,
             "cta_label": translation.gettext("See every check"),

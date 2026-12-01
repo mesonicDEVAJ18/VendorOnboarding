@@ -9,6 +9,8 @@ Every check runs again only once each change we asked for is in, not on every in
   A correction (or full resubmission) answers every field item; the run then judges
   whether each one is fixed. A document item is in once a usable file of that type is.
   An unrecognised file is in once every such file has a type, or a recognised one arrives.
+- **Approved with a renewal open** (issue 5.4): per dated document, the new expiry date
+  (from the renewal link) and a new file of that type, arrived after the renewal opened.
 - **Any other status**: nothing is expected (under review re-runs on new documents).
 
 The pipeline (``pipeline._advance``) and the status page both read ``expected_changes()``.
@@ -22,7 +24,7 @@ from datetime import datetime
 from django.contrib.contenttypes.models import ContentType
 from django.utils.translation import gettext_lazy as _
 
-from .models import AuditEvent, Decision, Document, DocumentType, Outcome, StagedCorrection, Vendor
+from .models import AuditEvent, Decision, Document, DocumentType, Outcome, Renewal, StagedCorrection, Vendor
 from .rules.packs import pack_for
 
 
@@ -53,9 +55,21 @@ def staged_for(vendor, decision) -> list[StagedCorrection]:
                 .order_by("created_at", "pk"))
 
 
+def open_renewals(vendor) -> list[Renewal]:
+    """The vendor's renewals still waiting for a date or a file (issue 5.4)."""
+    return list(vendor.renewals.filter(status=Renewal.Status.OPEN).order_by("expires_on", "pk"))
+
+
+def renewing(vendor) -> bool:
+    """An approved vendor with a renewal open: its new date and file feed one renewal run."""
+    return vendor.status == Vendor.Status.APPROVED and vendor.renewals.filter(status=Renewal.Status.OPEN).exists()
+
+
 def expected_changes(vendor) -> list[Item]:
     if vendor.status in (Vendor.Status.INVITED, Vendor.Status.SUBMITTED) and not vendor.decisions.exists():
         return _before_first_run(vendor)
+    if vendor.status == Vendor.Status.APPROVED:
+        return _renewal_list(vendor)
     decision = action_needed_decision(vendor)
     if decision is None or decision.submission is None:
         return []
@@ -74,6 +88,27 @@ def _before_first_run(vendor) -> list[Item]:
         Item("documents", "documents", _("Your documents, as a reply to our email"),
              document.created_at if document else None),
     ]
+
+
+def _renewal_list(vendor) -> list[Item]:
+    renewals = open_renewals(vendor)
+    if not renewals:
+        return []
+    latest = vendor.submissions.order_by("-version").first()
+    pack = pack_for(latest.country)
+    documents = list(vendor.documents.filter(held=False))
+    arrived = _arrival_times(vendor, documents)
+    items = []
+    for renewal in renewals:
+        rule = pack.document_rule(renewal.doc_type)
+        label = rule.label if rule else renewal.doc_type
+        files = [arrived[d.pk] for d in documents
+                 if d.doc_type == renewal.doc_type and arrived[d.pk] > renewal.created_at]
+        items.append(Item(f"renewal.{renewal.doc_type}", "fields",
+                          _("New expiry date of your %(doc)s") % {"doc": label}, renewal.date_entered_at))
+        items.append(Item(f"documents.{renewal.doc_type}", "documents",
+                          _("Your new %(doc)s, as a reply to our email") % {"doc": label}, min(files, default=None)))
+    return items
 
 
 def _fix_list(vendor, decision) -> list[Item]:

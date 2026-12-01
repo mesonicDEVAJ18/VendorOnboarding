@@ -267,3 +267,35 @@ class ResubmissionRequestForm(forms.Form):
         if not reason:
             raise forms.ValidationError(_("Tell us why, in a sentence or two."))
         return reason
+
+
+class RenewalForm(forms.Form):
+    """The renewal link's form (issue 5.4): one new expiry date per document up for renewal.
+
+    ``rows`` is [(Renewal, label)]. A new date must be after today and after the date on record.
+    """
+
+    def __init__(self, *args, rows, today, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.rows, self.today = rows, today
+        for renewal, label in rows:
+            self.fields[f"expiry_{renewal.doc_type}"] = forms.DateField(
+                label=_("New expiry date of your %(doc)s") % {"doc": label},
+                widget=forms.DateInput(attrs={"type": "date"}),
+                error_messages={"required": _("Enter the new expiry date."), "invalid": _("Enter a valid date.")},
+            )
+
+    def clean(self):
+        data = super().clean()
+        for renewal, _label in self.rows:
+            name = f"expiry_{renewal.doc_type}"
+            value = data.get(name)
+            if value is None:
+                continue
+            if value <= self.today or value <= renewal.expires_on:
+                self.add_error(name, _("Enter a date after the current expiry date and after today."))
+        return data
+
+    def dates(self) -> dict:
+        """{doc type: new expiry date}."""
+        return {renewal.doc_type: self.cleaned_data[f"expiry_{renewal.doc_type}"] for renewal, _label in self.rows}

@@ -1,0 +1,39 @@
+{% extends "vendor/base.html" %}
+{% load i18n %}
+{% comment %}
+Renewal (issue 5.4): the new expiry date of each document up for renewal. The file comes by email; every check runs
+again once both are in. Context: vendor, rows ([{renewal, label, field}]), form, today.
+{% endcomment %}
+
+{% block page_title %}{% translate "Renew your documents" %}{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="stack-8">
+    <span class="label">{% blocktranslate with reference=vendor.reference %}{{ reference }} · Renewal{% endblocktranslate %}</span>
+    <h1>{% translate "Renew your documents" %}</h1>
+    <p class="lede">{% translate "Enter the new expiry date, then reply to our email with the new file. Every check runs again once both are in." %}</p>
+  </div>
+
+  {% if form.errors %}
+  <ul class="notices" role="alert"><li class="notice notice--error">{% translate "Some answers need another look. They're marked below." %}</li></ul>
+  {% endif %}
+
+  <form class="form" method="post" novalidate>
+    {% csrf_token %}
+    <fieldset class="fieldset card">
+      <legend><span class="label">{% blocktranslate count n=rows|length %}1 document to renew{% plural %}{{ n }} documents to renew{% endblocktranslate %}</span></legend>
+      {% for row in rows %}
+      <p class="secondary small">{% blocktranslate with doc=row.label date=row.renewal.expires_on|date:"DATE_FORMAT" %}Your {{ doc }} on record expires on {{ date }}.{% endblocktranslate %}</p>
+      {% include "vendor/_field.html" with field=row.field %}
+      {% endfor %}
+    </fieldset>
+    <ul class="notices">
+      <li class="notice notice--info">{% blocktranslate with reference=vendor.reference %}Send each new file as a reply to our email, with {{ reference }} in the subject and its type in the file name, for example INSURANCE_acme.pdf.{% endblocktranslate %}</li>
+    </ul>
+    <div class="form-actions">
+      <button class="btn" type="submit">{% translate "Save the new dates" %}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

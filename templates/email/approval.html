@@ -2,9 +2,10 @@
 {% load i18n %}
 {% comment %}Approval (issue 2.7). Warnings (e.g. a document expiring soon) are attached. Translated (6.2).{% endcomment %}
 {% block preheader %}{% translate "Every check passed." %}{% endblock %}
-{% block heading %}{% blocktranslate with name=vendor.name %}{{ name }} is approved{% endblocktranslate %}{% endblock %}
+{% block heading %}{% if renewal %}{% translate "Renewal accepted" %}{% else %}{% blocktranslate with name=vendor.name %}{{ name }} is approved{% endblocktranslate %}{% endif %}{% endblock %}
 {% block content %}
-<p style="margin:0 0 16px 0;">{% blocktranslate with reference=vendor.reference %}Every check passed. You're set up as a vendor under reference <span style="font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;">{{ reference }}</span>.{% endblocktranslate %}</p>
+{% if renewal %}<p style="margin:0 0 16px 0;">{% blocktranslate with reference=vendor.reference %}Every check passed on your renewed document. You stay set up as a vendor under reference <span style="font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;">{{ reference }}</span>.{% endblocktranslate %}</p>
+{% else %}<p style="margin:0 0 16px 0;">{% blocktranslate with reference=vendor.reference %}Every check passed. You're set up as a vendor under reference <span style="font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;">{{ reference }}</span>.{% endblocktranslate %}</p>{% endif %}
 {% if warnings %}
 <p style="margin:0 0 8px 0;color:#171717;">{% translate "Worth knowing:" %}</p>
 <ul style="margin:0 0 16px 0;padding-left:20px;">{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>

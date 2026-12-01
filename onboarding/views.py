@@ -12,7 +12,7 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, clock, expected, holds, intake, outcomes, pipeline, rail
+from . import access, clock, expected, holds, intake, outcomes, pipeline, rail, renewals
 from .audit import record
 from .emails import render_email
 from .gmail import get_gmail_service
@@ -20,7 +20,7 @@ from .models import EmailLog, Outcome, Submission, Vendor
 from .rules import engine
 from .rules.packs import GENERIC, INDIA, pack_for
 from .vendor_forms import (
-    ResubmissionRequestForm, VendorForm, correction_values, initial_from, unlocked_fields,
+    RenewalForm, ResubmissionRequestForm, VendorForm, correction_values, initial_from, unlocked_fields,
 )
 
 # At most one new-link email per vendor in this window, however often the button is pressed.
@@ -33,7 +33,10 @@ def new_link_purpose(token):
     A spent form or correction link, a form link once the form is in, a correction
     link once nothing needs fixing, or a finished onboarding, gets a status link:
     there is nothing left to fill in. Otherwise the vendor gets the same kind again.
+    A renewal link gets another while a renewal is open (5.4), else a status link.
     """
+    if token.purpose == access.Purpose.RENEWAL:
+        return access.Purpose.RENEWAL if expected.renewing(token.vendor) else access.Purpose.STATUS
     if token.vendor.status in access.FINAL_STATUSES:
         return access.Purpose.STATUS
     if token.purpose in access.SINGLE_USE and token.used_at is not None:
@@ -74,6 +77,7 @@ def _cta_label(purpose):
         access.Purpose.FORM: gettext("Open the form"),
         access.Purpose.CORRECTION: gettext("Fix the flagged fields"),
         access.Purpose.STATUS: gettext("See your status"),
+        access.Purpose.RENEWAL: gettext("Enter the new expiry date"),
     }[purpose]
 
 
@@ -264,6 +268,42 @@ def vendor_resubmit(request):
     })
 
 
+# --- Renewal (issue 5.4) ---------------------------------------------------------------------
+
+
+@access.vendor_link(access.Purpose.RENEWAL)
+@require_http_methods(["GET", "POST"])
+def vendor_renewal(request):
+    """The renewal email's link: the new expiry date of each document up for renewal.
+
+    The file comes by email. Every check runs on a ``renewal`` version once both are in.
+    """
+    vendor = request.vendor
+    raw = request.resolver_match.kwargs["token"]
+    open_now = expected.open_renewals(vendor)
+    if not expected.renewing(vendor):
+        return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
+    pack = pack_for(pipeline.latest_submission(vendor).country)
+    rows = []
+    for renewal in open_now:
+        rule = pack.document_rule(renewal.doc_type)
+        rows.append((renewal, rule.label if rule else renewal.doc_type))
+    form = RenewalForm(request.POST or None, rows=rows, today=clock.now().date(),
+                       initial={f"expiry_{r.doc_type}": r.new_expiry for r, _ in rows})
+    if request.method == "POST" and form.is_valid():
+        try:
+            ran = renewals.enter_dates(vendor, form.dates(), token=request.access_token)
+        except (renewals.RenewalClosed, access.LinkError):
+            return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
+        return _to_status(request, vendor, _received_message(gettext("New expiry date saved."), ran))
+    return render(request, "vendor/renewal.html", {
+        "vendor": vendor,
+        "form": form,
+        "rows": [{"renewal": renewal, "label": label, "field": form[f"expiry_{renewal.doc_type}"]}
+                 for renewal, label in rows],
+    })
+
+
 def _received_message(received, ran):
     """``received`` plus whether every check ran again or still waits for the rest of the list."""
     if ran is not None:
@@ -289,6 +329,9 @@ HEADLINES = {
     Vendor.Status.REJECTED: gettext_lazy("We can't onboard this vendor. We've emailed you."),
     Vendor.Status.AUTO_CLOSED: gettext_lazy("Closed: we didn't hear back in time."),
 }
+
+RENEWING_HEADLINE = gettext_lazy("Approved. A document is due for renewal: enter its new expiry date "
+                                 "and reply to our email with the new file.")
 
 STAGE_NAMES = {
     0: gettext_lazy("Intake"), 1: gettext_lazy("Completeness"), 2: gettext_lazy("Format"),
@@ -370,14 +413,14 @@ def vendor_status(request):
     return render(request, "vendor/status.html", {
         "vendor": vendor,
         "submission": submission,
-        "headline": HEADLINES.get(vendor.status, ""),
+        "headline": (RENEWING_HEADLINE if expected.renewing(vendor) else HEADLINES.get(vendor.status, "")),
         "ran": submission is not None and submission.check_results.exists(),
         "expected": items,
         "expected_in": sum(item.received for item in items),
         "stages": stages,
         "fix_count": fixes,
         "documents": documents,
-        "can_assign": bool(documents) and vendor.status not in access.FINAL_STATUSES,
+        "can_assign": bool(documents) and (vendor.status not in access.FINAL_STATUSES or expected.renewing(vendor)),
         "unrecognised": sum(d.doc_type == "UNKNOWN" for d in documents),
         "holds": _pending_holds(vendor),
         "checked_at": clock.now(),

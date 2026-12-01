@@ -1,0 +1,15 @@
+{% extends "email/base.txt" %}
+{% load i18n %}
+{% block heading %}{% translate "Time to renew" %}{% endblock %}
+{% block content %}{% blocktranslate with name=vendor.name %}{{ name }} is approved. A document on record expires soon:{% endblocktranslate %}
+{% for item in items %}- {{ item.label }} ({{ item.type }}): {% blocktranslate with date=item.expires_on count n=item.days_left %}expires on {{ date }}, in {{ n }} day{% plural %}expires on {{ date }}, in {{ n }} days{% endblocktranslate %}
+{% endfor %}
+{% translate "To renew it:" %}
+{% translate "1. Enter the new expiry date with the link below." %}
+{% translate "2. Reply to this email with the new file attached. Put its type in the file name, for example INSURANCE_acme.pdf." %}
+
+{% translate "Every check runs again once both are in. If nothing arrives by the expiry date, we'll ask you to fix it before your onboarding is complete again." %}
+{% blocktranslate count days=days %}The link works for {{ days }} day and works once.{% plural %}The link works for {{ days }} days and works once.{% endblocktranslate %}{% endblock %}
+{% block cta %}{{ block.super }}
+{% translate "See your status" %}: {{ status_url }}
+{% endblock %}

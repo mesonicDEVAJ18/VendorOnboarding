@@ -8,8 +8,9 @@ takes everything received since the last one, as one new submission version.
     submission = pipeline.submit_form(vendor, fields, token=request.access_token)
 
 Under review, nothing was asked of the vendor, so a new document re-runs everything at
-once. After a final status nothing re-runs. Emails go out after the commit; callers
-never send inside ``atomic()``.
+once. After a final status nothing re-runs, except an approved vendor's open renewal
+(issue 5.4): the new expiry date and file, then one ``renewal`` run. Emails go out after
+the commit; callers never send inside ``atomic()``.
 """
 
 from django.db import transaction
@@ -19,6 +20,7 @@ from . import access, clock, expected
 from .rules import engine
 from .audit import record, snapshot
 from .models import Document, Outcome, ResubmissionRequest, StagedCorrection, Submission, Vendor
+from .rules.packs import pack_for
 
 # Every Submission column that holds a vendor-entered value (versioned, diffed, copied forward).
 SUBMISSION_FIELDS = [
@@ -109,12 +111,12 @@ def documents_received(vendor, documents) -> Submission | None:
 
     The documents are stored either way; every check runs once nothing expected is
     outstanding. Under review they re-run everything at once. After a final status
-    nothing re-runs here: renewals are Flow 5 (issue 5.4). Call inside the intake's
-    transaction.
+    nothing re-runs, unless an approved vendor has a renewal open (issue 5.4). Call
+    inside the intake's transaction.
     """
     with transaction.atomic():
         vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
-        if vendor.status in access.FINAL_STATUSES:
+        if vendor.status in access.FINAL_STATUSES and not expected.renewing(vendor):
             types = sorted({d.doc_type for d in documents})
             record("document.after_final", actor="vendor", target=vendor, after={"documents": types})
             return None
@@ -153,7 +155,7 @@ def assign_document_types(vendor, types: dict[int, str]) -> tuple[list[Document]
     """
     with transaction.atomic():
         vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
-        if vendor.status in access.FINAL_STATUSES:
+        if vendor.status in access.FINAL_STATUSES and not expected.renewing(vendor):
             raise DocumentsClosed(f"{vendor.reference} is {vendor.status}.")
         changed = []
         for document in vendor.documents.select_for_update().filter(pk__in=types, held=False).order_by("pk"):
@@ -228,6 +230,8 @@ def _advance(vendor, *, trigger, actor) -> Submission | None:
     Call inside ``atomic()`` with the vendor row locked. Returns the run's version or None.
     """
     latest = latest_submission(vendor)
+    if vendor.status in access.FINAL_STATUSES and not expected.renewing(vendor):
+        return None  # finished: nothing was asked of the vendor
     if vendor.status == Vendor.Status.UNDER_REVIEW:
         # Nothing was asked of the vendor: a new or retyped document re-runs everything at once.
         if latest is None:
@@ -247,6 +251,8 @@ def _run(vendor, latest, *, trigger, actor) -> Submission:
     unlinked = list(vendor.documents.filter(submission__isnull=True, held=False))
     if not latest.check_results.exists():
         submission = latest  # version 1, which waited for the first documents
+    elif expected.renewing(vendor):
+        submission = _renewal_version(vendor, latest, unlinked)
     else:
         staged = expected.staged_for(vendor, expected.action_needed_decision(vendor))
         values = _thaw(staged[-1].values) if staged else {name: getattr(latest, name) for name in SUBMISSION_FIELDS}
@@ -266,6 +272,42 @@ def _run(vendor, latest, *, trigger, actor) -> Submission:
                 _close_grant(item.grant, submission)
     Document.objects.filter(pk__in=[d.pk for d in unlinked]).update(submission=submission)
     engine.run(submission, trigger=trigger, actor=actor)
+    return submission
+
+
+def _renewal_version(vendor, latest, unlinked) -> Submission:
+    """The renewal run's version (5.4): the details on record with each renewed expiry date."""
+    from . import renewals  # renewals imports the pipeline
+
+    values = {name: getattr(latest, name) for name in SUBMISSION_FIELDS}
+    pack = pack_for(latest.country)
+    for renewal in expected.open_renewals(vendor):
+        rule = pack.document_rule(renewal.doc_type)
+        if rule and rule.expiry_field and renewal.new_expiry:
+            values[rule.expiry_field] = renewal.new_expiry
+    doc_types = {d.doc_type for d in unlinked} | _retyped_since(vendor, latest)
+    changed = changed_fields(latest, values) + [f"documents.{t}" for t in sorted(doc_types)]
+    submission = new_version(vendor, kind=Submission.Kind.RENEWAL, values=values, actor="vendor", changed=changed)
+    renewals.close_with(submission)
+    return submission
+
+
+def renewal_input(vendor, *, trigger) -> Submission | None:
+    """A renewal date came in (call inside ``atomic()`` with the vendor row locked)."""
+    return _advance(vendor, trigger=trigger, actor="vendor")
+
+
+def expiry_run(vendor) -> Submission:
+    """A dated document expired with its renewal still open (5.4): every check runs on the
+    details on record, so DOC_EXPIRY asks for the new one. Call inside ``atomic()`` with the
+    vendor row locked, after the renewals are lapsed."""
+    latest = latest_submission(vendor)
+    values = {name: getattr(latest, name) for name in SUBMISSION_FIELDS}
+    unlinked = list(vendor.documents.filter(submission__isnull=True, held=False))
+    changed = [f"documents.{t}" for t in sorted({d.doc_type for d in unlinked})]
+    submission = new_version(vendor, kind=Submission.Kind.RENEWAL, values=values, actor="system", changed=changed)
+    Document.objects.filter(pk__in=[d.pk for d in unlinked]).update(submission=submission)
+    engine.run(submission, trigger="expiry", actor="system")
     return submission
 
 

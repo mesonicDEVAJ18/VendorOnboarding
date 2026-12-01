@@ -40,7 +40,7 @@ from .models import AccessToken, Vendor
 
 Purpose = AccessToken.Purpose
 
-SINGLE_USE = frozenset({Purpose.FORM, Purpose.CORRECTION})
+SINGLE_USE = frozenset({Purpose.FORM, Purpose.CORRECTION, Purpose.RENEWAL})
 
 # Where each purpose's page lives. Issues 2.3 (form), 3.2 (correction) and 2.8 (status)
 # register these routes and wrap their views with @vendor_link(purpose).
@@ -48,6 +48,7 @@ PATHS = {
     Purpose.FORM: "/v/form/{token}/",
     Purpose.CORRECTION: "/v/fix/{token}/",
     Purpose.STATUS: "/v/status/{token}/",
+    Purpose.RENEWAL: "/v/renew/{token}/",
 }
 
 FINAL_STATUSES = frozenset({Vendor.Status.APPROVED, Vendor.Status.REJECTED, Vendor.Status.AUTO_CLOSED})

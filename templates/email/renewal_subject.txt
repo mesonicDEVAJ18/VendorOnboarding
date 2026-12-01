@@ -1,0 +1,1 @@
+{% load i18n %}{% if items|length == 1 %}{% blocktranslate with reference=vendor.reference doc=items.0.label date=items.0.expires_on %}{{ reference }} · Your {{ doc }} expires on {{ date }}{% endblocktranslate %}{% else %}{% blocktranslate with reference=vendor.reference %}{{ reference }} · Documents to renew{% endblocktranslate %}{% endif %}
