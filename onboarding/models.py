@@ -14,6 +14,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.indexes import GinIndex
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models, transaction
+from django.utils.translation import gettext_lazy as _
 
 from . import clock
 
@@ -70,15 +71,19 @@ class Outcome(models.TextChoices):
 
 
 class DocumentType(models.TextChoices):
-    """Identified by a word in the attachment's file name (intake.classify), or chosen by the vendor."""
+    """Identified by a word in the attachment's file name (intake.classify), or chosen by the vendor.
 
-    PAN = "PAN", "PAN card"
-    GST = "GST", "GST certificate or declaration"
-    BANK = "BANK", "Cancelled cheque or bank letter"
-    MSME = "MSME", "MSME certificate"
-    INSURANCE = "INSURANCE", "Insurance certificate"
-    TRC = "TRC", "Tax residency certificate"
-    UNKNOWN = "UNKNOWN", "Unrecognised file"  # no known prefix; stage 0 asks for it again
+    Labels are vendor-facing (the form and status page), so they are translatable; team
+    pages render without a language override and show the English.
+    """
+
+    PAN = "PAN", _("PAN card")
+    GST = "GST", _("GST certificate or declaration")
+    BANK = "BANK", _("Cancelled cheque or bank letter")
+    MSME = "MSME", _("MSME certificate")
+    INSURANCE = "INSURANCE", _("Insurance certificate")
+    TRC = "TRC", _("Tax residency certificate")
+    UNKNOWN = "UNKNOWN", _("Unrecognised file")  # no known prefix; stage 0 asks for it again
 
 
 # --- Vendor ---------------------------------------------------------------------
@@ -153,18 +158,18 @@ class Submission(AppendOnlyModel):
         RENEWAL = "renewal", "Document renewal"
 
     class EntityType(models.TextChoices):
-        COMPANY = "company", "Company"
-        LLP_PARTNERSHIP = "llp_partnership", "LLP / partnership"
-        SOLE_PROPRIETOR = "sole_proprietor", "Sole proprietor"
-        INDIVIDUAL = "individual", "Individual"
-        OTHER = "other", "Other"
+        COMPANY = "company", _("Company")
+        LLP_PARTNERSHIP = "llp_partnership", _("LLP / partnership")
+        SOLE_PROPRIETOR = "sole_proprietor", _("Sole proprietor")
+        INDIVIDUAL = "individual", _("Individual")
+        OTHER = "other", _("Other")
 
     class BankIdType(models.TextChoices):
-        IFSC = "ifsc", "IFSC"
-        SWIFT = "swift", "SWIFT / BIC"
-        ROUTING = "routing", "Routing number"
-        SORT_CODE = "sort_code", "Sort code"
-        OTHER = "other", "Other"
+        IFSC = "ifsc", _("IFSC")
+        SWIFT = "swift", _("SWIFT / BIC")
+        ROUTING = "routing", _("Routing number")
+        SORT_CODE = "sort_code", _("Sort code")
+        OTHER = "other", _("Other")
 
     vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="submissions")
     version = models.PositiveIntegerField()

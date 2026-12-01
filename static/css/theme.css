@@ -549,3 +549,5 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
    mono labels' positive tracking pull them apart or overlap them. Geist has no glyphs for either,
    so the browser falls back to the system's Indic font; keep its natural spacing. */
 html:lang(hi) *, html:lang(ta) * { letter-spacing: normal !important; }
+/* Their glyphs also sit taller than Latin ones: give headings room so they don't touch what follows. */
+html:lang(hi) :is(h1, h2, h3, h4), html:lang(ta) :is(h1, h2, h3, h4) { line-height: 1.35; }

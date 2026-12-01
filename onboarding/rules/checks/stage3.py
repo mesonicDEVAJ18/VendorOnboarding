@@ -70,9 +70,9 @@ def cross_pan_entity(ctx):
         return passed("Nothing to compare: PAN malformed, or entity type has no fixed PAN letter.")
     if pan[3] != expected:
         return fix(
-            _("The 4th letter of a PAN for a %(entity)s is %(expected)s, but yours is %(actual)s. "
-              "Check the PAN and the entity type.")
-            % {"entity": ctx.submission.get_entity_type_display().lower(), "expected": expected, "actual": pan[3]},
+            _("For the entity type “%(entity)s”, the 4th letter of the PAN is %(expected)s, but yours is "
+              "%(actual)s. Check the PAN and the entity type.")
+            % {"entity": ctx.submission.get_entity_type_display(), "expected": expected, "actual": pan[3]},
             f"PAN 4th letter {pan[3]}, entity {entity} expects {expected}.",
             fields=["tax_ids.PAN", "entity_type"], pan_letter=pan[3], expected=expected, entity=entity,
         )

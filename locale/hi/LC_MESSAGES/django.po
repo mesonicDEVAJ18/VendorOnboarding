@@ -1,0 +1,1537 @@
+# Hindi translation of Vendor Onboarding's vendor-facing text (Flow 6, issue 6.2).
+# Team pages are never translated. Keep %(name)s placeholders, file-name type words
+# (PAN, GST, BANK, MSME, INSURANCE, TRC) and identifiers (PAN, GSTIN, IFSC, IBAN) as they are.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Vendor Onboarding\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-01 13:45+0530\n"
+"PO-Revision-Date: 2026-12-01 12:00+0530\n"
+"Last-Translator: Vendor Onboarding\n"
+"Language-Team: Hindi\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: .\onboarding\expected.py:87
+msgid "Your details, on the onboarding form"
+msgstr "आपका विवरण, ऑनबोर्डिंग फ़ॉर्म पर"
+
+#: .\onboarding\expected.py:88
+msgid "Your documents, as a reply to our email"
+msgstr "आपके दस्तावेज़, हमारे ईमेल के जवाब में"
+
+#: .\onboarding\expected.py:108 .\onboarding\vendor_forms.py:283
+#, python-format
+msgid "New expiry date of your %(doc)s"
+msgstr "नई समाप्ति तिथि: %(doc)s"
+
+#: .\onboarding\expected.py:110
+#, python-format
+msgid "Your new %(doc)s, as a reply to our email"
+msgstr "नई फ़ाइल (%(doc)s), हमारे ईमेल के जवाब में"
+
+#: .\onboarding\followup.py:96 .\onboarding\invites.py:70 .\onboarding\views.py:78
+msgid "Open the form"
+msgstr "फ़ॉर्म खोलें"
+
+#: .\onboarding\followup.py:99 .\onboarding\outcomes.py:152
+msgid "Fix the flagged items"
+msgstr "चिह्नित बातें ठीक करें"
+
+#: .\onboarding\followup.py:102 .\onboarding\views.py:80 .\onboarding\views.py:212 .\templates\email\reminder.html:28 .\templates\email\reminder.txt:19 .\templates\email\renewal.html:18 .\templates\email\renewal.txt:14 .\templates\vendor\form_done.html:33
+msgid "See your status"
+msgstr "अपना स्टेटस देखें"
+
+#: .\onboarding\holds.py:56
+msgid "Confirm or decline"
+msgstr "पुष्टि करें या मना करें"
+
+#: .\onboarding\models.py:80 .\onboarding\rules\packs.py:112 .\templates\vendor\form.html:100
+msgid "PAN card"
+msgstr "PAN कार्ड"
+
+#: .\onboarding\models.py:81
+msgid "GST certificate or declaration"
+msgstr "GST प्रमाणपत्र या घोषणा"
+
+#: .\onboarding\models.py:82 .\onboarding\rules\packs.py:114 .\templates\vendor\form.html:102
+msgid "Cancelled cheque or bank letter"
+msgstr "रद्द किया हुआ चेक या बैंक पत्र"
+
+#: .\onboarding\models.py:83 .\onboarding\rules\packs.py:115
+msgid "MSME certificate"
+msgstr "MSME प्रमाणपत्र"
+
+#: .\onboarding\models.py:84 .\onboarding\rules\packs.py:116
+msgid "Insurance certificate"
+msgstr "बीमा प्रमाणपत्र"
+
+#: .\onboarding\models.py:85 .\onboarding\rules\packs.py:130 .\templates\vendor\form.html:106
+msgid "Tax residency certificate"
+msgstr "कर निवास प्रमाणपत्र"
+
+#: .\onboarding\models.py:86
+msgid "Unrecognised file"
+msgstr "पहचान में न आई फ़ाइल"
+
+#: .\onboarding\models.py:161 .\templates\vendor\form.html:39
+msgid "Company"
+msgstr "कंपनी"
+
+#: .\onboarding\models.py:162
+msgid "LLP / partnership"
+msgstr "LLP / साझेदारी फ़र्म"
+
+#: .\onboarding\models.py:163
+msgid "Sole proprietor"
+msgstr "एकल स्वामित्व"
+
+#: .\onboarding\models.py:164
+msgid "Individual"
+msgstr "व्यक्ति"
+
+#: .\onboarding\models.py:165 .\onboarding\models.py:172
+msgid "Other"
+msgstr "अन्य"
+
+#: .\onboarding\models.py:168
+msgid "IFSC"
+msgstr "IFSC"
+
+#: .\onboarding\models.py:169
+msgid "SWIFT / BIC"
+msgstr "SWIFT / BIC"
+
+#: .\onboarding\models.py:170
+msgid "Routing number"
+msgstr "रूटिंग नंबर"
+
+#: .\onboarding\models.py:171
+msgid "Sort code"
+msgstr "सॉर्ट कोड"
+
+#: .\onboarding\outcomes.py:41
+msgid "See every check"
+msgstr "हर जाँच देखें"
+
+#: .\onboarding\renewals.py:129 .\onboarding\views.py:81
+msgid "Enter the new expiry date"
+msgstr "नई समाप्ति तिथि दर्ज करें"
+
+#: .\onboarding\rules\checks\labels.py:6 .\onboarding\vendor_forms.py:33
+msgid "Legal name"
+msgstr "कानूनी नाम"
+
+#: .\onboarding\rules\checks\labels.py:7 .\onboarding\vendor_forms.py:35
+msgid "Trade name"
+msgstr "व्यापारिक नाम"
+
+#: .\onboarding\rules\checks\labels.py:8 .\onboarding\vendor_forms.py:36
+msgid "Entity type"
+msgstr "इकाई का प्रकार"
+
+#: .\onboarding\rules\checks\labels.py:9 .\onboarding\vendor_forms.py:38
+msgid "Country of registration"
+msgstr "पंजीकरण का देश"
+
+#: .\onboarding\rules\checks\labels.py:10 .\onboarding\vendor_forms.py:39
+msgid "State"
+msgstr "राज्य"
+
+#: .\onboarding\rules\checks\labels.py:11 .\onboarding\vendor_forms.py:42
+msgid "Registered address"
+msgstr "पंजीकृत पता"
+
+#: .\onboarding\rules\checks\labels.py:12 .\onboarding\vendor_forms.py:44
+msgid "Postal code"
+msgstr "पिन कोड"
+
+#: .\onboarding\rules\checks\labels.py:13 .\onboarding\vendor_forms.py:46
+msgid "Company registration number"
+msgstr "कंपनी पंजीकरण संख्या"
+
+#: .\onboarding\rules\checks\labels.py:14 .\onboarding\vendor_forms.py:51
+msgid "Contact name"
+msgstr "संपर्क व्यक्ति का नाम"
+
+#: .\onboarding\rules\checks\labels.py:15 .\onboarding\vendor_forms.py:52
+msgid "Phone"
+msgstr "फ़ोन"
+
+#: .\onboarding\rules\checks\labels.py:16 .\templates\vendor\form.html:62
+msgid "Email"
+msgstr "ईमेल"
+
+#: .\onboarding\rules\checks\labels.py:17
+msgid "GST declaration"
+msgstr "GST घोषणा"
+
+#: .\onboarding\rules\checks\labels.py:18 .\onboarding\vendor_forms.py:67
+msgid "Bank country"
+msgstr "बैंक का देश"
+
+#: .\onboarding\rules\checks\labels.py:19 .\onboarding\vendor_forms.py:68
+msgid "Account holder name"
+msgstr "खाताधारक का नाम"
+
+#: .\onboarding\rules\checks\labels.py:20 .\onboarding\vendor_forms.py:70
+msgid "Currency"
+msgstr "मुद्रा"
+
+#: .\onboarding\rules\checks\labels.py:21
+msgid "Account number"
+msgstr "खाता संख्या"
+
+#: .\onboarding\rules\checks\labels.py:22 .\onboarding\vendor_forms.py:75
+msgid "Account number again"
+msgstr "खाता संख्या दोबारा"
+
+#: .\onboarding\rules\checks\labels.py:23 .\onboarding\vendor_forms.py:79
+msgid "Bank identifier type"
+msgstr "बैंक पहचान कोड का प्रकार"
+
+#: .\onboarding\rules\checks\labels.py:24 .\onboarding\vendor_forms.py:82
+msgid "Bank identifier"
+msgstr "बैंक पहचान कोड"
+
+#: .\onboarding\rules\checks\labels.py:25
+msgid "Insurance expiry date"
+msgstr "बीमा की समाप्ति तिथि"
+
+#: .\onboarding\rules\checks\labels.py:26
+msgid "Tax residency certificate expiry date"
+msgstr "कर निवास प्रमाणपत्र की समाप्ति तिथि"
+
+#: .\onboarding\rules\checks\labels.py:27 .\onboarding\rules\packs.py:108 .\onboarding\vendor_forms.py:56
+msgid "PAN"
+msgstr "PAN"
+
+#: .\onboarding\rules\checks\labels.py:28 .\onboarding\rules\packs.py:109 .\onboarding\vendor_forms.py:57
+msgid "GSTIN"
+msgstr "GSTIN"
+
+#: .\onboarding\rules\checks\labels.py:29 .\onboarding\rules\packs.py:128 .\onboarding\vendor_forms.py:64
+msgid "National tax ID"
+msgstr "राष्ट्रीय कर पहचान संख्या"
+
+#: .\onboarding\rules\checks\stage0.py:49
+#, python-format
+msgid "We couldn't tell what these files are: %(names)s. Choose their types on your status page, or send them again with the type in the file name (%(prefixes)s), for example PAN_acme.pdf."
+msgstr "हम समझ नहीं पाए कि ये फ़ाइलें क्या हैं: %(names)s। अपने स्टेटस पेज पर इनका प्रकार चुनें, या फ़ाइल के नाम में प्रकार लिखकर (%(prefixes)s) इन्हें दोबारा भेजें, जैसे PAN_acme.pdf।"
+
+#: .\onboarding\rules\checks\stage1.py:23
+#, python-format
+msgid "Fill in: %(fields)s."
+msgstr "भरें: %(fields)s।"
+
+#: .\onboarding\rules\checks\stage1.py:37
+#, python-format
+msgid "Send by replying to our email: %(items)s."
+msgstr "हमारे ईमेल का जवाब देकर भेजें: %(items)s।"
+
+#: .\onboarding\rules\checks\stage2.py:28
+msgid "Your PAN should be 10 characters: 5 letters, 4 digits, 1 letter (like ABCDE1234F)."
+msgstr "आपका PAN 10 अक्षरों का होना चाहिए: 5 अक्षर, 4 अंक, 1 अक्षर (जैसे ABCDE1234F)।"
+
+#: .\onboarding\rules\checks\stage2.py:43
+msgid "Your GSTIN should be 15 characters, like 27ABCDE1234F1Z5."
+msgstr "आपका GSTIN 15 अक्षरों का होना चाहिए, जैसे 27ABCDE1234F1Z5।"
+
+#: .\onboarding\rules\checks\stage2.py:49
+msgid "Your GSTIN's last character doesn't match the rest. Check it against your GST certificate."
+msgstr "आपके GSTIN का आख़िरी अक्षर बाक़ी हिस्से से मेल नहीं खाता। इसे अपने GST प्रमाणपत्र से मिलाएँ।"
+
+#: .\onboarding\rules\checks\stage2.py:65
+msgid "Your tax ID should use English letters and digits only (4 to 30 characters)."
+msgstr "आपकी कर पहचान संख्या में केवल अंग्रेज़ी अक्षर और अंक हों (4 से 30 अक्षर)।"
+
+#: .\onboarding\rules\checks\stage2.py:80
+#, python-format
+msgid "For this country, give your bank's %(allowed)s."
+msgstr "इस देश के लिए अपने बैंक का यह कोड दें: %(allowed)s।"
+
+#: .\onboarding\rules\checks\stage2.py:89
+#, python-format
+msgid "Your %(type)s doesn't look right. It should look like %(example)s."
+msgstr "आपका %(type)s सही नहीं लगता। यह %(example)s जैसा दिखना चाहिए।"
+
+#: .\onboarding\rules\checks\stage2.py:105
+msgid "Accounts in this country use an IBAN. Check yours: it starts with the country code and 2 check digits."
+msgstr "इस देश के खाते IBAN का उपयोग करते हैं। अपना IBAN जाँचें: यह देश के कोड और 2 जाँच अंकों से शुरू होता है।"
+
+#: .\onboarding\rules\checks\stage2.py:114
+msgid "Indian account numbers are 9 to 18 digits."
+msgstr "भारतीय खाता संख्याएँ 9 से 18 अंकों की होती हैं।"
+
+#: .\onboarding\rules\checks\stage2.py:120
+msgid "Your account number should use English letters and digits only."
+msgstr "आपकी खाता संख्या में केवल अंग्रेज़ी अक्षर और अंक हों।"
+
+#: .\onboarding\rules\checks\stage2.py:133
+msgid "The two account number entries don't match. Type it again in both boxes."
+msgstr "खाता संख्या की दोनों प्रविष्टियाँ मेल नहीं खातीं। दोनों बॉक्स में इसे फिर से लिखें।"
+
+#: .\onboarding\rules\checks\stage2.py:145
+msgid "The contact email isn't a valid address."
+msgstr "संपर्क ईमेल मान्य पता नहीं है।"
+
+#: .\onboarding\rules\checks\stage2.py:157
+msgid "Give the phone number in international format, starting with + and the country code (like +91 98765 43210)."
+msgstr "फ़ोन नंबर अंतरराष्ट्रीय प्रारूप में दें, + और देश के कोड से शुरू करके (जैसे +91 98765 43210)।"
+
+#: .\onboarding\rules\checks\stage3.py:54
+#, python-format
+msgid "Your GSTIN is registered in %(gst_state)s (code %(gst_code)s), but your address is in %(state)s (code %(code)s). Check the GSTIN and the state."
+msgstr "आपका GSTIN %(gst_state)s (कोड %(gst_code)s) में पंजीकृत है, लेकिन आपका पता %(state)s (कोड %(code)s) में है। GSTIN और राज्य जाँचें।"
+
+#: .\onboarding\rules\checks\stage3.py:73
+#, python-format
+msgid "For the entity type “%(entity)s”, the 4th letter of the PAN is %(expected)s, but yours is %(actual)s. Check the PAN and the entity type."
+msgstr "इकाई प्रकार “%(entity)s” के लिए PAN का चौथा अक्षर %(expected)s होता है, लेकिन आपका %(actual)s है। PAN और इकाई का प्रकार जाँचें।"
+
+#: .\onboarding\rules\checks\stage3.py:162
+#, python-format
+msgid "Your bank details point to %(found)s, but you chose %(declared)s as the bank's country. Check both."
+msgstr "आपके बैंक विवरण %(found)s की ओर इशारा करते हैं, लेकिन आपने बैंक का देश %(declared)s चुना है। दोनों जाँचें।"
+
+#: .\onboarding\rules\checks\stage4.py:31
+#, python-format
+msgid "Enter the expiry date of your %(doc)s."
+msgstr "इसकी समाप्ति तिथि दर्ज करें: %(doc)s।"
+
+#: .\onboarding\rules\checks\stage4.py:35
+#, python-format
+msgid "Your %(doc)s expired on %(date)s. Send a current one and update the date."
+msgstr "आपका दस्तावेज़ (%(doc)s) %(date)s को समाप्त हो गया। मौजूदा दस्तावेज़ भेजें और तिथि बदलें।"
+
+#: .\onboarding\rules\checks\stage4.py:40
+#, python-format
+msgid "Your %(doc)s expires on %(date)s. We'll remind you to renew it."
+msgstr "आपका दस्तावेज़ (%(doc)s) %(date)s को समाप्त होगा। हम आपको इसका नवीनीकरण करने की याद दिलाएँगे।"
+
+#: .\onboarding\rules\checks\stage4.py:72
+#, python-format
+msgid "We received the same file (%(name)s) as your %(first)s and your %(others)s. Send your %(others)s as its own file."
+msgstr "हमें एक ही फ़ाइल (%(name)s) आपके %(first)s और आपके %(others)s के रूप में मिली। अपना %(others)s अलग फ़ाइल में भेजें।"
+
+#: .\onboarding\rules\packs.py:108
+msgid "10 characters, as printed on the PAN card."
+msgstr "10 अक्षर, जैसे PAN कार्ड पर छपे हैं।"
+
+#: .\onboarding\rules\packs.py:109
+msgid "15 characters, from the GST certificate."
+msgstr "15 अक्षर, GST प्रमाणपत्र से।"
+
+#: .\onboarding\rules\packs.py:113 .\templates\vendor\form.html:101
+msgid "GST certificate, or the declaration if not registered"
+msgstr "GST प्रमाणपत्र, या पंजीकृत न होने पर घोषणा"
+
+#: .\onboarding\rules\packs.py:128
+msgid "Your company's tax number where it is registered."
+msgstr "जहाँ आपकी कंपनी पंजीकृत है, वहाँ की कर संख्या।"
+
+#: .\onboarding\rules\packs.py:131 .\templates\vendor\form.html:107
+msgid "Bank letter or statement header"
+msgstr "बैंक पत्र या स्टेटमेंट का ऊपरी भाग"
+
+#: .\onboarding\templatetags\ui.py:34
+msgid "Invited"
+msgstr "आमंत्रित"
+
+#: .\onboarding\templatetags\ui.py:35
+msgid "Submitted"
+msgstr "जमा किया गया"
+
+#: .\onboarding\templatetags\ui.py:36
+msgid "Pending"
+msgstr "लंबित"
+
+#: .\onboarding\templatetags\ui.py:37
+msgid "Review"
+msgstr "समीक्षा में"
+
+#: .\onboarding\templatetags\ui.py:38
+msgid "Approved"
+msgstr "स्वीकृत"
+
+#: .\onboarding\templatetags\ui.py:39
+msgid "Rejected"
+msgstr "अस्वीकृत"
+
+#: .\onboarding\templatetags\ui.py:40
+msgid "Auto-closed"
+msgstr "अपने-आप बंद"
+
+#: .\onboarding\templatetags\ui.py:125
+msgid "Form submitted"
+msgstr "फ़ॉर्म जमा हुआ"
+
+#: .\onboarding\templatetags\ui.py:126
+msgid "Documents received"
+msgstr "दस्तावेज़ मिले"
+
+#: .\onboarding\templatetags\ui.py:127
+msgid "Correction"
+msgstr "सुधार"
+
+#: .\onboarding\templatetags\ui.py:128 .\templates\vendor\form.html:11
+msgid "Full resubmission"
+msgstr "पूरा दोबारा जमा"
+
+#: .\onboarding\templatetags\ui.py:129
+msgid "Document renewal"
+msgstr "दस्तावेज़ नवीनीकरण"
+
+#: .\onboarding\vendor_forms.py:19
+msgid "Use English letters and digits, exactly as on your tax and bank records."
+msgstr "अंग्रेज़ी अक्षरों और अंकों का उपयोग करें, ठीक वैसे ही जैसे आपके कर और बैंक रिकॉर्ड में है।"
+
+#: .\onboarding\vendor_forms.py:34
+msgid "As registered. Use English letters."
+msgstr "जैसा पंजीकृत है। अंग्रेज़ी अक्षरों का उपयोग करें।"
+
+#: .\onboarding\vendor_forms.py:37 .\onboarding\vendor_forms.py:40 .\onboarding\vendor_forms.py:80 .\onboarding\vendor_forms.py:97
+msgid "Choose…"
+msgstr "चुनें…"
+
+#: .\onboarding\vendor_forms.py:41
+msgid "State or region"
+msgstr "राज्य या क्षेत्र"
+
+#: .\onboarding\vendor_forms.py:47
+msgid "CIN or LLPIN in India. Required for companies and LLPs."
+msgstr "भारत में CIN या LLPIN। कंपनियों और LLP के लिए आवश्यक।"
+
+#: .\onboarding\vendor_forms.py:53
+msgid "International format, for example +91 98765 43210."
+msgstr "अंतरराष्ट्रीय प्रारूप, जैसे +91 98765 43210।"
+
+#: .\onboarding\vendor_forms.py:58
+msgid "Not registered for GST"
+msgstr "GST में पंजीकृत नहीं"
+
+#: .\onboarding\vendor_forms.py:60
+msgid "I declare that this business is not registered for GST, and will send the signed declaration as the GST document."
+msgstr "मैं घोषणा करता/करती हूँ कि यह व्यवसाय GST में पंजीकृत नहीं है, और GST दस्तावेज़ के रूप में हस्ताक्षरित घोषणा भेजूँगा/भेजूँगी।"
+
+#: .\onboarding\vendor_forms.py:69
+msgid "Exactly as the bank shows it."
+msgstr "ठीक वैसे ही जैसे बैंक में दर्ज है।"
+
+#: .\onboarding\vendor_forms.py:71
+msgid "3-letter code, for example INR, USD, EUR."
+msgstr "3 अक्षरों का कोड, जैसे INR, USD, EUR।"
+
+#: .\onboarding\vendor_forms.py:72
+msgid "Account number or IBAN"
+msgstr "खाता संख्या या IBAN"
+
+#: .\onboarding\vendor_forms.py:77
+msgid "Type it again rather than pasting, so a typo shows up."
+msgstr "पेस्ट करने के बजाय इसे फिर से टाइप करें, ताकि कोई ग़लती दिख जाए।"
+
+#: .\onboarding\vendor_forms.py:83
+msgid "IFSC in India; SWIFT/BIC, routing number or sort code elsewhere."
+msgstr "भारत में IFSC; दूसरे देशों में SWIFT/BIC, रूटिंग नंबर या सॉर्ट कोड।"
+
+#: .\onboarding\vendor_forms.py:87
+msgid "Insurance certificate expires on"
+msgstr "बीमा प्रमाणपत्र समाप्त होने की तिथि"
+
+#: .\onboarding\vendor_forms.py:89
+msgid "Tax residency certificate expires on"
+msgstr "कर निवास प्रमाणपत्र समाप्त होने की तिथि"
+
+#: .\onboarding\vendor_forms.py:243
+msgid "Company details"
+msgstr "कंपनी का विवरण"
+
+#: .\onboarding\vendor_forms.py:244 .\templates\vendor\form.html:56
+msgid "Contact"
+msgstr "संपर्क"
+
+#: .\onboarding\vendor_forms.py:245
+msgid "Tax IDs"
+msgstr "कर पहचान संख्याएँ"
+
+#: .\onboarding\vendor_forms.py:246
+msgid "Bank account"
+msgstr "बैंक खाता"
+
+#: .\onboarding\vendor_forms.py:247
+msgid "Document dates"
+msgstr "दस्तावेज़ों की तिथियाँ"
+
+#: .\onboarding\vendor_forms.py:255
+msgid "What do you need to change?"
+msgstr "आपको क्या बदलना है?"
+
+#: .\onboarding\vendor_forms.py:257
+msgid "Choose at least one section."
+msgstr "कम से कम एक भाग चुनें।"
+
+#: .\onboarding\vendor_forms.py:260
+msgid "Why?"
+msgstr "क्यों?"
+
+#: .\onboarding\vendor_forms.py:261
+msgid "One or two sentences, for example: we moved our account to another bank."
+msgstr "एक या दो वाक्य, जैसे: हमने अपना खाता दूसरे बैंक में ले लिया है।"
+
+#: .\onboarding\vendor_forms.py:262 .\onboarding\vendor_forms.py:268
+msgid "Tell us why, in a sentence or two."
+msgstr "एक-दो वाक्यों में कारण बताएँ।"
+
+#: .\onboarding\vendor_forms.py:285
+msgid "Enter the new expiry date."
+msgstr "नई समाप्ति तिथि दर्ज करें।"
+
+#: .\onboarding\vendor_forms.py:285
+msgid "Enter a valid date."
+msgstr "मान्य तिथि दर्ज करें।"
+
+#: .\onboarding\vendor_forms.py:296
+msgid "Enter a date after the current expiry date and after today."
+msgstr "मौजूदा समाप्ति तिथि और आज, दोनों के बाद की तिथि दर्ज करें।"
+
+#: .\onboarding\views.py:79
+msgid "Fix the flagged fields"
+msgstr "चिह्नित फ़ील्ड ठीक करें"
+
+#: .\onboarding\views.py:256
+msgid "Correction received."
+msgstr "सुधार मिल गया।"
+
+#: .\onboarding\views.py:283
+msgid "Resubmission received."
+msgstr "दोबारा जमा किया गया फ़ॉर्म मिल गया।"
+
+#: .\onboarding\views.py:311
+msgid "Granted. The whole form is open: change what you need, then submit."
+msgstr "अनुमति मिल गई। पूरा फ़ॉर्म खुला है: जो बदलना है बदलें, फिर जमा करें।"
+
+#: .\onboarding\views.py:345
+msgid "New expiry date saved."
+msgstr "नई समाप्ति तिथि सहेजी गई।"
+
+#: .\onboarding\views.py:357
+msgid "Every stage ran again."
+msgstr "हर चरण फिर से चला।"
+
+#: .\onboarding\views.py:358
+msgid "Every check runs again once everything on your list is in."
+msgstr "आपकी सूची की हर चीज़ आ जाने पर हर जाँच फिर से चलती है।"
+
+#: .\onboarding\views.py:371
+msgid "Waiting for your details and documents."
+msgstr "आपके विवरण और दस्तावेज़ों का इंतज़ार है।"
+
+#: .\onboarding\views.py:372
+msgid "Details in. Waiting for your documents."
+msgstr "विवरण मिल गया। आपके दस्तावेज़ों का इंतज़ार है।"
+
+#: .\onboarding\views.py:373
+msgid "A few things need fixing. They're listed below, and we've emailed you a link to fix them."
+msgstr "कुछ चीज़ें ठीक करनी हैं। वे नीचे दी गई हैं, और हमने उन्हें ठीक करने का लिंक आपको ईमेल कर दिया है।"
+
+#: .\onboarding\views.py:374
+msgid "Our team is checking a few details. Nothing is needed from you."
+msgstr "हमारी टीम कुछ विवरण जाँच रही है। आपको कुछ करने की ज़रूरत नहीं है।"
+
+#: .\onboarding\views.py:375
+msgid "Approved. Every check passed."
+msgstr "स्वीकृत। हर जाँच पास हुई।"
+
+#: .\onboarding\views.py:376
+msgid "We can't onboard this vendor. We've emailed you."
+msgstr "हम इस विक्रेता को ऑनबोर्ड नहीं कर सकते। हमने आपको ईमेल किया है।"
+
+#: .\onboarding\views.py:377
+msgid "Closed: we didn't hear back in time."
+msgstr "बंद: हमें समय पर आपका जवाब नहीं मिला।"
+
+#: .\onboarding\views.py:380
+msgid "Approved. A document is due for renewal: enter its new expiry date and reply to our email with the new file."
+msgstr "स्वीकृत। एक दस्तावेज़ का नवीनीकरण होना है: उसकी नई समाप्ति तिथि दर्ज करें और नई फ़ाइल के साथ हमारे ईमेल का जवाब दें।"
+
+#: .\onboarding\views.py:384
+msgid "Intake"
+msgstr "प्राप्ति"
+
+#: .\onboarding\views.py:384
+msgid "Completeness"
+msgstr "पूर्णता"
+
+#: .\onboarding\views.py:384
+msgid "Format"
+msgstr "प्रारूप"
+
+#: .\onboarding\views.py:385
+msgid "Cross-field"
+msgstr "आपसी मिलान"
+
+#: .\onboarding\views.py:385 .\templates\vendor\form.html:97
+msgid "Documents"
+msgstr "दस्तावेज़"
+
+#: .\onboarding\views.py:385
+msgid "Risk"
+msgstr "जोखिम"
+
+#: .\onboarding\views.py:398
+msgid "Passed"
+msgstr "पास"
+
+#: .\onboarding\views.py:398
+msgid "Fix"
+msgstr "ठीक करें"
+
+#: .\onboarding\views.py:399
+msgid "Checked"
+msgstr "जाँचा गया"
+
+#: .\onboarding\views.py:399 .\onboarding\views.py:426 .\templates\vendor\status.html:43
+msgid "Waiting"
+msgstr "इंतज़ार"
+
+#: .\onboarding\views.py:404
+msgid "No checks at this stage yet."
+msgstr "इस चरण में अभी कोई जाँच नहीं हुई।"
+
+#: .\onboarding\views.py:407
+msgid "Waiting for your form."
+msgstr "आपके फ़ॉर्म का इंतज़ार है।"
+
+#: .\onboarding\views.py:408
+msgid "Runs when your documents arrive."
+msgstr "आपके दस्तावेज़ आने पर चलेगा।"
+
+#: .\onboarding\views.py:408
+msgid "Waiting."
+msgstr "इंतज़ार है।"
+
+#: .\onboarding\views.py:410
+msgid "Checked."
+msgstr "जाँचा गया।"
+
+#: .\onboarding\views.py:414
+msgid "Passed."
+msgstr "पास हुआ।"
+
+#: .\onboarding\views.py:424
+msgid "Decision"
+msgstr "निर्णय"
+
+#: .\onboarding\views.py:427
+msgid "Decided once your details and documents are in."
+msgstr "आपके विवरण और दस्तावेज़ आने पर तय होगा।"
+
+#: .\onboarding\views.py:441
+msgid "We couldn't check for new email just now. Try again in a minute."
+msgstr "हम अभी नए ईमेल नहीं देख पाए। एक मिनट बाद फिर कोशिश करें।"
+
+#: .\onboarding\views.py:446
+msgid "New email received."
+msgstr "नया ईमेल मिला।"
+
+#: .\onboarding\views.py:502
+msgid "That question is already answered or has expired."
+msgstr "इस सवाल का जवाब पहले ही दिया जा चुका है या इसकी समय-सीमा बीत गई है।"
+
+#: .\onboarding\views.py:506
+#, python-format
+msgid "Thanks. The files from %(sender)s are now with your documents."
+msgstr "धन्यवाद। %(sender)s की फ़ाइलें अब आपके दस्तावेज़ों में हैं।"
+
+#: .\onboarding\views.py:509
+#, python-format
+msgid "Thanks for telling us. We won't use the files from %(sender)s, and our team will check your onboarding."
+msgstr "बताने के लिए धन्यवाद। हम %(sender)s की फ़ाइलों का उपयोग नहीं करेंगे, और हमारी टीम आपकी ऑनबोर्डिंग जाँचेगी।"
+
+#: .\onboarding\views.py:545
+msgid "Your onboarding is finished, so documents can't change now."
+msgstr "आपकी ऑनबोर्डिंग पूरी हो चुकी है, इसलिए अब दस्तावेज़ नहीं बदल सकते।"
+
+#: .\onboarding\views.py:548
+msgid "No document type changed."
+msgstr "किसी दस्तावेज़ का प्रकार नहीं बदला।"
+
+#: .\onboarding\views.py:550
+msgid "Document types saved."
+msgstr "दस्तावेज़ों के प्रकार सहेजे गए।"
+
+#: .\templates\base.html:23
+msgid "Skip to content"
+msgstr "मुख्य सामग्री पर जाएँ"
+
+#: .\templates\components\language_switch.html:11
+msgid "Language"
+msgstr "भाषा"
+
+#: .\templates\components\language_switch.html:17
+msgid "Change"
+msgstr "बदलें"
+
+#: .\templates\components\site_footer.html:16 .\templates\email\base.html:48 .\templates\email\base.txt:8
+#, python-format
+msgid "Reference %(reference)s"
+msgstr "संदर्भ %(reference)s"
+
+#: .\templates\components\site_footer.html:57
+msgid "Designed and built by"
+msgstr "डिज़ाइन और निर्माण"
+
+#: .\templates\email\approval.html:5
+msgid "Every check passed."
+msgstr "हर जाँच पास हुई।"
+
+#: .\templates\email\approval.html:6 .\templates\email\approval.txt:3
+msgid "Renewal accepted"
+msgstr "नवीनीकरण स्वीकार हुआ"
+
+#: .\templates\email\approval.html:6 .\templates\email\approval.txt:3
+#, python-format
+msgid "%(name)s is approved"
+msgstr "%(name)s स्वीकृत है"
+
+#: .\templates\email\approval.html:8
+#, python-format
+msgid "Every check passed on your renewed document. You stay set up as a vendor under reference <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
+msgstr "आपके नवीनीकृत दस्तावेज़ पर हर जाँच पास हुई। आप संदर्भ <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> के तहत विक्रेता के रूप में बने रहेंगे।"
+
+#: .\templates\email\approval.html:9
+#, python-format
+msgid "Every check passed. You're set up as a vendor under reference <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
+msgstr "हर जाँच पास हुई। आप संदर्भ <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> के तहत विक्रेता के रूप में जुड़ गए हैं।"
+
+#: .\templates\email\approval.html:11 .\templates\email\approval.txt:6
+msgid "Worth knowing:"
+msgstr "जानने लायक:"
+
+#: .\templates\email\approval.html:14 .\templates\email\approval.txt:9
+#, python-format
+msgid "The link below shows every check. It works for %(days)s day."
+msgid_plural "The link below shows every check. It works for %(days)s days."
+msgstr[0] "नीचे दिया लिंक हर जाँच दिखाता है। यह %(days)s दिन तक काम करता है।"
+msgstr[1] "नीचे दिया लिंक हर जाँच दिखाता है। यह %(days)s दिन तक काम करता है।"
+
+#: .\templates\email\approval.txt:4
+#, python-format
+msgid "Every check passed on your renewed document. You stay set up as a vendor under reference %(reference)s."
+msgstr "आपके नवीनीकृत दस्तावेज़ पर हर जाँच पास हुई। आप संदर्भ %(reference)s के तहत विक्रेता के रूप में बने रहेंगे।"
+
+#: .\templates\email\approval.txt:4
+#, python-format
+msgid "Every check passed. You're set up as a vendor under reference %(reference)s."
+msgstr "हर जाँच पास हुई। आप संदर्भ %(reference)s के तहत विक्रेता के रूप में जुड़ गए हैं।"
+
+#: .\templates\email\approval_subject.txt:1
+#, python-format
+msgid "%(reference)s · Renewal accepted"
+msgstr "%(reference)s · नवीनीकरण स्वीकार हुआ"
+
+#: .\templates\email\approval_subject.txt:1
+#, python-format
+msgid "%(reference)s · Approved"
+msgstr "%(reference)s · स्वीकृत"
+
+#: .\templates\email\auto_closed.html:5 .\templates\email\rejection.html:5
+msgid "Your onboarding is closed."
+msgstr "आपकी ऑनबोर्डिंग बंद हो गई है।"
+
+#: .\templates\email\auto_closed.html:6 .\templates\email\auto_closed.txt:3
+#, python-format
+msgid "We closed the onboarding for %(name)s"
+msgstr "हमने %(name)s की ऑनबोर्डिंग बंद कर दी"
+
+#: .\templates\email\auto_closed.html:8
+#, python-format
+msgid "We didn't hear from you for %(n)s day, so onboarding <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> is now closed."
+msgid_plural "We didn't hear from you for %(n)s days, so onboarding <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> is now closed."
+msgstr[0] "%(n)s दिन तक आपसे कोई जवाब नहीं मिला, इसलिए ऑनबोर्डिंग <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> अब बंद है।"
+msgstr[1] "%(n)s दिन तक आपसे कोई जवाब नहीं मिला, इसलिए ऑनबोर्डिंग <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> अब बंद है।"
+
+#: .\templates\email\auto_closed.html:9 .\templates\email\auto_closed.txt:6
+msgid "If you still want to become a vendor, contact the person who invited you. They can start a new onboarding."
+msgstr "अगर आप अब भी विक्रेता बनना चाहते हैं, तो उस व्यक्ति से संपर्क करें जिसने आपको आमंत्रित किया था। वे नई ऑनबोर्डिंग शुरू कर सकते हैं।"
+
+#: .\templates\email\auto_closed.txt:4
+#, python-format
+msgid "We didn't hear from you for %(n)s day, so onboarding %(reference)s is now closed."
+msgid_plural "We didn't hear from you for %(n)s days, so onboarding %(reference)s is now closed."
+msgstr[0] "%(n)s दिन तक आपसे कोई जवाब नहीं मिला, इसलिए ऑनबोर्डिंग %(reference)s अब बंद है।"
+msgstr[1] "%(n)s दिन तक आपसे कोई जवाब नहीं मिला, इसलिए ऑनबोर्डिंग %(reference)s अब बंद है।"
+
+#: .\templates\email\auto_closed_subject.txt:1 .\templates\email\rejection_subject.txt:1
+#, python-format
+msgid "%(reference)s · Onboarding closed"
+msgstr "%(reference)s · ऑनबोर्डिंग बंद"
+
+#: .\templates\email\base.html:15 .\templates\email\base.txt:8 .\templates\vendor\base.html:9
+msgid "Vendor Onboarding"
+msgstr "Vendor Onboarding"
+
+#: .\templates\email\base.html:42
+msgid "If the button does not work, open this link:"
+msgstr "अगर बटन काम न करे, तो यह लिंक खोलें:"
+
+#: .\templates\email\base.html:48 .\templates\email\base.txt:9
+msgid "Keep the reference in the subject when you reply."
+msgstr "जवाब देते समय विषय में संदर्भ बनाए रखें।"
+
+#: .\templates\email\form_received.html:5
+msgid "Reply with your documents attached."
+msgstr "अपने दस्तावेज़ संलग्न करके जवाब दें।"
+
+#: .\templates\email\form_received.html:6 .\templates\email\form_received.txt:3 .\templates\vendor\form_done.html:6 .\templates\vendor\form_done.html:12
+msgid "Details received"
+msgstr "विवरण मिल गया"
+
+#: .\templates\email\form_received.html:8 .\templates\email\form_received.txt:4
+#, python-format
+msgid "Thanks. We have the details for %(name)s."
+msgstr "धन्यवाद। हमें %(name)s का विवरण मिल गया है।"
+
+#: .\templates\email\form_received.html:9 .\templates\email\form_received.txt:6 .\templates\email\reminder.html:20 .\templates\email\reminder.txt:13
+msgid "Reply to this email with these files attached. Put each file's type in its name:"
+msgstr "इन फ़ाइलों को संलग्न करके इस ईमेल का जवाब दें। हर फ़ाइल के नाम में उसका प्रकार लिखें:"
+
+#: .\templates\email\form_received.html:11 .\templates\email\form_received.txt:7 .\templates\email\reminder.html:22 .\templates\email\reminder.txt:14 .\templates\vendor\_field.html:7 .\templates\vendor\form.html:103 .\templates\vendor\form_done.html:20
+msgid "optional"
+msgstr "वैकल्पिक"
+
+#: .\templates\email\form_received.html:13 .\templates\email\form_received.txt:9
+msgid "The checks start as soon as the files arrive."
+msgstr "फ़ाइलें आते ही जाँच शुरू हो जाती है।"
+
+#: .\templates\email\form_received.html:13 .\templates\email\form_received.txt:9
+#, python-format
+msgid "The status link works for %(days)s day."
+msgid_plural "The status link works for %(days)s days."
+msgstr[0] "स्टेटस लिंक %(days)s दिन तक काम करता है।"
+msgstr[1] "स्टेटस लिंक %(days)s दिन तक काम करता है।"
+
+#: .\templates\email\form_received_subject.txt:1
+#, python-format
+msgid "%(reference)s · Details received: now send your documents"
+msgstr "%(reference)s · विवरण मिल गया: अब अपने दस्तावेज़ भेजें"
+
+#: .\templates\email\invite.html:5
+#, python-format
+msgid "Your onboarding reference is %(reference)s."
+msgstr "आपकी ऑनबोर्डिंग का संदर्भ %(reference)s है।"
+
+#: .\templates\email\invite.html:6 .\templates\email\invite.txt:3
+#, python-format
+msgid "Onboard %(name)s in two steps"
+msgstr "%(name)s को दो चरणों में ऑनबोर्ड करें"
+
+#: .\templates\email\invite.html:8
+#, python-format
+msgid "Your reference is <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
+msgstr "आपका संदर्भ <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> है।"
+
+#: .\templates\email\invite.html:9 .\templates\email\invite.txt:6
+msgid "1. Fill in the form: company, tax and bank details."
+msgstr "1. फ़ॉर्म भरें: कंपनी, कर और बैंक का विवरण।"
+
+#: .\templates\email\invite.html:10 .\templates\email\invite.txt:7
+msgid "2. Reply to this email with your documents attached. Put each file's type in its name:"
+msgstr "2. अपने दस्तावेज़ संलग्न करके इस ईमेल का जवाब दें। हर फ़ाइल के नाम में उसका प्रकार लिखें:"
+
+#: .\templates\email\invite.html:12 .\templates\email\invite.txt:8
+msgid "Registered in India: PAN, GST and BANK (a cancelled cheque or bank letter). MSME and INSURANCE are optional."
+msgstr "भारत में पंजीकृत: PAN, GST और BANK (रद्द किया हुआ चेक या बैंक पत्र)। MSME और INSURANCE वैकल्पिक हैं।"
+
+#: .\templates\email\invite.html:13 .\templates\email\invite.txt:9
+msgid "Elsewhere: TRC (tax residency certificate) and BANK."
+msgstr "अन्य देश: TRC (कर निवास प्रमाणपत्र) और BANK।"
+
+#: .\templates\email\invite.html:14 .\templates\email\invite.txt:10
+msgid "For example: PAN_acme.pdf"
+msgstr "उदाहरण: PAN_acme.pdf"
+
+#: .\templates\email\invite.html:16 .\templates\email\invite.txt:12
+msgid "Follow each check as it runs:"
+msgstr "हर जाँच को चलते हुए देखें:"
+
+#: .\templates\email\invite.html:17 .\templates\email\invite.txt:14
+#, python-format
+msgid "Both links work for %(days)s day. The form link works once."
+msgid_plural "Both links work for %(days)s days. The form link works once."
+msgstr[0] "दोनों लिंक %(days)s दिन तक काम करते हैं। फ़ॉर्म लिंक एक ही बार काम करता है।"
+msgstr[1] "दोनों लिंक %(days)s दिन तक काम करते हैं। फ़ॉर्म लिंक एक ही बार काम करता है।"
+
+#: .\templates\email\invite.txt:4
+#, python-format
+msgid "Your reference is %(reference)s."
+msgstr "आपका संदर्भ %(reference)s है।"
+
+#: .\templates\email\invite_subject.txt:1
+#, python-format
+msgid "%(reference)s · Start your vendor onboarding"
+msgstr "%(reference)s · अपनी विक्रेता ऑनबोर्डिंग शुरू करें"
+
+#: .\templates\email\new_link.html:5
+#, python-format
+msgid "Your new link for %(reference)s."
+msgstr "%(reference)s के लिए आपका नया लिंक।"
+
+#: .\templates\email\new_link.html:6 .\templates\email\new_link.txt:3
+msgid "Here's your new link"
+msgstr "यह रहा आपका नया लिंक"
+
+#: .\templates\email\new_link.html:8 .\templates\email\new_link.txt:4
+#, python-format
+msgid "Use it to fill in the onboarding form for %(name)s."
+msgstr "इससे %(name)s का ऑनबोर्डिंग फ़ॉर्म भरें।"
+
+#: .\templates\email\new_link.html:8 .\templates\email\new_link.txt:4
+#, python-format
+msgid "Use it to fix the fields we flagged for %(name)s."
+msgstr "इससे %(name)s के लिए चिह्नित फ़ील्ड ठीक करें।"
+
+#: .\templates\email\new_link.html:8 .\templates\email\new_link.txt:4
+#, python-format
+msgid "Use it to enter the new expiry date of a document for %(name)s."
+msgstr "इससे %(name)s के किसी दस्तावेज़ की नई समाप्ति तिथि दर्ज करें।"
+
+#: .\templates\email\new_link.html:8 .\templates\email\new_link.txt:4
+#, python-format
+msgid "Use it to follow the onboarding of %(name)s, stage by stage."
+msgstr "इससे %(name)s की ऑनबोर्डिंग चरण-दर-चरण देखें।"
+
+#: .\templates\email\new_link.html:9 .\templates\email\new_link.txt:6
+#, python-format
+msgid "It works for %(days)s day. Earlier links no longer open."
+msgid_plural "It works for %(days)s days. Earlier links no longer open."
+msgstr[0] "यह %(days)s दिन तक काम करता है। पुराने लिंक अब नहीं खुलेंगे।"
+msgstr[1] "यह %(days)s दिन तक काम करता है। पुराने लिंक अब नहीं खुलेंगे।"
+
+#: .\templates\email\new_link.html:9 .\templates\email\new_link.txt:6
+msgid "If you didn't ask for it, you can ignore this email."
+msgstr "अगर आपने इसे नहीं माँगा था, तो इस ईमेल को अनदेखा कर सकते हैं।"
+
+#: .\templates\email\new_link_subject.txt:1
+#, python-format
+msgid "%(reference)s · Your new onboarding link"
+msgstr "%(reference)s · आपका नया ऑनबोर्डिंग लिंक"
+
+#: .\templates\email\pending.html:6
+#, python-format
+msgid "1 thing to fix."
+msgid_plural "%(n)s things to fix."
+msgstr[0] "1 चीज़ ठीक करनी है।"
+msgstr[1] "%(n)s चीज़ें ठीक करनी हैं।"
+
+#: .\templates\email\pending.html:7 .\templates\email\pending.txt:3
+msgid "A few things to fix"
+msgstr "कुछ चीज़ें ठीक करनी हैं"
+
+#: .\templates\email\pending.html:9 .\templates\email\pending.txt:4
+#, python-format
+msgid "We checked the details for %(name)s. These need fixing before we can finish:"
+msgstr "हमने %(name)s का विवरण जाँचा। काम पूरा करने से पहले इन्हें ठीक करना ज़रूरी है:"
+
+#: .\templates\email\pending.html:11 .\templates\email\pending.txt:7
+msgid "The link below opens only the fields we flagged. Every check runs again once everything on this list is in: the corrected fields and any files. To change anything else, open it and choose Request a full resubmission."
+msgstr "नीचे दिया लिंक केवल वही फ़ील्ड खोलता है जिन्हें हमने चिह्नित किया है। इस सूची की हर चीज़ आ जाने पर हर जाँच फिर से चलती है: सुधारे गए फ़ील्ड और सभी फ़ाइलें। कुछ और बदलना हो तो लिंक खोलें और “पूरा फ़ॉर्म दोबारा जमा करने का अनुरोध करें” चुनें।"
+
+#: .\templates\email\pending.html:12 .\templates\email\pending.txt:8
+#, python-format
+msgid "The link works for %(days)s day."
+msgid_plural "The link works for %(days)s days."
+msgstr[0] "लिंक %(days)s दिन तक काम करता है।"
+msgstr[1] "लिंक %(days)s दिन तक काम करता है।"
+
+#: .\templates\email\pending.html:13 .\templates\email\pending.txt:10
+msgid "See every check on your status page"
+msgstr "अपने स्टेटस पेज पर हर जाँच देखें"
+
+#: .\templates\email\pending_subject.txt:1
+#, python-format
+msgid "%(reference)s · 1 thing to fix"
+msgid_plural "%(reference)s · %(n)s things to fix"
+msgstr[0] "%(reference)s · 1 चीज़ ठीक करनी है"
+msgstr[1] "%(reference)s · %(n)s चीज़ें ठीक करनी हैं"
+
+#: .\templates\email\rejection.html:6 .\templates\email\rejection.txt:3
+#, python-format
+msgid "We can't onboard %(name)s"
+msgstr "हम %(name)s को ऑनबोर्ड नहीं कर सकते"
+
+#: .\templates\email\rejection.html:8
+#, python-format
+msgid "We checked your details and documents for reference <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> and can't approve this onboarding. The onboarding is now closed."
+msgstr "हमने संदर्भ <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> के लिए आपके विवरण और दस्तावेज़ जाँचे और इस ऑनबोर्डिंग को स्वीकृत नहीं कर सकते। ऑनबोर्डिंग अब बंद है।"
+
+#: .\templates\email\rejection.html:9 .\templates\email\rejection.txt:6
+msgid "Every application goes through the same checks, and we don't share which ones an application didn't meet."
+msgstr "हर आवेदन की वही जाँचें होती हैं, और हम यह नहीं बताते कि कोई आवेदन किन जाँचों पर खरा नहीं उतरा।"
+
+#: .\templates\email\rejection.html:10 .\templates\email\rejection.txt:8
+msgid "If you think this is a mistake, contact the person who invited you."
+msgstr "अगर आपको लगता है कि यह ग़लती है, तो उस व्यक्ति से संपर्क करें जिसने आपको आमंत्रित किया था।"
+
+#: .\templates\email\rejection.txt:4
+#, python-format
+msgid "We checked your details and documents for reference %(reference)s and can't approve this onboarding. The onboarding is now closed."
+msgstr "हमने संदर्भ %(reference)s के लिए आपके विवरण और दस्तावेज़ जाँचे और इस ऑनबोर्डिंग को स्वीकृत नहीं कर सकते। ऑनबोर्डिंग अब बंद है।"
+
+#: .\templates\email\reminder.html:6
+#, python-format
+msgid "We'll close this onboarding if we don't hear from you by %(date)s."
+msgstr "अगर %(date)s तक आपका जवाब नहीं मिला, तो हम यह ऑनबोर्डिंग बंद कर देंगे।"
+
+#: .\templates\email\reminder.html:7 .\templates\email\reminder.txt:3
+msgid "Still waiting on you"
+msgstr "अब भी आपका इंतज़ार है"
+
+#: .\templates\email\reminder.html:9 .\templates\email\reminder.txt:4
+#, python-format
+msgid "We haven't heard from you about %(name)s for %(n)s day."
+msgid_plural "We haven't heard from you about %(name)s for %(n)s days."
+msgstr[0] "%(n)s दिन से %(name)s के बारे में आपसे कोई जवाब नहीं मिला।"
+msgstr[1] "%(n)s दिन से %(name)s के बारे में आपसे कोई जवाब नहीं मिला।"
+
+#: .\templates\email\reminder.html:11 .\templates\email\reminder.txt:6
+msgid "Fill in the onboarding form with the link below, then reply to this email with your documents attached."
+msgstr "नीचे दिए लिंक से ऑनबोर्डिंग फ़ॉर्म भरें, फिर अपने दस्तावेज़ संलग्न करके इस ईमेल का जवाब दें।"
+
+#: .\templates\email\reminder.html:14 .\templates\email\reminder.txt:8
+msgid "Still to come:"
+msgstr "अभी बाक़ी:"
+
+#: .\templates\email\reminder.html:18 .\templates\email\reminder.txt:11
+msgid "The link below opens the fields we flagged. Send any files as a reply to this email, with each file's type in its name."
+msgstr "नीचे दिया लिंक चिह्नित फ़ील्ड खोलता है। फ़ाइलें इस ईमेल के जवाब में भेजें, हर फ़ाइल के नाम में उसका प्रकार लिखकर।"
+
+#: .\templates\email\reminder.html:26 .\templates\email\reminder.txt:16
+#, python-format
+msgid "If we don't hear from you by %(date)s, we'll close this onboarding."
+msgstr "अगर %(date)s तक आपका जवाब नहीं मिला, तो हम यह ऑनबोर्डिंग बंद कर देंगे।"
+
+#: .\templates\email\reminder.html:27 .\templates\email\reminder.txt:17
+#, python-format
+msgid "The links work for %(days)s day."
+msgid_plural "The links work for %(days)s days."
+msgstr[0] "लिंक %(days)s दिन तक काम करते हैं।"
+msgstr[1] "लिंक %(days)s दिन तक काम करते हैं।"
+
+#: .\templates\email\reminder_subject.txt:1
+#, python-format
+msgid "%(reference)s · Reminder: your onboarding form is waiting"
+msgstr "%(reference)s · याद दिलाना: आपका ऑनबोर्डिंग फ़ॉर्म इंतज़ार कर रहा है"
+
+#: .\templates\email\reminder_subject.txt:1
+#, python-format
+msgid "%(reference)s · Reminder: a few things still to fix"
+msgstr "%(reference)s · याद दिलाना: कुछ चीज़ें अब भी ठीक करनी हैं"
+
+#: .\templates\email\reminder_subject.txt:1
+#, python-format
+msgid "%(reference)s · Reminder: we're waiting for your documents"
+msgstr "%(reference)s · याद दिलाना: हमें आपके दस्तावेज़ों का इंतज़ार है"
+
+#: .\templates\email\renewal.html:6
+msgid "Enter the new expiry date and reply with the new file."
+msgstr "नई समाप्ति तिथि दर्ज करें और नई फ़ाइल के साथ जवाब दें।"
+
+#: .\templates\email\renewal.html:7 .\templates\email\renewal.txt:3
+msgid "Time to renew"
+msgstr "नवीनीकरण का समय"
+
+#: .\templates\email\renewal.html:9 .\templates\email\renewal.txt:4
+#, python-format
+msgid "%(name)s is approved. A document on record expires soon:"
+msgstr "%(name)s स्वीकृत है। रिकॉर्ड में मौजूद एक दस्तावेज़ जल्द समाप्त होगा:"
+
+#: .\templates\email\renewal.html:10 .\templates\email\renewal.txt:5
+#, python-format
+msgid "expires on %(date)s, in %(n)s day"
+msgid_plural "expires on %(date)s, in %(n)s days"
+msgstr[0] "%(date)s को समाप्त, %(n)s दिन में"
+msgstr[1] "%(date)s को समाप्त, %(n)s दिन में"
+
+#: .\templates\email\renewal.html:11 .\templates\email\renewal.txt:7
+msgid "To renew it:"
+msgstr "नवीनीकरण के लिए:"
+
+#: .\templates\email\renewal.html:13
+msgid "Enter the new expiry date with the link below."
+msgstr "नीचे दिए लिंक से नई समाप्ति तिथि दर्ज करें।"
+
+#: .\templates\email\renewal.html:14
+msgid "Reply to this email with the new file attached. Put its type in the file name, for example INSURANCE_acme.pdf."
+msgstr "नई फ़ाइल संलग्न करके इस ईमेल का जवाब दें। फ़ाइल के नाम में उसका प्रकार लिखें, जैसे INSURANCE_acme.pdf।"
+
+#: .\templates\email\renewal.html:16 .\templates\email\renewal.txt:11
+msgid "Every check runs again once both are in. If nothing arrives by the expiry date, we'll ask you to fix it before your onboarding is complete again."
+msgstr "दोनों आ जाने पर हर जाँच फिर से चलती है। अगर समाप्ति तिथि तक कुछ नहीं आया, तो ऑनबोर्डिंग फिर से पूरी होने से पहले हम आपसे इसे ठीक करने को कहेंगे।"
+
+#: .\templates\email\renewal.html:17 .\templates\email\renewal.txt:12
+#, python-format
+msgid "The link works for %(days)s day and works once."
+msgid_plural "The link works for %(days)s days and works once."
+msgstr[0] "लिंक %(days)s दिन तक और एक ही बार काम करता है।"
+msgstr[1] "लिंक %(days)s दिन तक और एक ही बार काम करता है।"
+
+#: .\templates\email\renewal.txt:8
+msgid "1. Enter the new expiry date with the link below."
+msgstr "1. नीचे दिए लिंक से नई समाप्ति तिथि दर्ज करें।"
+
+#: .\templates\email\renewal.txt:9
+msgid "2. Reply to this email with the new file attached. Put its type in the file name, for example INSURANCE_acme.pdf."
+msgstr "2. नई फ़ाइल संलग्न करके इस ईमेल का जवाब दें। फ़ाइल के नाम में उसका प्रकार लिखें, जैसे INSURANCE_acme.pdf।"
+
+#: .\templates\email\renewal_subject.txt:1
+#, python-format
+msgid "%(reference)s · Your %(doc)s expires on %(date)s"
+msgstr "%(reference)s · %(date)s को समाप्त: %(doc)s"
+
+#: .\templates\email\renewal_subject.txt:1
+#, python-format
+msgid "%(reference)s · Documents to renew"
+msgstr "%(reference)s · नवीनीकरण के लिए दस्तावेज़"
+
+#: .\templates\email\sender_confirm.html:5
+#, python-format
+msgid "Files from %(sender)s are on hold until you answer."
+msgstr "आपके जवाब तक %(sender)s की फ़ाइलें रोकी गई हैं।"
+
+#: .\templates\email\sender_confirm.html:6 .\templates\email\sender_confirm.txt:3
+msgid "Did you send these documents?"
+msgstr "क्या ये दस्तावेज़ आपने भेजे?"
+
+#: .\templates\email\sender_confirm.html:8
+#, python-format
+msgid "An email with your reference <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> came from <strong style=\"font-weight:500;color:#171717;\">%(sender)s</strong>, not from this address. We're holding its files and haven't checked them:"
+msgstr "आपके संदर्भ <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> वाला एक ईमेल इस पते से नहीं, बल्कि <strong style=\"font-weight:500;color:#171717;\">%(sender)s</strong> से आया। हम उसकी फ़ाइलें रोके हुए हैं और उन्हें जाँचा नहीं है:"
+
+#: .\templates\email\sender_confirm.html:10 .\templates\email\sender_confirm.txt:7
+msgid "Open your status page to confirm the sender or to tell us you don't know them. Confirm only if you know who sent them."
+msgstr "भेजने वाले की पुष्टि करने या यह बताने के लिए कि आप उन्हें नहीं जानते, अपना स्टेटस पेज खोलें। पुष्टि तभी करें जब आप जानते हों कि उन्हें किसने भेजा।"
+
+#: .\templates\email\sender_confirm.html:11 .\templates\email\sender_confirm.txt:9
+#, python-format
+msgid "Without an answer in %(days)s day, our team checks your onboarding."
+msgid_plural "Without an answer in %(days)s days, our team checks your onboarding."
+msgstr[0] "%(days)s दिन में जवाब न मिलने पर हमारी टीम आपकी ऑनबोर्डिंग जाँचेगी।"
+msgstr[1] "%(days)s दिन में जवाब न मिलने पर हमारी टीम आपकी ऑनबोर्डिंग जाँचेगी।"
+
+#: .\templates\email\sender_confirm.txt:4
+#, python-format
+msgid "An email with your reference %(reference)s came from %(sender)s, not from this address. We're holding its files and haven't checked them:"
+msgstr "आपके संदर्भ %(reference)s वाला एक ईमेल इस पते से नहीं, बल्कि %(sender)s से आया। हम उसकी फ़ाइलें रोके हुए हैं और उन्हें जाँचा नहीं है:"
+
+#: .\templates\email\sender_confirm_subject.txt:1
+#, python-format
+msgid "%(reference)s · Did you send these documents?"
+msgstr "%(reference)s · क्या ये दस्तावेज़ आपने भेजे?"
+
+#: .\templates\vendor\base.html:9
+msgid "Vendor onboarding"
+msgstr "विक्रेता ऑनबोर्डिंग"
+
+#: .\templates\vendor\correction.html:9 .\templates\vendor\correction.html:15
+msgid "Fix what we flagged"
+msgstr "चिह्नित चीज़ें ठीक करें"
+
+#: .\templates\vendor\correction.html:14
+#, python-format
+msgid "%(reference)s · Correction"
+msgstr "%(reference)s · सुधार"
+
+#: .\templates\vendor\correction.html:16
+#, python-format
+msgid "1 thing needs fixing. Every check runs again on your whole submission when you send it."
+msgid_plural "%(n)s things need fixing. Every check runs again on your whole submission when you send it."
+msgstr[0] "1 चीज़ ठीक करनी है। भेजने पर आपके पूरे सबमिशन पर हर जाँच फिर से चलेगी।"
+msgstr[1] "%(n)s चीज़ें ठीक करनी हैं। भेजने पर आपके पूरे सबमिशन पर हर जाँच फिर से चलेगी।"
+
+#: .\templates\vendor\correction.html:24
+msgid "Nothing changed yet. Edit the flagged fields, then submit."
+msgstr "अभी कुछ नहीं बदला। चिह्नित फ़ील्ड बदलें, फिर जमा करें।"
+
+#: .\templates\vendor\correction.html:26 .\templates\vendor\form.html:32 .\templates\vendor\renewal.html:19 .\templates\vendor\resubmit.html:19
+msgid "Some answers need another look. They're marked below."
+msgstr "कुछ जवाबों को फिर से देखना होगा। वे नीचे चिह्नित हैं।"
+
+#: .\templates\vendor\correction.html:31
+msgid "Send documents by replying to our email. Put each file's type in its name, for example GST_acme.pdf. The checks run again as soon as they arrive."
+msgstr "दस्तावेज़ हमारे ईमेल के जवाब में भेजें। हर फ़ाइल के नाम में उसका प्रकार लिखें, जैसे GST_acme.pdf। उनके आते ही जाँच फिर से चलती है।"
+
+#: .\templates\vendor\correction.html:39
+#, python-format
+msgid "1 field to fix"
+msgid_plural "%(n)s fields to fix"
+msgstr[0] "1 फ़ील्ड ठीक करना है"
+msgstr[1] "%(n)s फ़ील्ड ठीक करने हैं"
+
+#: .\templates\vendor\correction.html:45
+msgid "Submit corrections"
+msgstr "सुधार जमा करें"
+
+#: .\templates\vendor\correction.html:46 .\templates\vendor\correction.html:50 .\templates\vendor\resubmit.html:8 .\templates\vendor\resubmit.html:14
+msgid "Request a full resubmission"
+msgstr "पूरा फ़ॉर्म दोबारा जमा करने का अनुरोध करें"
+
+#: .\templates\vendor\correction.html:53
+msgid "Need to change something we didn't flag? Request a full resubmission: tell us what and why, and the whole form opens."
+msgstr "कुछ ऐसा बदलना है जिसे हमने चिह्नित नहीं किया? पूरा फ़ॉर्म दोबारा जमा करने का अनुरोध करें: बताएँ क्या और क्यों, और पूरा फ़ॉर्म खुल जाएगा।"
+
+#: .\templates\vendor\form.html:11
+msgid "Onboarding form"
+msgstr "ऑनबोर्डिंग फ़ॉर्म"
+
+#: .\templates\vendor\form.html:17 .\templates\vendor\resubmit.html:13
+#, python-format
+msgid "%(reference)s · Full resubmission"
+msgstr "%(reference)s · पूरा दोबारा जमा"
+
+#: .\templates\vendor\form.html:18
+#, python-format
+msgid "Update the details for %(name)s"
+msgstr "%(name)s का विवरण अपडेट करें"
+
+#: .\templates\vendor\form.html:19
+msgid "Every field is open and filled in with what you sent. Change what you need; every check runs again on the whole submission. A change to the bank account, PAN or GSTIN is checked by our team."
+msgstr "हर फ़ील्ड खुला है और उसमें वही भरा है जो आपने भेजा था। जो बदलना है बदलें; पूरे सबमिशन पर हर जाँच फिर से चलेगी। बैंक खाते, PAN या GSTIN में बदलाव हमारी टीम जाँचती है।"
+
+#: .\templates\vendor\form.html:21
+#, python-format
+msgid "%(reference)s · Onboarding form"
+msgstr "%(reference)s · ऑनबोर्डिंग फ़ॉर्म"
+
+#: .\templates\vendor\form.html:22
+#, python-format
+msgid "Tell us about %(name)s"
+msgstr "%(name)s के बारे में बताएँ"
+
+#: .\templates\vendor\form.html:23
+msgid "5 sections, about 5 minutes. After you submit, reply to our email with your documents attached. Every check then shows on your status page."
+msgstr "5 भाग, लगभग 5 मिनट। जमा करने के बाद, अपने दस्तावेज़ संलग्न करके हमारे ईमेल का जवाब दें। फिर हर जाँच आपके स्टेटस पेज पर दिखेगी।"
+
+#: .\templates\vendor\form.html:28
+msgid "Enter names, tax IDs and bank details in English letters, exactly as they appear on your tax and bank records."
+msgstr "नाम, कर पहचान संख्याएँ और बैंक विवरण अंग्रेज़ी अक्षरों में दर्ज करें, ठीक वैसे ही जैसे वे आपके कर और बैंक रिकॉर्ड में हैं।"
+
+#: .\templates\vendor\form.html:64
+msgid "The address we invited. It can't be changed."
+msgstr "वह पता जिस पर हमने आमंत्रण भेजा। इसे बदला नहीं जा सकता।"
+
+#: .\templates\vendor\form.html:69
+msgid "Tax"
+msgstr "कर"
+
+#: .\templates\vendor\form.html:80
+msgid "Bank"
+msgstr "बैंक"
+
+#: .\templates\vendor\form.html:98
+msgid "To send a new or missing file, reply to our email with it attached. Put the file's type in its name, for example GST_acme.pdf."
+msgstr "नई या छूटी हुई फ़ाइल भेजने के लिए उसे संलग्न करके हमारे ईमेल का जवाब दें। फ़ाइल के नाम में उसका प्रकार लिखें, जैसे GST_acme.pdf।"
+
+#: .\templates\vendor\form.html:98
+msgid "Send the files by replying to our email, after you submit. Put each file's type in its name, for example PAN_acme.pdf or acme-PAN.pdf."
+msgstr "जमा करने के बाद, फ़ाइलें हमारे ईमेल के जवाब में भेजें। हर फ़ाइल के नाम में उसका प्रकार लिखें, जैसे PAN_acme.pdf या acme-PAN.pdf।"
+
+#: .\templates\vendor\form.html:114
+msgid "Submit resubmission"
+msgstr "दोबारा जमा करें"
+
+#: .\templates\vendor\form.html:114
+msgid "Submit details"
+msgstr "विवरण जमा करें"
+
+#: .\templates\vendor\form.html:115
+msgid "This link works for one submission."
+msgstr "यह लिंक एक बार जमा करने के लिए है।"
+
+#: .\templates\vendor\form_done.html:11
+#, python-format
+msgid "%(reference)s · Step 1 of 2 done"
+msgstr "%(reference)s · 2 में से पहला चरण पूरा"
+
+#: .\templates\vendor\form_done.html:13
+msgid "Next, reply to our email with your documents attached. The checks start as soon as they arrive."
+msgstr "अब, अपने दस्तावेज़ संलग्न करके हमारे ईमेल का जवाब दें। उनके आते ही जाँच शुरू हो जाती है।"
+
+#: .\templates\vendor\form_done.html:17
+#, python-format
+msgid "%(n)s document to send"
+msgid_plural "%(n)s documents to send"
+msgstr[0] "%(n)s दस्तावेज़ भेजना है"
+msgstr[1] "%(n)s दस्तावेज़ भेजने हैं"
+
+#: .\templates\vendor\form_done.html:23
+msgid "Put each file's type in its name, for example PAN_acme.pdf or acme-PAN.pdf, and keep the reference in the subject."
+msgstr "हर फ़ाइल के नाम में उसका प्रकार लिखें, जैसे PAN_acme.pdf या acme-PAN.pdf, और विषय में संदर्भ बनाए रखें।"
+
+#: .\templates\vendor\form_done.html:27
+#, python-format
+msgid "We've emailed %(masked_email)s a confirmation. Reply to it with the files."
+msgstr "हमने %(masked_email)s पर पुष्टि ईमेल भेजा है। फ़ाइलों के साथ उसका जवाब दें।"
+
+#: .\templates\vendor\form_done.html:29
+#, python-format
+msgid "We couldn't send the confirmation to %(masked_email)s. Reply to the invite email with the files instead."
+msgstr "हम %(masked_email)s पर पुष्टि नहीं भेज पाए। इसके बजाय आमंत्रण ईमेल का जवाब फ़ाइलों के साथ दें।"
+
+#: .\templates\vendor\form_done.html:34
+msgid "Bookmark it: the page shows each check as it runs."
+msgstr "इसे बुकमार्क करें: यह पेज हर जाँच को चलते हुए दिखाता है।"
+
+#: .\templates\vendor\link_expired.html:10 .\templates\vendor\link_expired.html:15
+msgid "Link already used"
+msgstr "लिंक पहले ही इस्तेमाल हो चुका है"
+
+#: .\templates\vendor\link_expired.html:10 .\templates\vendor\link_expired.html:15
+msgid "Link expired"
+msgstr "लिंक की समय-सीमा बीत गई"
+
+#: .\templates\vendor\link_expired.html:17
+msgid "This link has done its job"
+msgstr "इस लिंक का काम पूरा हो गया"
+
+#: .\templates\vendor\link_expired.html:18
+msgid "Each form link works for one submission, and yours is in. We can email you a link to follow its progress."
+msgstr "हर फ़ॉर्म लिंक एक बार जमा करने के लिए होता है, और आपका फ़ॉर्म आ चुका है। प्रगति देखने के लिए हम आपको एक लिंक ईमेल कर सकते हैं।"
+
+#: .\templates\vendor\link_expired.html:20
+msgid "This link has expired"
+msgstr "इस लिंक की समय-सीमा बीत गई है"
+
+#: .\templates\vendor\link_expired.html:21
+#, python-format
+msgid "Links work for %(days)s day, so an old one can't be opened."
+msgid_plural "Links work for %(days)s days, so an old one can't be opened."
+msgstr[0] "लिंक %(days)s दिन तक काम करते हैं, इसलिए पुराना लिंक नहीं खुल सकता।"
+msgstr[1] "लिंक %(days)s दिन तक काम करते हैं, इसलिए पुराना लिंक नहीं खुल सकता।"
+
+#: .\templates\vendor\link_expired.html:27
+msgid "We couldn't send the email. Try again in a few minutes."
+msgstr "हम ईमेल नहीं भेज पाए। कुछ मिनट बाद फिर कोशिश करें।"
+
+#: .\templates\vendor\link_expired.html:33
+#, python-format
+msgid "We'll email a new link to %(masked_email)s, the address we invited. It works for %(days)s day."
+msgid_plural "We'll email a new link to %(masked_email)s, the address we invited. It works for %(days)s days."
+msgstr[0] "हम %(masked_email)s पर, जिस पते पर आमंत्रण भेजा गया था, नया लिंक ईमेल करेंगे। यह %(days)s दिन तक काम करेगा।"
+msgstr[1] "हम %(masked_email)s पर, जिस पते पर आमंत्रण भेजा गया था, नया लिंक ईमेल करेंगे। यह %(days)s दिन तक काम करेगा।"
+
+#: .\templates\vendor\link_expired.html:34
+msgid "Email me a new link"
+msgstr "मुझे नया लिंक ईमेल करें"
+
+#: .\templates\vendor\link_invalid.html:6 .\templates\vendor\link_invalid.html:11
+msgid "Link not valid"
+msgstr "लिंक मान्य नहीं"
+
+#: .\templates\vendor\link_invalid.html:12
+msgid "We can't open this link"
+msgstr "हम यह लिंक नहीं खोल सकते"
+
+#: .\templates\vendor\link_invalid.html:13
+msgid "It may be incomplete or meant for a different page."
+msgstr "हो सकता है यह अधूरा हो या किसी दूसरे पेज के लिए हो।"
+
+#: .\templates\vendor\link_invalid.html:16
+msgid "Open the latest email we sent you and use the link in it. Copy the whole link if you paste it."
+msgstr "हमारा भेजा हुआ सबसे नया ईमेल खोलें और उसमें दिए लिंक का उपयोग करें। पेस्ट करें तो पूरा लिंक कॉपी करें।"
+
+#: .\templates\vendor\link_invalid.html:17
+msgid "Still stuck? Reply to that email and keep the reference (VND-…) in the subject."
+msgstr "अब भी अटके हैं? उसी ईमेल का जवाब दें और विषय में संदर्भ (VND-…) बनाए रखें।"
+
+#: .\templates\vendor\link_sent.html:6 .\templates\vendor\link_sent.html:12
+msgid "Check your inbox"
+msgstr "अपना इनबॉक्स देखें"
+
+#: .\templates\vendor\link_sent.html:11
+msgid "New link"
+msgstr "नया लिंक"
+
+#: .\templates\vendor\link_sent.html:13
+#, python-format
+msgid "A new link is on its way to %(masked_email)s. It works for %(days)s day."
+msgid_plural "A new link is on its way to %(masked_email)s. It works for %(days)s days."
+msgstr[0] "नया लिंक %(masked_email)s पर भेजा जा रहा है। यह %(days)s दिन तक काम करेगा।"
+msgstr[1] "नया लिंक %(masked_email)s पर भेजा जा रहा है। यह %(days)s दिन तक काम करेगा।"
+
+#: .\templates\vendor\link_sent.html:16
+#, python-format
+msgid "Look for an email with %(reference)s in the subject."
+msgstr "विषय में %(reference)s वाला ईमेल देखें।"
+
+#: .\templates\vendor\link_sent.html:17
+msgid "Nothing after 10 minutes? Check your spam folder, then come back and ask again."
+msgstr "10 मिनट बाद भी कुछ नहीं आया? अपना स्पैम फ़ोल्डर देखें, फिर लौटकर दोबारा माँगें।"
+
+#: .\templates\vendor\renewal.html:8 .\templates\vendor\renewal.html:14
+msgid "Renew your documents"
+msgstr "अपने दस्तावेज़ों का नवीनीकरण करें"
+
+#: .\templates\vendor\renewal.html:13
+#, python-format
+msgid "%(reference)s · Renewal"
+msgstr "%(reference)s · नवीनीकरण"
+
+#: .\templates\vendor\renewal.html:15
+msgid "Enter the new expiry date, then reply to our email with the new file. Every check runs again once both are in."
+msgstr "नई समाप्ति तिथि दर्ज करें, फिर नई फ़ाइल के साथ हमारे ईमेल का जवाब दें। दोनों आ जाने पर हर जाँच फिर से चलती है।"
+
+#: .\templates\vendor\renewal.html:25
+#, python-format
+msgid "1 document to renew"
+msgid_plural "%(n)s documents to renew"
+msgstr[0] "1 दस्तावेज़ का नवीनीकरण करना है"
+msgstr[1] "%(n)s दस्तावेज़ों का नवीनीकरण करना है"
+
+#: .\templates\vendor\renewal.html:27
+#, python-format
+msgid "Your %(doc)s on record expires on %(date)s."
+msgstr "रिकॉर्ड में आपका दस्तावेज़ (%(doc)s) %(date)s को समाप्त होगा।"
+
+#: .\templates\vendor\renewal.html:32
+#, python-format
+msgid "Send each new file as a reply to our email, with %(reference)s in the subject and its type in the file name, for example INSURANCE_acme.pdf."
+msgstr "हर नई फ़ाइल हमारे ईमेल के जवाब में भेजें, विषय में %(reference)s और फ़ाइल के नाम में उसका प्रकार लिखकर, जैसे INSURANCE_acme.pdf।"
+
+#: .\templates\vendor\renewal.html:35
+msgid "Save the new dates"
+msgstr "नई तिथियाँ सहेजें"
+
+#: .\templates\vendor\resubmit.html:15
+msgid "Tell us what you need to change and why. It's granted straight away and the whole form opens. A change to the bank account, PAN or GSTIN is checked by our team before we finish."
+msgstr "बताएँ कि आपको क्या बदलना है और क्यों। अनुमति तुरंत मिल जाती है और पूरा फ़ॉर्म खुल जाता है। बैंक खाते, PAN या GSTIN में बदलाव को काम पूरा करने से पहले हमारी टीम जाँचती है।"
+
+#: .\templates\vendor\resubmit.html:35
+msgid "Open the full form"
+msgstr "पूरा फ़ॉर्म खोलें"
+
+#: .\templates\vendor\resubmit.html:36
+msgid "Back to the flagged fields"
+msgstr "चिह्नित फ़ील्ड पर वापस जाएँ"
+
+#: .\templates\vendor\status.html:12
+msgid "Onboarding status"
+msgstr "ऑनबोर्डिंग स्टेटस"
+
+#: .\templates\vendor\status.html:18
+#, python-format
+msgid "%(reference)s · Status"
+msgstr "%(reference)s · स्टेटस"
+
+#: .\templates\vendor\status.html:22
+#, python-format
+msgid "%(n)s item to fix."
+msgid_plural "%(n)s items to fix."
+msgstr[0] "%(n)s चीज़ ठीक करनी है।"
+msgstr[1] "%(n)s चीज़ें ठीक करनी हैं।"
+
+#: .\templates\vendor\status.html:27
+msgid "Refresh"
+msgstr "रीफ़्रेश करें"
+
+#: .\templates\vendor\status.html:28
+#, python-format
+msgid "Updated %(time)s"
+msgstr "अपडेट: %(time)s"
+
+#: .\templates\vendor\status.html:35
+msgid "What we're waiting for"
+msgstr "हम किसका इंतज़ार कर रहे हैं"
+
+#: .\templates\vendor\status.html:36
+#, python-format
+msgid "%(done)s of %(total)s in"
+msgstr "%(total)s में से %(done)s आ गए"
+
+#: .\templates\vendor\status.html:42
+#, python-format
+msgid "Received %(time)s"
+msgstr "मिला: %(time)s"
+
+#: .\templates\vendor\status.html:47
+msgid "We run every check once everything on this list is in."
+msgstr "इस सूची की हर चीज़ आ जाने पर हम हर जाँच चलाते हैं।"
+
+#: .\templates\vendor\status.html:54
+msgid "Documents from another address"
+msgstr "दूसरे पते से आए दस्तावेज़"
+
+#: .\templates\vendor\status.html:55
+#, python-format
+msgid "Did %(sender)s send these for you?"
+msgstr "क्या %(sender)s ने ये आपके लिए भेजे?"
+
+#: .\templates\vendor\status.html:56
+#, python-format
+msgid "An email with your reference came from %(sender)s, not from %(email)s. We're holding its files and haven't checked them. Confirm only if you know this sender."
+msgstr "आपके संदर्भ वाला एक ईमेल %(email)s से नहीं, बल्कि %(sender)s से आया। हम उसकी फ़ाइलें रोके हुए हैं और उन्हें जाँचा नहीं है। पुष्टि तभी करें जब आप इस भेजने वाले को जानते हों।"
+
+#: .\templates\vendor\status.html:62
+msgid "Yes, they're ours"
+msgstr "हाँ, ये हमारे हैं"
+
+#: .\templates\vendor\status.html:63
+msgid "No, I don't know this sender"
+msgstr "नहीं, मैं इस भेजने वाले को नहीं जानता/जानती"
+
+#: .\templates\vendor\status.html:65
+#, python-format
+msgid "Answer by %(time)s. Without an answer, our team checks the onboarding."
+msgstr "%(time)s तक जवाब दें। जवाब न मिलने पर हमारी टीम ऑनबोर्डिंग जाँचेगी।"
+
+#: .\templates\vendor\status.html:72
+msgid "Progress"
+msgstr "प्रगति"
+
+#: .\templates\vendor\status.html:73
+#, python-format
+msgid "Verification run %(run)s · %(kind)s"
+msgstr "सत्यापन रन %(run)s · %(kind)s"
+
+#: .\templates\vendor\status.html:75
+msgid "Stages"
+msgstr "चरण"
+
+#: .\templates\vendor\status.html:80
+#, python-format
+msgid "%(n)s document received"
+msgid_plural "%(n)s documents received"
+msgstr[0] "%(n)s दस्तावेज़ मिला"
+msgstr[1] "%(n)s दस्तावेज़ मिले"
+
+#: .\templates\vendor\status.html:82
+#, python-format
+msgid "We couldn't tell what 1 file is. Choose its type below."
+msgid_plural "We couldn't tell what %(n)s files are. Choose their types below."
+msgstr[0] "हम समझ नहीं पाए कि 1 फ़ाइल क्या है। नीचे उसका प्रकार चुनें।"
+msgstr[1] "हम समझ नहीं पाए कि %(n)s फ़ाइलें क्या हैं। नीचे उनके प्रकार चुनें।"
+
+#: .\templates\vendor\status.html:90
+#, python-format
+msgid "Type of %(name)s"
+msgstr "%(name)s का प्रकार"
+
+#: .\templates\vendor\status.html:92
+msgid "Choose a type…"
+msgstr "प्रकार चुनें…"
+
+#: .\templates\vendor\status.html:100
+msgid "Save document types"
+msgstr "दस्तावेज़ों के प्रकार सहेजें"
+
+#: .\templates\vendor\status.html:101
+msgid "A saved type counts as that document received."
+msgstr "सहेजा गया प्रकार उस दस्तावेज़ के मिलने के रूप में गिना जाता है।"
+
+#: .\templates\vendor\status.html:114
+msgid "Reply to our email with your documents attached. Put each file's type in its name, for example PAN_acme.pdf or acme-GST.pdf."
+msgstr "अपने दस्तावेज़ संलग्न करके हमारे ईमेल का जवाब दें। हर फ़ाइल के नाम में उसका प्रकार लिखें, जैसे PAN_acme.pdf या acme-GST.pdf।"

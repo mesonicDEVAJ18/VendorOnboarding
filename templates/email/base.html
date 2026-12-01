@@ -45,7 +45,7 @@ The plain-text twin is email/base.txt; render both with onboarding.emails.render
         </tr>
         <tr>
           <td style="padding:20px 4px 0 4px;font-family:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:18px;letter-spacing:0.06em;text-transform:uppercase;color:#858585;">
-            {% block footer %}{% if vendor.reference %}{% blocktranslate with reference=vendor.reference %}Reference {{ reference }}{% endblocktranslate %} · {% endif %}{% translate "Keep the reference in the subject when you reply" %}{% endblock %}
+            {% block footer %}{% if vendor.reference %}{% blocktranslate with reference=vendor.reference %}Reference {{ reference }}{% endblocktranslate %} · {% endif %}{% translate "Keep the reference in the subject when you reply." %}{% endblock %}
           </td>
         </tr>
       </table>
