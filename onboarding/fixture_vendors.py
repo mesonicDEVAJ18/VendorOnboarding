@@ -181,7 +181,8 @@ def _email_documents(vendor, names, *, sender=None):
     FakeGmailService.deliver(
         sender=sender or vendor.invited_email,
         subject=f"Re: {vendor.reference} · Details received: now send your documents",
-        attachments={name: PDF + name.encode() for name in names},
+        # Each vendor's files are its own: the same bytes on two vendors is RISK_DOCUMENT_REUSED.
+        attachments={name: PDF + f"{vendor.reference} {name}".encode() for name in names},
     )
     intake.poll(reference=vendor.reference, throttle=False)
 

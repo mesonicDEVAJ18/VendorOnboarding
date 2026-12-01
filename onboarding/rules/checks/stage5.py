@@ -3,6 +3,7 @@
 - RISK_DUPLICATE_BANK, RISK_DUPLICATE_TAX_ID (issue 4.1): a bank account, PAN or GSTIN
   that belongs to another approved or in-progress vendor → reject, no review
   (AGENTS.md invariant 10).
+- RISK_DOCUMENT_REUSED (issue 4.9): the same file as another vendor's → review.
 - RISK_DETAILS_CHANGED (issue 3.3): any change to the bank account, bank identifier,
   PAN or GSTIN → review (invariant 4).
 - RISK_RESUBMISSIONS (issue 4.1): more than 3 resubmissions → review.
@@ -12,7 +13,7 @@ Checks run in this order (registration order within the stage).
 
 from django.db.models import Max, OuterRef, Subquery
 
-from ...models import Stage, Submission, Vendor
+from ...models import Document, Stage, Submission, Vendor
 from ..engine import check, passed, reject, review
 from ..packs import GSTIN, PAN, TAX_ID, tax_value
 
@@ -87,6 +88,27 @@ def duplicate_tax_id(ctx):
     if not declared:
         return passed("Not applicable: no tax ID declared yet.")
     return passed(f"{' and '.join(declared)} belong to no other approved or in-progress vendor.")
+
+
+@check("RISK_DOCUMENT_REUSED", Stage.RISK, title="Documents not used by another vendor", needs_documents=True)
+def document_reused(ctx):
+    """The same file (SHA-256) already sent by another vendor, at any status: recycled or forged
+    documents (issue 4.9). Held files on either side don't count."""
+    mine = {d.sha256: d.filename for d in [*ctx.documents.values(), *ctx.unrecognised] if d.sha256}
+    if not mine:
+        return passed("Not applicable: no document with a recorded hash.")
+    theirs = Document.objects.filter(sha256__in=mine, held=False).exclude(vendor=ctx.vendor).select_related("vendor")
+    found = {}
+    for document in theirs:
+        found.setdefault(mine[document.sha256], set()).add(
+            f"{document.vendor.reference} ({document.vendor.get_status_display().lower()})")
+    if found:
+        notes = [f"{name} is also on {', '.join(sorted(who))}" for name, who in sorted(found.items())]
+        return review(
+            f"Same file as another vendor's: {'; '.join(notes)}.",
+            files=sorted(found), other_vendors=sorted({w for who in found.values() for w in who}),
+        )
+    return passed(f"None of the {len(mine)} file(s) appears on another vendor.")
 
 
 # key -> (flagged field, label, reader). Compared as stored: the form already trims and upper-cases.

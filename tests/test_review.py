@@ -24,7 +24,7 @@ def onboard(fake_gmail, django_capture_on_commit_callbacks):
 
     def send_documents(vendor, documents):
         fake_gmail.deliver(sender=vendor.invited_email, subject=f"Re: {vendor.reference} documents",
-                           attachments={name: PDF + name.encode() for name in documents})
+                           attachments={name: PDF + f"{vendor.invited_email} {name}".encode() for name in documents})
         with django_capture_on_commit_callbacks(execute=True):
             intake.poll(throttle=False)
         vendor.refresh_from_db()

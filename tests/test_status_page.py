@@ -59,7 +59,7 @@ def test_after_the_form_the_document_stages_wait(client, vendor, status_path):
 def test_refresh_reads_this_vendors_mail_and_reruns(client, vendor, status_path, fake_gmail):
     submit(vendor)
     fake_gmail.deliver(sender=vendor.invited_email, subject=f"Re: {vendor.reference}",
-                       attachments={n: PDF for n in samples.INDIA_DOCUMENTS})
+                       attachments={n: PDF + n.encode() for n in samples.INDIA_DOCUMENTS})
     response = client.post(status_path)
     assert response.status_code == 302 and response["Location"] == status_path
     html = page(client, status_path)

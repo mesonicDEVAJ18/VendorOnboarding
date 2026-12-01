@@ -32,7 +32,7 @@ def make_submission(vendor, version=1, **values):
 def give_documents(vendor, *types):
     for doc_type in types or [DocumentType.PAN]:
         Document.objects.create(vendor=vendor, doc_type=doc_type, filename=f"{doc_type}_a.pdf",
-                                gmail_message_id="m1", gmail_attachment_id="a1", sha256="0" * 64)
+                                gmail_message_id="m1", gmail_attachment_id="a1", sha256=f"{vendor.pk}{doc_type}".ljust(64, "0"))
 
 
 @pytest.mark.parametrize("outcomes, expected", [

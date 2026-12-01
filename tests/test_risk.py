@@ -1,5 +1,7 @@
 """Issue 4.1: stage 5 risk checks: duplicates reject, more than 3 resubmissions go to review."""
 
+import hashlib
+
 import pytest
 
 from onboarding import pipeline, samples
@@ -16,7 +18,8 @@ def make_vendor(status=None, **values):
     vendor = Vendor.objects.create(name=f"Vendor {n}", invited_email=f"v{n}@example.com")
     for name in samples.INDIA_DOCUMENTS:
         Document.objects.create(vendor=vendor, doc_type=name.split("_")[0], filename=name,
-                                gmail_message_id="m", gmail_attachment_id=name, sha256="0" * 64)
+                                gmail_message_id="m", gmail_attachment_id=name,
+                                sha256=hashlib.sha256(f"{vendor.pk}:{name}".encode()).hexdigest())
     submission = pipeline.new_version(vendor, kind=Submission.Kind.INITIAL, actor="vendor",
                                       values={**values, "contact_email": vendor.invited_email})
     engine.run(submission, trigger="test")
@@ -40,7 +43,7 @@ def india(n, **overrides):
 @pytest.mark.django_db
 def test_stage_5_runs_duplicates_first():
     codes = [c.code for c in engine.checks() if c.stage == 5]
-    assert codes == ["RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID", "RISK_DETAILS_CHANGED", "RISK_RESUBMISSIONS"]
+    assert codes == ["RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID", "RISK_DOCUMENT_REUSED", "RISK_DETAILS_CHANGED", "RISK_RESUBMISSIONS"]
 
 
 @pytest.mark.parametrize("other_status", [S.APPROVED, S.SUBMITTED, S.ACTION_NEEDED, S.UNDER_REVIEW])

@@ -1,5 +1,7 @@
 """Issue 2.6: stage 1–4 checks on whole submissions (validators are unit-tested in test_validators.py)."""
 
+import hashlib
+
 from datetime import timedelta
 
 import pytest
@@ -14,7 +16,8 @@ S = Vendor.Status
 def run(vendor, values, documents=samples.INDIA_DOCUMENTS):
     for name in documents:
         Document.objects.create(vendor=vendor, doc_type=name.split("_")[0], filename=name,
-                                gmail_message_id="m", gmail_attachment_id=name, sha256="0" * 64)
+                                gmail_message_id="m", gmail_attachment_id=name,
+                                sha256=hashlib.sha256(f"{vendor.pk}:{name}".encode()).hexdigest())
     values = {**values, "contact_email": vendor.invited_email}
     submission = pipeline.new_version(vendor, kind=Submission.Kind.INITIAL, values=values, actor="vendor")
     engine.run(submission, trigger="test")
@@ -33,7 +36,7 @@ def test_clean_indian_company_is_approved(vendor):
     expected = {"INTAKE_SENDER", "INTAKE_FILE_TYPES", "COMPLETE_FIELDS", "COMPLETE_DOCUMENTS", "FORMAT_PAN",
                 "FORMAT_GSTIN", "FORMAT_TAX_ID", "FORMAT_BANK_ID", "FORMAT_ACCOUNT_NUMBER", "FORMAT_ACCOUNT_MATCH",
                 "FORMAT_EMAIL", "FORMAT_PHONE", "CROSS_PAN_GSTIN", "CROSS_GSTIN_STATE", "CROSS_PAN_ENTITY",
-                "CROSS_HOLDER_NAME", "CROSS_PAN_NAME", "CROSS_BANK_COUNTRY", "CROSS_BANK_ABROAD", "DOC_EXPIRY", "RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID",
+                "CROSS_HOLDER_NAME", "CROSS_PAN_NAME", "CROSS_BANK_COUNTRY", "CROSS_BANK_ABROAD", "DOC_EXPIRY", "DOC_REUSED", "RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID", "RISK_DOCUMENT_REUSED",
                 "RISK_DETAILS_CHANGED", "RISK_RESUBMISSIONS"}
     assert set(results) == expected
 

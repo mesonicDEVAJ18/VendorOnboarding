@@ -104,7 +104,9 @@ def _fix_list(vendor, decision) -> list[Item]:
                 seen.add(key)
                 rule = pack.document_rule(doc_type)
                 label = rule.label if rule else doc_type
-                items.append(Item(key, "documents", label, latest_of_type(doc_type)))
+                # Only a file after the decision answers it: the one on record is why it was asked
+                # for (missing, expired, or the same file as another document).
+                items.append(Item(key, "documents", label, latest_of_type(doc_type, after=decision.created_at)))
         else:
             # A field to correct, sometimes with a document (an expired insurance certificate:
             # a new expiry date or a new file). A correction answers every field item.
