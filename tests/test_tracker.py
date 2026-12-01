@@ -31,7 +31,7 @@ def test_kpis(loaded):
 def test_rows_name_the_stage_and_reason(loaded):
     rows = {row.vendor.pk: row for row in tracker.rows(Vendor.objects.all())}
     clean = rows[loaded["clean"].pk]
-    assert clean.stage == "6/6 RISK" and clean.reason == "All 27 checks passed." and clean.inactive
+    assert clean.stage == "6/6 RISK" and clean.reason == "All 28 checks passed." and clean.inactive
     edge1 = rows[loaded["edge1_pan_gstin"].pk]
     assert edge1.stage == "4/6 CROSS-FIELD" and "carries PAN" in edge1.reason
     edge3 = rows[loaded["edge3_bank_swap"].pk]

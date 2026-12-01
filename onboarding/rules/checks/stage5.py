@@ -3,6 +3,8 @@
 - RISK_DUPLICATE_BANK, RISK_DUPLICATE_TAX_ID (issue 4.1): a bank account, PAN or GSTIN
   that belongs to another approved or in-progress vendor → reject, no review
   (AGENTS.md invariant 10).
+- RISK_PREVIOUSLY_REJECTED (issue 4.11): a bank account, PAN, GSTIN or tax ID from a vendor
+  rejected before this onboarding started → review.
 - RISK_DOCUMENT_REUSED (issue 4.9): the same file as another vendor's → review.
 - RISK_SHARED_CONTACT (issue 4.10): the same phone, contact email or address as another
   approved or in-progress vendor → review.
@@ -17,7 +19,7 @@ import re
 
 from django.db.models import Max, OuterRef, Subquery
 
-from ...models import Document, Stage, Submission, Vendor
+from ...models import Decision, Document, Stage, Submission, Vendor
 from ..engine import check, passed, reject, review
 from ..packs import GSTIN, PAN, TAX_ID, tax_value
 
@@ -47,15 +49,50 @@ def _who(submissions) -> list[str]:
     return sorted({f"{s.vendor.reference} ({s.vendor.get_status_display().lower()})" for s in submissions})
 
 
+def _rejected_before(vendor):
+    """Every version of each vendor already rejected when ``vendor`` was invited (issue 4.11).
+
+    Only rejections that came first: a copycat rejected because of this vendor's details
+    must not flag the original afterwards.
+    """
+    earlier = Decision.objects.filter(status=Decision.Status.REJECTED, created_at__lt=vendor.created_at)
+    return Submission.objects.select_related("vendor").exclude(vendor=vendor)         .filter(vendor__status=Vendor.Status.REJECTED, vendor__in=earlier.values("vendor"))
+
+
+def _bank_matches(pool, s) -> list[Submission]:
+    """Versions in ``pool`` with the same account number at the same bank (number + identifier)."""
+    if not s.account_number:
+        return []
+    return list(pool.filter(account_number=s.account_number, bank_id_type=s.bank_id_type,
+                            bank_id_value=s.bank_id_value))
+
+
+def _tax_matches(pool, ctx) -> dict[str, tuple[str, list[Submission]]]:
+    """{tax type: (value, versions in ``pool`` declaring it)} for PAN, GSTIN and a national tax ID.
+
+    National tax IDs are only unique within a country, so TAX_ID also compares the country.
+    """
+    found = {}
+    for tax_type in (PAN, GSTIN, TAX_ID):
+        value = ctx.tax(tax_type)
+        if not value:
+            continue
+        matches = pool.filter(tax_ids__contains=[{"type": tax_type, "value": value}])
+        if tax_type == TAX_ID:
+            matches = matches.filter(country=ctx.submission.country)
+        matches = list(matches)
+        if matches:
+            found[tax_type] = (value, matches)
+    return found
+
+
 @check("RISK_DUPLICATE_BANK", Stage.RISK, title="Bank account not used by another vendor")
 def duplicate_bank(ctx):
     """The same account number at the same bank on another approved or in-progress vendor."""
     s = ctx.submission
     if not s.account_number:
         return passed("Not applicable: no bank account declared yet.")
-    matches = list(_others_latest(ctx.vendor).filter(
-        account_number=s.account_number, bank_id_type=s.bank_id_type, bank_id_value=s.bank_id_value,
-    ))
+    matches = _bank_matches(_others_latest(ctx.vendor), s)
     if matches:
         who = _who(matches)
         return reject(
@@ -69,29 +106,43 @@ def duplicate_bank(ctx):
 @check("RISK_DUPLICATE_TAX_ID", Stage.RISK, title="PAN and GSTIN not used by another vendor")
 def duplicate_tax_id(ctx):
     """PAN or GSTIN (or a national tax ID in the same country) on another approved or in-progress vendor."""
-    others = _others_latest(ctx.vendor)
-    found, fields, evidence, notes = [], [], {}, []
-    for tax_type in (PAN, GSTIN, TAX_ID):
-        value = ctx.tax(tax_type)
-        if not value:
-            continue
-        matches = others.filter(tax_ids__contains=[{"type": tax_type, "value": value}])
-        if tax_type == TAX_ID:  # national tax IDs are only unique within a country
-            matches = matches.filter(country=ctx.submission.country)
-        matches = list(matches)
-        if matches:
+    found = _tax_matches(_others_latest(ctx.vendor), ctx)
+    if found:
+        evidence, notes = {}, []
+        for tax_type, (value, matches) in found.items():
             who = _who(matches)
-            found.append(tax_type)
-            fields.append(f"tax_ids.{tax_type}")
             evidence[tax_type.lower()] = value
             evidence[f"{tax_type.lower()}_other_vendors"] = who
             notes.append(f"{tax_type} {value} already belongs to {', '.join(who)}")
-    if found:
-        return reject(f"{'; '.join(notes)}.", fields=fields, **evidence)
+        return reject(f"{'; '.join(notes)}.", fields=[f"tax_ids.{t}" for t in found], **evidence)
     declared = [t for t in (PAN, GSTIN, TAX_ID) if ctx.tax(t)]
     if not declared:
         return passed("Not applicable: no tax ID declared yet.")
     return passed(f"{' and '.join(declared)} belong to no other approved or in-progress vendor.")
+
+
+@check("RISK_PREVIOUSLY_REJECTED", Stage.RISK, title="Details not from a rejected vendor")
+def previously_rejected(ctx):
+    """A bank account, PAN, GSTIN or tax ID from a vendor rejected before this onboarding
+    started: someone re-applying under a new name (issue 4.11). Review, not reject: duplicates
+    only reject against approved or in-progress vendors (invariant 10)."""
+    s, pool = ctx.submission, _rejected_before(ctx.vendor)
+    evidence, fields, notes = {}, [], []
+    bank = _bank_matches(pool, s)
+    if bank:
+        who = _who(bank)
+        evidence.update(account_number=s.account_number, bank_identifier=_bank_id(s), bank_rejected_vendors=who)
+        fields.append("account_number")
+        notes.append(f"bank account {s.account_number} at {_bank_id(s) or 'the same bank'} was on {', '.join(who)}")
+    for tax_type, (value, matches) in _tax_matches(pool, ctx).items():
+        who = _who(matches)
+        evidence[tax_type.lower()] = value
+        evidence[f"{tax_type.lower()}_rejected_vendors"] = who
+        fields.append(f"tax_ids.{tax_type}")
+        notes.append(f"{tax_type} {value} was on {', '.join(who)}")
+    if notes:
+        return review(f"Details from a rejected vendor: {'; '.join(notes)}.", fields=fields, **evidence)
+    return passed("No bank account or tax ID from a previously rejected vendor.")
 
 
 @check("RISK_DOCUMENT_REUSED", Stage.RISK, title="Documents not used by another vendor", needs_documents=True)

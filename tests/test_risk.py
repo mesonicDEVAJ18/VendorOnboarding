@@ -1,21 +1,30 @@
 """Issue 4.1: stage 5 risk checks: duplicates reject, more than 3 resubmissions go to review."""
 
 import hashlib
+from datetime import timedelta
 
 import pytest
+from django.utils import timezone
 
 from onboarding import pipeline, samples
-from onboarding.models import CheckResult, Document, Outcome, Submission, Vendor
+from onboarding.models import CheckResult, Decision, Document, Outcome, Submission, Vendor
 from onboarding.rules import engine
 
 S = Vendor.Status
 _n = iter(range(100, 1000))
 
 
-def make_vendor(status=None, **values):
-    """A vendor whose latest version holds ``values`` (a clean Indian company by default)."""
+def make_vendor(status=None, *, invited_later=False, **values):
+    """A vendor whose latest version holds ``values`` (a clean Indian company by default).
+
+    ``invited_later``: invited a second after now. The clock here ticks in 1 ms steps, so a vendor
+    created right after another one's rejection can share its timestamp.
+    """
     n = next(_n)
     vendor = Vendor.objects.create(name=f"Vendor {n}", invited_email=f"v{n}@example.com")
+    if invited_later:
+        Vendor.objects.filter(pk=vendor.pk).update(created_at=timezone.now() + timedelta(seconds=1))
+        vendor.refresh_from_db()
     for name in samples.INDIA_DOCUMENTS:
         Document.objects.create(vendor=vendor, doc_type=name.split("_")[0], filename=name,
                                 gmail_message_id="m", gmail_attachment_id=name,
@@ -27,6 +36,8 @@ def make_vendor(status=None, **values):
     if status and vendor.status != status:
         Vendor.objects.filter(pk=vendor.pk).update(status=status)
         vendor.refresh_from_db()
+        if status in Decision.Status.values:
+            Decision.objects.create(vendor=vendor, submission=submission, status=status)
     return vendor
 
 
@@ -43,7 +54,7 @@ def india(n, **overrides):
 @pytest.mark.django_db
 def test_stage_5_runs_duplicates_first():
     codes = [c.code for c in engine.checks() if c.stage == 5]
-    assert codes == ["RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID", "RISK_DOCUMENT_REUSED", "RISK_SHARED_CONTACT",
+    assert codes == ["RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID", "RISK_PREVIOUSLY_REJECTED", "RISK_DOCUMENT_REUSED", "RISK_SHARED_CONTACT",
                      "RISK_DETAILS_CHANGED", "RISK_RESUBMISSIONS"]
 
 
@@ -70,14 +81,19 @@ def test_same_account_number_at_another_bank_is_not_a_duplicate(db):
     assert results(second)["RISK_DUPLICATE_BANK"].outcome == Outcome.PASS
 
 
-@pytest.mark.parametrize("other_status", [S.REJECTED, S.AUTO_CLOSED])
-def test_finished_unsuccessful_vendors_are_not_compared(db, other_status):
+@pytest.mark.parametrize("other_status, outcome", [
+    (S.REJECTED, Outcome.REVIEW),  # no duplicate, but RISK_PREVIOUSLY_REJECTED (4.11)
+    (S.AUTO_CLOSED, Outcome.PASS),
+])
+def test_finished_unsuccessful_vendors_are_not_duplicates(db, other_status, outcome):
     make_vendor(other_status, **india(1))
-    second = make_vendor(**india(1))  # the very same details
+    second = make_vendor(invited_later=True, **india(2, **{k: samples.india_ids(1, initial="F")[k] for k in (
+        "tax_ids", "account_number", "account_number_confirm", "bank_id_value")}))  # the same IDs
     outcomes = {code: r.outcome for code, r in results(second).items()}
     assert outcomes["RISK_DUPLICATE_BANK"] == Outcome.PASS
     assert outcomes["RISK_DUPLICATE_TAX_ID"] == Outcome.PASS
-    assert second.status == S.APPROVED
+    assert outcomes["RISK_PREVIOUSLY_REJECTED"] == outcome
+    assert second.status == (S.UNDER_REVIEW if outcome == Outcome.REVIEW else S.APPROVED)
 
 
 @pytest.mark.parametrize("tax_type", ["PAN", "GSTIN"])
@@ -186,3 +202,28 @@ def test_own_contacts_and_rejected_vendors_are_not_shared(db):
     assert results(second)["RISK_SHARED_CONTACT"].outcome == Outcome.PASS
     lone = make_vendor(**india(3))
     assert results(lone)["RISK_SHARED_CONTACT"].outcome == Outcome.PASS
+
+
+# --- Details from a rejected vendor (issue 4.11) -----------------------------------------
+
+
+def test_details_from_a_rejected_vendor_go_to_review(db):
+    fraud = make_vendor(S.REJECTED, **india(1))
+    ids = samples.india_ids(1, initial="F")
+    again = make_vendor(invited_later=True, **india(2, account_number=ids["account_number"],
+                                                   account_number_confirm=ids["account_number"],
+                                                   bank_id_value=ids["bank_id_value"]))
+    result = results(again)["RISK_PREVIOUSLY_REJECTED"]
+    assert result.outcome == Outcome.REVIEW and result.fields == ["account_number"]
+    assert result.evidence["bank_rejected_vendors"] == [f"{fraud.reference} (rejected)"]
+    assert "Details from a rejected vendor" in result.internal_note and result.vendor_message == ""
+
+
+def test_the_original_is_not_flagged_by_the_copycat_it_got_rejected(db):
+    original = make_vendor(S.ACTION_NEEDED, **india(1))
+    copycat = make_vendor(**india(1))
+    assert copycat.status == S.REJECTED  # a duplicate of the original
+    values = {name: getattr(original.submissions.get(), name) for name in pipeline.SUBMISSION_FIELDS}
+    rerun = pipeline.new_version(original, kind=Submission.Kind.CORRECTION, values=values, actor="vendor")
+    engine.run(rerun, trigger="test")
+    assert results(original)["RISK_PREVIOUSLY_REJECTED"].outcome == Outcome.PASS
