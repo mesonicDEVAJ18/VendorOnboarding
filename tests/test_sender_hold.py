@@ -19,6 +19,7 @@ def mail(fake_gmail, clock, django_capture_on_commit_callbacks):
     """Deliver an email and poll, with on-commit handlers (emails) run."""
 
     def deliver(vendor, sender=None, files=samples.INDIA_DOCUMENTS):
+        clock.advance(timedelta(minutes=1))  # each email arrives after what came before
         fake_gmail.deliver(sender=sender or vendor.invited_email, subject=f"Re: {vendor.reference} documents",
                            attachments={name: PDF + name.encode() for name in files})
         with django_capture_on_commit_callbacks(execute=True):

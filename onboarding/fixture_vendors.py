@@ -144,7 +144,7 @@ def load(*, only=None) -> list[Loaded]:
         for fixture in fixtures():
             if only and fixture.key not in only:
                 continue
-            existing = Vendor.objects.filter(invited_email=fixture.email).order_by("-created_at").first()
+            existing = Vendor.objects.filter(invited_email=fixture.email).order_by("-created_at", "-pk").first()
             vendor, created = (existing, False) if existing else (_load_one(fixture), True)
             status = access.issue(vendor, access.Purpose.STATUS, actor="system")
             loaded.append(Loaded(fixture, vendor, created, status.url))
@@ -158,7 +158,7 @@ def _load_one(fixture: Fixture) -> Vendor:
     if fixture.values is None:
         return vendor
 
-    form = vendor.access_tokens.filter(purpose=access.Purpose.FORM, used_at__isnull=True).latest("created_at")
+    form = vendor.access_tokens.filter(purpose=access.Purpose.FORM, used_at__isnull=True).latest("created_at", "pk")
     values = {**fixture.values, "contact_email": vendor.invited_email}
     submission = pipeline.submit_form(vendor, values, token=form)
 

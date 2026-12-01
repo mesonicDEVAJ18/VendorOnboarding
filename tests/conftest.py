@@ -79,6 +79,7 @@ class _Clock:
     now = staticmethod(clock_module.now)
     advance = staticmethod(clock_module.advance)
     freeze = staticmethod(clock_module.freeze)
+    at = staticmethod(clock_module.at)
 
 
 @pytest.fixture

@@ -172,7 +172,7 @@ def test_bank_swap_goes_to_review_and_a_reviewer_overrides(team, site, reviewer)
     team.review(acme.vendor, "approved", "Called the CFO; the new account is confirmed by a bank letter.")
     acme.vendor.refresh_from_db()
     assert acme.vendor.status == S.APPROVED
-    decision = acme.vendor.decisions.latest("created_at")
+    decision = acme.vendor.decisions.latest("created_at", "pk")
     assert decision.decided_by == reviewer and decision.is_override
     assert [m for m in acme.mail() if m.subject.endswith("Approved")]
     assert_nothing_internal(acme.mail(), "CFO")
@@ -200,7 +200,7 @@ def test_reviewer_rejects_after_review(team, site):
     team.review(acme.vendor, "rejected", "Third-party account; vendor wouldn't explain.")
     acme.vendor.refresh_from_db()
     assert acme.vendor.status == S.REJECTED
-    assert not acme.vendor.decisions.latest("created_at").is_override
+    assert not acme.vendor.decisions.latest("created_at", "pk").is_override
     [mail] = [m for m in acme.mail() if "closed" in m.subject]
     assert_nothing_internal(acme.mail(), "Rahul", "Third-party")
 

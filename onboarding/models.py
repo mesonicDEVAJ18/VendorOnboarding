@@ -33,7 +33,7 @@ class AppendOnlyQuerySet(models.QuerySet):
 class AppendOnlyModel(models.Model):
     """A record that is written once and never changed."""
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(default=clock.now, editable=False)
 
     objects = AppendOnlyQuerySet.as_manager()
 
@@ -105,11 +105,11 @@ class Vendor(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="invited_vendors",
     )
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(default=clock.now, editable=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-pk"]
 
     def __str__(self):
         return f"{self.reference or 'VND-?'} · {self.name}"
@@ -262,7 +262,7 @@ class Decision(AppendOnlyModel):
     is_override = models.BooleanField(default=False)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-pk"]
 
     def __str__(self):
         return f"{self.vendor.reference}: {self.get_status_display()}"
@@ -318,7 +318,7 @@ class EmailLog(models.Model):
     created_at = models.DateTimeField(default=clock.now, editable=False, db_index=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-pk"]
         constraints = [
             # Each inbox message is logged once, however often the inbox is read.
             models.UniqueConstraint(
@@ -359,10 +359,10 @@ class Document(models.Model):
     archived_at = models.DateTimeField(
         null=True, blank=True, help_text="Downloaded at finalisation and its SHA-256 verified. The file itself is never stored.",
     )
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(default=clock.now, editable=False)
 
     class Meta:
-        ordering = ["vendor", "doc_type", "-created_at"]
+        ordering = ["vendor", "doc_type", "-created_at", "-pk"]
 
     def __str__(self):
         return f"{self.vendor.reference} {self.doc_type}: {self.filename}"
@@ -426,7 +426,7 @@ class AccessToken(models.Model):
     token_hash = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
     used_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(default=clock.now, editable=False)
 
     class Meta:
         indexes = [models.Index(fields=["vendor", "purpose"], name="token_vendor_purpose_idx")]
@@ -452,7 +452,7 @@ class ResubmissionRequest(models.Model):
     vendor = models.ForeignKey(Vendor, on_delete=models.PROTECT, related_name="resubmission_requests")
     fields_requested = models.JSONField(default=list, blank=True, help_text="Form sections the vendor wants to change.")
     reason = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(default=clock.now, editable=False)
     granted_at = models.DateTimeField(null=True, blank=True)
     submission = models.ForeignKey(
         Submission, on_delete=models.PROTECT, null=True, blank=True, related_name="resubmission_requests",
@@ -460,7 +460,7 @@ class ResubmissionRequest(models.Model):
     )
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-pk"]
 
     def __str__(self):
         return f"{self.vendor.reference} resubmission request"
@@ -531,7 +531,7 @@ class AuditEvent(AppendOnlyModel):
     after = models.JSONField(null=True, blank=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-pk"]
         indexes = [models.Index(fields=["vendor", "created_at"], name="audit_vendor_time_idx")]
 
     def __str__(self):

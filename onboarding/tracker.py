@@ -42,10 +42,10 @@ def row_for(vendor: Vendor, last_action=None) -> Row:
         return Row(vendor, stage_label(Stage.INTAKE), "Invite sent; waiting for the form.", last_action, None)
     results = list(submission.check_results.order_by("stage", "id"))
     worst = [r for r in results if r.outcome in (Outcome.FIX, Outcome.REVIEW, Outcome.REJECT)]
-    decision = submission.decisions.order_by("-created_at").first()
+    decision = submission.decisions.order_by("-created_at", "-pk").first()
 
     if vendor.status == S.AUTO_CLOSED:
-        latest = vendor.decisions.order_by("-created_at").first()
+        latest = vendor.decisions.order_by("-created_at", "-pk").first()
         reason = (latest.notes if latest and latest.notes else "Silent too long; auto-closed.")
         return Row(vendor, stage_label(Stage.INTAKE), reason, last_action, submission.version)
     if decision is None:
@@ -63,7 +63,7 @@ def row_for(vendor: Vendor, last_action=None) -> Row:
 
 
 def rows(vendors) -> list[Row]:
-    last = AuditEvent.objects.filter(vendor=OuterRef("pk")).order_by("-created_at").values("created_at")[:1]
+    last = AuditEvent.objects.filter(vendor=OuterRef("pk")).order_by("-created_at", "-pk").values("created_at")[:1]
     vendors = vendors.annotate(last_action=Subquery(last))
     return [row_for(v, v.last_action) for v in vendors]
 
@@ -116,7 +116,7 @@ def versions(vendor) -> list[dict]:
     out = []
     for submission in vendor.submissions.order_by("-version"):
         results = list(submission.check_results.all())
-        decision = submission.decisions.order_by("-created_at").first()
+        decision = submission.decisions.order_by("-created_at", "-pk").first()
         out.append({
             "submission": submission,
             "counts": {o: sum(r.outcome == o for r in results) for o in Outcome.values},

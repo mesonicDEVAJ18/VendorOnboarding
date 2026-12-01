@@ -1,7 +1,8 @@
 """The one source of "now" for anything that depends on time (AGENTS.md invariant 13).
 
 Link expiry, throttles, reminders, auto-close and renewals all read ``clock.now()``
-instead of ``timezone.now()``, so tests (and a demo) can move time::
+instead of ``timezone.now()``, and every model's ``created_at`` defaults to it, so tests
+(and a demo) can move time and every record they create carries the moved time::
 
     from onboarding import clock
 
@@ -9,10 +10,14 @@ instead of ``timezone.now()``, so tests (and a demo) can move time::
     clock.advance(timedelta(days=6))   # every link issued before is now expired
     clock.unfreeze()
 
-Timestamps Django sets itself (``auto_now_add``) still use the real time.
-Issue 5.1 builds the daily job's time-travel harness on top of this.
+    with clock.at(datetime(2026, 12, 20, 9, 0, tzinfo=UTC)):
+        daily.run()                    # the daily job as it would run that day
+
+A frozen clock does not tick: rows created without moving it share one timestamp,
+so a test that depends on order (a file after a decision) advances it between steps.
 """
 
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 from django.utils import timezone
@@ -47,3 +52,15 @@ def unfreeze() -> None:
 
 def is_frozen() -> bool:
     return _frozen is not None
+
+
+@contextmanager
+def at(when: datetime):
+    """Freeze the clock at ``when`` for the block, then put it back as it was."""
+    global _frozen
+    previous = _frozen
+    freeze(when)
+    try:
+        yield when
+    finally:
+        _frozen = previous

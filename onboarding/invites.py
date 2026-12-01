@@ -37,7 +37,7 @@ def open_vendor_for(email: str) -> Vendor | None:
     """The in-progress vendor already invited at ``email``, if any."""
     return (
         Vendor.objects.filter(invited_email__iexact=email.strip(), status__in=OPEN_STATUSES)
-        .order_by("-created_at").first()
+        .order_by("-created_at", "-pk").first()
     )
 
 

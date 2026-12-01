@@ -52,7 +52,7 @@ def invite_vendor(request):
         else:
             _report_send(request, vendor, log, "Invite emailed to")
             return redirect("invite_vendor")
-    recent = Vendor.objects.order_by("-created_at")[:RECENT_INVITES]
+    recent = Vendor.objects.order_by("-created_at", "-pk")[:RECENT_INVITES]
     return render(request, "team/invite.html", {
         "form": form,
         "recent": recent,
@@ -173,7 +173,7 @@ def step_through(request, reference, version):
     """
     vendor = get_object_or_404(Vendor, reference=reference)
     submission = get_object_or_404(Submission, vendor=vendor, version=version)
-    decision = submission.decisions.order_by("-created_at").first()
+    decision = submission.decisions.order_by("-created_at", "-pk").first()
     base = reverse("step_through", args=[reference, version])
 
     steps, panels = [], []
@@ -267,7 +267,7 @@ TRACKER_LIMIT = 300
 def tracker_view(request):
     """Every vendor with its stage, status, reason and last action; filter by status and invite date."""
     filters = TrackerFilter(request.GET or None)
-    vendors = filters.apply(Vendor.objects.order_by("-created_at"))
+    vendors = filters.apply(Vendor.objects.order_by("-created_at", "-pk"))
     shown = tracker.rows(vendors[:TRACKER_LIMIT])
     return render(request, "team/tracker.html", {
         "filters": filters,
@@ -290,9 +290,9 @@ def vendor_detail(request, reference):
         "expected_in": sum(item.received for item in items),
         "row": tracker.rows(Vendor.objects.filter(pk=vendor.pk))[0],
         "versions": tracker.versions(vendor),
-        "documents": vendor.documents.order_by("-created_at"),
+        "documents": vendor.documents.order_by("-created_at", "-pk"),
         "emails": vendor.emails.order_by("-created_at", "-pk"),
-        "requests": vendor.resubmission_requests.select_related("submission").order_by("-created_at"),
+        "requests": vendor.resubmission_requests.select_related("submission").order_by("-created_at", "-pk"),
         "events": events[:100],
         "event_count": events.count(),
         "can_resend": request.user.is_admin_role and vendor.status == Vendor.Status.INVITED,
