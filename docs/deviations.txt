@@ -384,6 +384,41 @@ departs from a PDF again, add an entry here.
    Who:   agent (5.1)
    Where: onboarding/clock.py; onboarding/models.py; migration 0013
 
+1.29 Languages
+   Docs:  Languages to support: to decide (§13).
+   Built: English, Hindi, Tamil and German. Every vendor page, email and
+          fix message is translated; identifiers, file-name type words
+          (PAN, GST, BANK…) and the product name stay as they are.
+   Why:   Hindi and Tamil for the India pack, German for the generic pack.
+   Who:   owner (6.1)
+   Where: settings LANGUAGES; locale/
+   Fix type: documentation
+
+1.30 Changing language on the form
+   Docs:  The language is set on the invite and can be changed on the
+          form (§7 Flow 6).
+   Built: Every vendor page (form, correction, status, renewal) has the
+          switcher, and the choice is saved on the vendor (audited as
+          vendor.language_changed), so later emails follow it. Fix
+          messages already written, and emails already sent, keep the
+          language they were written in. The browser's language is never
+          used: there is no LocaleMiddleware.
+   Why:   A choice that only lasted for one page would put the next email
+          back in the old language.
+   Who:   agent (6.1)
+   Where: views.vendor_language; access.in_vendor_language
+   Fix type: documentation
+
+1.31 Country names in Hindi and Tamil
+   Docs:  The form is translated (§7 Flow 6).
+   Built: The country list comes from django-countries, which has no Hindi
+          or Tamil translation, so those two show country names in
+          English. German is translated.
+   Why:   About 250 names to translate and maintain for one dropdown.
+   Who:   agent (6.2)
+   Where: vendor_forms.VendorForm (country, bank_country)
+   Fix type: code
+
 
 ----------------------------------------------------------------------
 2. Zamp_Design_Study.pdf: UI/UX
@@ -462,6 +497,19 @@ departs from a PDF again, add an entry here.
    Who:   agent (4.3)
    Where: static/css/theme.css
 
+2.11 Vendor language switcher
+   Docs:  Not in the study's component kit.
+   Built: A small grey pill select in the vendor header, beside the
+          reference, listing each language in its own name. Without JS a
+          "Change" link-button submits it; on pages with a form, a script
+          submits on change and keeps what was typed. Hindi and Tamil
+          drop the study's letter-spacing and get taller heading lines,
+          as their letters join up.
+   Who:   agent (6.1)
+   Where: templates/components/language_switch.html; static/js/language.js;
+          chrome.css, theme.css
+   Fix type: documentation
+
 
 ----------------------------------------------------------------------
 3. DOCS NOW OUT OF DATE
@@ -479,4 +527,5 @@ These texts are stale; they are not decisions.
 - design.pdf §2 and §6: "file name prefix" (see 1.1).
 - design.pdf §13: "Reminder timings: X and Y days to decide" and "Daily
   job trigger on the free tier: to decide at deployment" (see 1.23, 1.25).
+- design.pdf §13: "Languages to support: to decide" (see 1.29).
 - design.pdf §6 stage 4: "renewal reminder scheduled" (see 1.19).

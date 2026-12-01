@@ -3,7 +3,8 @@
 {% comment %}
 Vendor shell: the vendor form (2.3), correction form (3.2), status page (2.8) and expired-link page (1.4).
 The global header and footer render in their vendor form: no team links. Every string is translatable
-(6.2); the language switcher arrives in 6.1. Pass `vendor` in the context to show its reference.
+(6.2) and renders in the vendor's language; the header carries the language switcher (6.1).
+Pass `vendor` in the context to show its reference.
 {% endcomment %}
 
 {% block title %}{% block page_title %}{% translate "Vendor onboarding" %}{% endblock %} · {% translate "Vendor Onboarding" %}{% endblock %}
