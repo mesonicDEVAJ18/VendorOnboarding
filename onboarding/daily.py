@@ -1,0 +1,96 @@
+"""The daily job (issue 5.2, design.pdf §7 Flow 5): one run a day does every follow-up.
+
+    result = daily.run()          # manage.py daily_job, or POST /jobs/daily/ from the cron
+
+Each step runs in turn. A step that fails is reported (and logged) without stopping the
+ones after it. Every step is idempotent: running the job twice in a day sends nothing
+twice, so a retried cron call is harmless. Time comes from ``clock.now()``, so tests and
+``daily_job --at`` can run it as of any day. One ``job.daily_ran`` audit event records
+what each step did.
+
+Steps, in order:
+- ``holds``: sender holds with no answer in time expire, and the onboarding goes to review (4.4).
+- ``inbox``: read new mail, as ``process_inbox`` does (2.5).
+Issues 5.3 and 5.4 add reminders, auto-close and renewals.
+"""
+
+import logging
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from django.core.cache import cache
+from django.db import transaction
+
+from . import clock, holds, intake
+from .audit import record
+
+logger = logging.getLogger(__name__)
+
+LOCK_KEY = "daily:running"
+LOCK_SECONDS = 30 * 60  # a crashed run frees the lock after this long
+
+
+class StepFailed(Exception):
+    """A step that could not finish its work (its message is reported)."""
+
+
+@dataclass
+class DailyResult:
+    started_at: datetime | None = None
+    steps: dict[str, dict] = field(default_factory=dict)  # step name → what it did
+    errors: dict[str, str] = field(default_factory=dict)  # step name → why it failed
+    skipped: bool = False  # another run was still going
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors and not self.skipped
+
+    def summary(self) -> dict:
+        return {
+            "started": self.started_at.isoformat() if self.started_at else None,
+            "skipped": self.skipped, "steps": self.steps, "errors": self.errors,
+        }
+
+
+# --- Steps ---------------------------------------------------------------------------------
+
+
+def expire_holds() -> dict:
+    return {"expired": len(holds.expire_overdue())}
+
+
+def read_inbox() -> dict:
+    poll = intake.poll(throttle=False)
+    if poll.error:
+        raise StepFailed(f"Gmail: {poll.error}")
+    return {"fetched": poll.fetched, "processed": len(poll.processed), "documents": poll.documents,
+            "changes": [list(change) for change in poll.changes]}
+
+
+STEPS = [
+    ("holds", expire_holds),
+    ("inbox", read_inbox),
+]
+
+
+# --- Run -----------------------------------------------------------------------------------
+
+
+def run() -> DailyResult:
+    """Run every step once. Returns what each did; never raises for a failing step."""
+    result = DailyResult(started_at=clock.now())
+    if not cache.add(LOCK_KEY, result.started_at.isoformat(), LOCK_SECONDS):
+        result.skipped = True
+        return result
+    try:
+        for name, func in STEPS:
+            try:
+                result.steps[name] = func() or {}
+            except Exception as exc:  # one step's failure must not stop the others
+                logger.exception("Daily job step %s failed", name)
+                result.errors[name] = str(exc) if isinstance(exc, StepFailed) else f"{type(exc).__name__}: {exc}"
+        with transaction.atomic():
+            record("job.daily_ran", after=result.summary())
+    finally:
+        cache.delete(LOCK_KEY)
+    return result

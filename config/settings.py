@@ -144,6 +144,10 @@ VENDOR_LINK_TTL = timedelta(days=5)
 # to review. Same as the link in the confirmation email.
 SENDER_CONFIRM_TTL = VENDOR_LINK_TTL
 
+# The daily job (issue 5.2) runs from a GitHub Actions schedule that POSTs to /jobs/daily/
+# with this bearer token. Empty turns the endpoint off; `manage.py daily_job` always works.
+DAILY_JOB_TOKEN = os.environ.get("DAILY_JOB_TOKEN", "").strip()
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

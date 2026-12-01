@@ -1,10 +1,14 @@
+import hmac
 from types import SimpleNamespace
 
+from django.conf import settings
 from django.db import connection
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from django.views.decorators.http import require_GET
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_POST
 
 from accounts.access import team_required
 from onboarding.emails import render_email
@@ -20,6 +24,27 @@ def healthz(request):
     except Exception:
         return JsonResponse({"status": "error", "database": "unreachable"}, status=503)
     return JsonResponse({"status": "ok"})
+
+
+@csrf_exempt
+@require_POST
+@never_cache
+def daily_job(request):
+    """The daily job's trigger for an outside cron (issue 5.2; a GitHub Actions schedule).
+
+    Needs ``Authorization: Bearer <DAILY_JOB_TOKEN>``. Off (404) while the token isn't set.
+    """
+    from onboarding import daily
+
+    expected = settings.DAILY_JOB_TOKEN
+    if not expected:
+        raise Http404
+    sent = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
+    if not hmac.compare_digest(sent.encode(), expected.encode()):
+        return JsonResponse({"status": "forbidden"}, status=403)
+    result = daily.run()
+    status = "skipped" if result.skipped else ("ok" if result.ok else "error")
+    return JsonResponse({"status": status, **result.summary()}, status=500 if result.errors else 200)
 
 
 # --- Style guide (team only) ----------------------------------------------------

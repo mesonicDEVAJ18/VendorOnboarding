@@ -31,7 +31,8 @@ docs/design.pdf              System design (source of truth for behaviour)
 docs/Zamp_Design_Study.pdf   UI/UX source of truth
 pyproject.toml, uv.lock      Dependencies (uv) and pytest config
 manage.py                    Django entry point
-config/                      Project package: settings (all from env), urls, /healthz/, /ui/ style guide, SMTP guard backend
+config/                      Project package: settings (all from env), urls, /healthz/, POST /jobs/daily/ (cron trigger),
+                             /ui/ style guide, SMTP guard backend
 accounts/                    Team members: User (email login, role admin/reviewer), roles.py (the role → permission map),
                              backends.py (RoleBackend), access.py (team_required / admin_required + mixins),
                              views.py (/login/, /logout/, / → tracker, /password/forgot/, /password/set/…),
@@ -42,7 +43,11 @@ onboarding/audit.py          Audit helper: record(), snapshot(), diff(); admin e
 onboarding/gmail/            Gmail service: get_gmail_service() → send(), fetch_inbox(), get_attachment()
                              base.py logs + audits every message; google.py is the real Gmail API backend
 onboarding/management/       gmail_authorize (OAuth consent → .env), gmail_check (live round trip), process_inbox,
-                             load_fixtures, update_sanctions (download the OFAC SDN list into rules/data/ofac_sdn.csv)
+                             load_fixtures, update_sanctions (download the OFAC SDN list into rules/data/ofac_sdn.csv),
+                             daily_job [--at] (5.2)
+onboarding/daily.py          The daily job (5.2): run() goes through STEPS in order (holds, inbox, …), each isolated
+                             and idempotent; a cache lock stops overlapping runs; audits job.daily_ran
+.github/workflows/daily-job.yml  GitHub Actions schedule (09:00 IST) → POST /jobs/daily/ with the bearer token
 onboarding/emails.py         render_email(prefix, context) → subject, text, html (renders only; send via Gmail service)
 onboarding/templatetags/ui.py  {% load ui %}: status → pill mapping (pill_variant, pill_label, {% status_pill %})
 static/js/vendor_form.js     Shows the chosen country's rule-pack blocks on the vendor form (progressive)
@@ -114,6 +119,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
                              Flow 4: test_risk, test_rejection, test_review, test_sender_hold, test_document_reuse, test_sanctions,
                              test_flow4 (end to end);
                              test_document_types (status-page type picker); test_expected (when a run starts, the list); test_clock (5.1);
+                             Flow 5: test_daily_job;
                              vendor_link_urls.py adds a bare @vendor_link page (/v/test/correction/) to test the decorator
 .env.example                 Every env key with placeholders; copy to .env
 .env                         Secrets, gitignored (SECRET_KEY, DATABASE_URL, SUBMISSION_FORM_URL…). Never commit or print it.
@@ -137,6 +143,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
   - `fetch_inbox(query=None)` returns new `InboundMessage`s, oldest first, each already logged (`EmailLog` in/received, `vendor` empty; stage 0 matches the vendor). Messages already logged are skipped, and a partial unique constraint enforces it. The default query is `settings.GMAIL_INBOX_QUERY` (`subject:VND`, not sent by us).
   - `get_attachment(message_id, attachment_id, filename=)` returns bytes. Pass `filename`: stale attachment IDs are looked up again by name.
   - Every message in or out writes an `email.sent`, `email.failed` or `email.received` audit event. Scopes are `gmail.send` and `gmail.readonly`. Credentials are checked on first use, so the app and tests run without them.
+- **Daily job** (issue 5.2, `onboarding.daily`): `daily.run()` runs `daily.STEPS` in order (`holds`: expire overdue sender holds; `inbox`: `intake.poll(throttle=False)`; 5.3 and 5.4 add theirs). A step returns a dict of counts; one that raises is reported in `result.errors` (`StepFailed` for an expected failure such as Gmail) and the rest still run. **Every step must be idempotent** (running twice a day sends nothing twice), because the cron retries. A cache lock (`daily:running`) skips a run while another is going. Each run audits `job.daily_ran` with every step's counts and errors. Triggers: `manage.py daily_job [--at]` (exit 1 on a step error) and `POST /jobs/daily/` (`config.views.daily_job`, CSRF-exempt, `Authorization: Bearer <DAILY_JOB_TOKEN>` compared in constant time; 404 while the token is empty, 403 on a mismatch, 500 with the summary if a step failed).
 - `Submission`, `CheckResult`, `Decision` and `AuditEvent` extend `onboarding.models.AppendOnlyModel`. Saving an existing row, deleting one, or calling `.update()` / `.delete()` on their querysets raises `AppendOnlyError`. To change anything, write a new row (for submissions, a new version).
 - Write audit events only through `onboarding.audit.record(action, actor=…, target=…, before=…, after=…)`, inside the same `transaction.atomic()` as the action. Actions are dotted lowercase `noun.verb` names (`vendor.invited`). The actor is `"system"` (default), `"vendor"` or a team `User`. Use `snapshot()` and `diff()` to capture before/after values. Admin classes that edit records extend `AuditedAdmin`.
 - `Vendor.reference` is set to `VND-{pk:04d}` on first save. `Vendor.invited_email` raises `ValueError` if changed after creation.
@@ -560,7 +567,7 @@ Run everything through uv. Local setup: copy `.env.example` to `.env`, fill it i
 - Read the inbox now (matches replies, stores documents, runs the pipeline once the expected changes are in): `uv run python manage.py process_inbox [--reference VND-0042]`
 - Load the fixture vendors: `uv run python manage.py load_fixtures [KEY ...]` (10 vendors: a clean one per pack, one per edge case, edge 4 declined and a duplicate bank account (`dup_bank`, rejected; load it with `clean`), run through the real pipeline with fake Gmail, so no email leaves the machine; prints each status-page link). Existing ones are kept, because records are append-only; for a clean slate run `uv run python manage.py flush` first. Edge 3 runs the whole Flow 3 path: pending for the GST certificate, a full resubmission that swaps the bank account (kept until the certificate comes), then the certificate by email, and one run ends under review.
 - Refresh the sanctions list (OFAC SDN, entities + individuals + aliases; commit the file, runs read it offline): `uv run python manage.py update_sanctions`. Refresh it before the demo.
-- Run the daily job: _TBD (issue 5.2)_
+- Run the daily job: `uv run python manage.py daily_job [--at 2026-12-20T09:00]` (`--at` runs it as of that time, for local checks and the demo; never on the live site). On Render, `.github/workflows/daily-job.yml` calls `POST /jobs/daily/` daily with `Authorization: Bearer $DAILY_JOB_TOKEN` (repo secrets `DAILY_JOB_URL`, `DAILY_JOB_TOKEN`; the same token in Render's env).
 
 ## Open items
 
@@ -572,7 +579,7 @@ These are undecided. **Ask the user before settling any of them**, then record t
 | Languages to support | To decide |
 | Where finalised documents live | **Decided (2.7): hashes only.** No file bytes are stored anywhere (Render's free tier has no persistent disk). `archive.finalise()` re-downloads each file at finalisation to verify its SHA-256 and stamps `Document.archived_at`; `archive.record_pack()` builds the zip on demand at `/vendors/<ref>/record-pack.zip`, fetching files from Gmail and listing any it can't retrieve. |
 | Reminder timings | The X and Y days are to be decided |
-| Daily job trigger on the free tier | To decide at deployment |
+| Daily job trigger on the free tier | **Decided (5.2): GitHub Actions cron** (`.github/workflows/daily-job.yml`, 09:00 IST, retries while Render wakes) POSTs to `/jobs/daily/` with a bearer token (`DAILY_JOB_TOKEN`; empty turns the endpoint off). |
 
 ## Secrets and git
 

@@ -1,0 +1,25 @@
+# The daily job (issue 5.2): reminders, auto-close, renewals, sender-hold expiry and an inbox read.
+# Render's free tier has no cron, so this schedule calls the site's token-protected endpoint.
+# Repo secrets: DAILY_JOB_URL (https://<site>/jobs/daily/) and DAILY_JOB_TOKEN (same as the env var).
+name: Daily job
+
+on:
+  schedule:
+    - cron: "30 3 * * *"  # 09:00 IST
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Call /jobs/daily/
+        env:
+          DAILY_JOB_URL: ${{ secrets.DAILY_JOB_URL }}
+          DAILY_JOB_TOKEN: ${{ secrets.DAILY_JOB_TOKEN }}
+        run: |
+          # The free web service sleeps when idle and takes about a minute to wake: retry.
+          curl --fail-with-body --silent --show-error \
+            --retry 5 --retry-delay 30 --retry-all-errors --max-time 300 \
+            -X POST -H "Authorization: Bearer ${DAILY_JOB_TOKEN}" \
+            "${DAILY_JOB_URL}"
