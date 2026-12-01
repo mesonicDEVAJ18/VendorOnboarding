@@ -1,0 +1,226 @@
+{% extends "team/base.html" %}
+{% load ui %}
+{% comment %}
+Analytics (issue 4.6, design.pdf §10): pipeline, speed, problems and telemetry.
+Context: report (onboarding.analytics.Report). Every number is read from the records; empty states say so.
+{% endcomment %}
+
+{% block page_title %}Analytics{% endblock %}
+
+{% block content %}
+{% with p=report.pipeline s=report.speed pr=report.problems t=report.telemetry %}
+<section class="section stack-24">
+  <div class="section-head">
+    <div class="stack-8">
+      <span class="label">Analytics</span>
+      <h1 class="h2-alt">{{ p.total }} onboarding{{ p.total|pluralize }}, {{ p.finished }} finished</h1>
+    </div>
+  </div>
+  <div class="kpis">
+    {% if p.approval_rate is None %}
+    {% include "components/kpi.html" with label="Approval rate" value="—" %}
+    {% else %}
+    {% include "components/kpi.html" with label="Approval rate" value=p.approval_rate unit="%" %}
+    {% endif %}
+    {% if p.first_time_right_rate is None %}
+    {% include "components/kpi.html" with label="First-time-right" value="—" %}
+    {% else %}
+    {% include "components/kpi.html" with label="First-time-right" value=p.first_time_right_rate unit="%" %}
+    {% endif %}
+    {% include "components/kpi.html" with label="Median time to decision" value=s.to_decision.value unit=s.to_decision.unit %}
+    {% include "components/kpi.html" with label="Fraud signals caught" value=pr.fraud_vendors alert=pr.fraud_vendors %}
+  </div>
+</section>
+
+<section class="section split-25-75" aria-labelledby="pipeline-title">
+  <div class="stack-8">
+    <h2 class="label label--lg" id="pipeline-title">Pipeline</h2>
+    <p class="small secondary">Every onboarding by its current status.</p>
+  </div>
+  <div class="stack-24">
+    {% if p.total %}
+    <ul class="bars" aria-label="Onboardings by status">
+      {% for bar in p.by_status %}
+      <li class="bar">
+        <span class="bar__label">{{ bar.label }}</span>
+        <span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: {{ bar.width }}%"></span></span>
+        <span class="bar__value">{{ bar.value }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <dl class="pairs">
+      <dt>Approval rate</dt>
+      <dd>{% if p.approval_rate is None %}No onboarding has finished yet.{% else %}<span class="mono">{{ p.approval_rate }}%</span> <span class="secondary">· approved out of {{ p.finished }} finished (approved, rejected, auto-closed)</span>{% endif %}</dd>
+      <dt>First-time-right</dt>
+      <dd>{% if p.first_time_right_rate is None %}No decisions yet.{% else %}<span class="mono">{{ p.first_time_right_rate }}%</span> <span class="secondary">· {{ p.first_time_right }} of {{ p.decided }} decided vendors approved on their first run</span>{% endif %}</dd>
+    </dl>
+    {% else %}
+    <p class="secondary">No vendors yet.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section split-25-75" aria-labelledby="speed-title">
+  <div class="stack-8">
+    <h2 class="label label--lg" id="speed-title">Speed</h2>
+    <p class="small secondary">Medians, each over the number of cases shown.</p>
+  </div>
+  <div class="stack-16">
+    <div class="kpis">
+      {% include "components/kpi.html" with label="Invite to decision" value=s.to_decision.value unit=s.to_decision.unit %}
+      {% include "components/kpi.html" with label="Vendor response" value=s.vendor_response.value unit=s.vendor_response.unit %}
+      {% include "components/kpi.html" with label="Reviewer response" value=s.reviewer_response.value unit=s.reviewer_response.unit %}
+    </div>
+    <dl class="pairs">
+      <dt>Invite to decision</dt><dd>From the invite to the first final decision. <span class="mono secondary">n = {{ s.to_decision.count }}</span></dd>
+      <dt>Vendor response</dt><dd>From the invite or a fix list to the vendor's next action. <span class="mono secondary">n = {{ s.vendor_response.count }}</span></dd>
+      <dt>Reviewer response</dt><dd>From entering review to the reviewer's decision. <span class="mono secondary">n = {{ s.reviewer_response.count }}</span></dd>
+    </dl>
+  </div>
+</section>
+
+<section class="section split-25-75" aria-labelledby="problems-title">
+  <div class="stack-8">
+    <h2 class="label label--lg" id="problems-title">Problems</h2>
+    <p class="small secondary">Checks that asked for a fix, a review or a rejection.</p>
+  </div>
+  <div class="stack-48">
+    <div class="stack-16">
+      <p class="label">Most common failure reasons</p>
+      {% if pr.reasons %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th scope="col">Check</th><th scope="col">Stage</th><th scope="col">Outcome</th><th scope="col">Vendors</th><th scope="col">Runs</th></tr></thead>
+          <tbody>
+            {% for r in pr.reasons %}
+            <tr>
+              <td><span class="ink">{{ r.title }}</span><div class="mono small secondary">{{ r.code }}</div>
+                <span class="bar__track bar__track--inline" aria-hidden="true"><span class="bar__fill" style="--w: {{ r.width }}%"></span></span></td>
+              <td class="mono">{{ r.stage }}</td>
+              <td><span class="outcome outcome--{{ r.outcome }}">{{ r.outcome }}</span></td>
+              <td class="mono">{{ r.vendors }}</td>
+              <td class="mono">{{ r.runs }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="secondary">No check has failed yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="stack-16">
+      <p class="label">Fraud signals caught · {{ pr.fraud_vendors }} vendor{{ pr.fraud_vendors|pluralize }}</p>
+      <ul class="bars" aria-label="Fraud signals caught">
+        {% for bar in pr.fraud %}
+        <li class="bar bar--alert">
+          <span class="bar__label">{{ bar.label }}</span>
+          <span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: {{ bar.width }}%"></span></span>
+          <span class="bar__value">{{ bar.value }}</span>
+          <span class="bar__note">{{ bar.note }}{% if forloop.last %} Holds: {% for label, n in pr.holds.items %}{{ label|lower }} {{ n }}{% if not forloop.last %} · {% endif %}{% endfor %}.{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <ul class="bars" aria-label="Other risk flags">
+        {% for bar in pr.other_risks %}
+        <li class="bar">
+          <span class="bar__label">{{ bar.label }}<span class="mono small secondary"> · {{ bar.code }}</span></span>
+          <span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: {{ bar.width }}%"></span></span>
+          <span class="bar__value">{{ bar.value }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="small secondary">Counts are vendors. Each vendor counts once per signal.</p>
+    </div>
+
+    <div class="stack-16">
+      <p class="label">Resubmissions per vendor</p>
+      {% if pr.resubmitted_vendors %}
+      <ul class="bars" aria-label="Resubmissions per vendor">
+        {% for bar in pr.resubmissions %}
+        <li class="bar">
+          <span class="bar__label mono">{{ bar.label }}</span>
+          <span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: {{ bar.width }}%"></span></span>
+          <span class="bar__value">{{ bar.value }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="small secondary">Corrections and full resubmissions, over {{ pr.resubmitted_vendors }} vendor{{ pr.resubmitted_vendors|pluralize }} with a form in. Mean <span class="mono">{{ pr.resubmissions_mean }}</span>, most <span class="mono">{{ pr.resubmissions_max }}</span>.</p>
+      {% else %}
+      <p class="secondary">No form submitted yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section split-25-75" aria-labelledby="telemetry-title">
+  <div class="stack-8">
+    <h2 class="label label--lg" id="telemetry-title">Telemetry</h2>
+    <p class="small secondary">Check time per stage, email delivery and Gmail API errors.</p>
+  </div>
+  <div class="stack-48">
+    <div class="stack-16">
+      <p class="label">Time per pipeline stage · ms per run</p>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th scope="col">Stage</th><th scope="col">Median</th><th scope="col">Max</th><th scope="col">Runs</th></tr></thead>
+          <tbody>
+            {% for st in t.stages %}
+            <tr>
+              <td class="mono">{{ st.label }}<span class="bar__track bar__track--inline" aria-hidden="true"><span class="bar__fill" style="--w: {{ st.width }}%"></span></span></td>
+              <td class="mono">{{ st.median_ms }}</td>
+              <td class="mono">{{ st.max_ms }}</td>
+              <td class="mono">{{ st.runs }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="stack-16">
+      <p class="label">Emails · {{ t.sent }} sent · {{ t.failed }} failed</p>
+      {% if t.emails %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th scope="col">Kind</th><th scope="col">Sent</th><th scope="col">Failed</th></tr></thead>
+          <tbody>
+            {% for e in t.emails %}
+            <tr>
+              <td>{{ e.label }}</td>
+              <td class="mono">{{ e.sent }}</td>
+              <td class="mono{% if e.failed %} red-ink{% endif %}">{{ e.failed }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="secondary">No email sent yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="stack-16">
+      <p class="label">Gmail API errors · {{ t.gmail_errors }}</p>
+      <dl class="pairs">
+        <dt>Sending</dt><dd class="mono">{{ t.send_errors }}</dd>
+        <dt>Reading the inbox</dt><dd class="mono">{{ t.inbox_errors }}</dd>
+      </dl>
+      {% if t.recent_errors %}
+      <ul class="list" aria-label="Latest Gmail API errors">
+        {% for log in t.recent_errors %}
+        <li class="stack-4">
+          <div class="mono small secondary">{{ log.created_at|date:"j M, H:i" }} · {{ log.get_direction_display }} · {{ log.get_kind_display }}{% if log.vendor %} · {{ log.vendor.reference }}{% endif %}</div>
+          <div>{{ log.error|default:"No error text." }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="secondary">No Gmail API errors.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endwith %}
+{% endblock %}

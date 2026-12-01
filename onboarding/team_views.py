@@ -18,7 +18,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.access import admin_required, team_required
 
-from . import archive, clock, expected, intake, invites, pipeline, rail, review, tracker
+from . import analytics, archive, clock, expected, intake, invites, pipeline, rail, review, tracker
 from .audit import record
 from .forms import InviteForm, ReviewForm
 from .models import AuditEvent, Decision, EmailLog, Submission, Vendor
@@ -276,6 +276,12 @@ def tracker_view(request):
         "kpis": tracker.kpis(),
         "filtered": bool(request.GET),
     })
+
+
+@team_required
+def analytics_view(request):
+    """Pipeline, speed, problems and telemetry metrics (issue 4.6, design.pdf §10)."""
+    return render(request, "team/analytics.html", {"report": analytics.report()})
 
 
 @team_required

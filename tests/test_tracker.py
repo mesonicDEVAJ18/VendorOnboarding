@@ -128,7 +128,7 @@ def test_audit_log_never_holds_secrets(reviewer_client, loaded):
     assert "token_hash" not in body and "password" not in body
 
 
-@pytest.mark.parametrize("name, args", [("tracker", []), ("audit_trail", []), ("audit_trail_log", []),
+@pytest.mark.parametrize("name, args", [("tracker", []), ("audit_trail", []), ("audit_trail_log", []), ("analytics", []),
                                         ("vendor_detail", ["VND-0001"])])
 def test_team_only(client, db, name, args):
     response = client.get(reverse(name, args=args))

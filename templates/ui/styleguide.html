@@ -53,6 +53,12 @@
       </tbody>
     </table>
   </div>
+  {# Bar list (analytics, 4.6): ink fill; .bar--alert (signal red) only for fraud signals. #}
+  <ul class="bars" style="margin-top:32px" aria-label="Bar list sample">
+    <li class="bar"><span class="bar__label">Approved</span><span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: 100%"></span></span><span class="bar__value">81</span></li>
+    <li class="bar"><span class="bar__label">Action needed</span><span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: 35%"></span></span><span class="bar__value">28</span></li>
+    <li class="bar bar--alert"><span class="bar__label">Bank swaps</span><span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: 9%"></span></span><span class="bar__value">7</span><span class="bar__note">Bank account, PAN or GSTIN changed from an earlier version.</span></li>
+  </ul>
 </section>
 
 {# --- Type --- #}
