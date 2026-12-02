@@ -178,3 +178,15 @@ def test_a_browser_post_passes_csrf(vendor, form_link):
     response = browser.post(form_link.path, {**INDIA, "csrfmiddlewaretoken": token}, HTTP_ORIGIN=origin)
     assert response.status_code == 200 and "Details received" in response.content.decode()
     assert Submission.objects.filter(vendor=vendor).count() == 1
+
+
+@pytest.mark.parametrize("field", ["legal_name", "trade_name", "account_holder_name"])
+def test_names_in_another_script_are_refused_in_the_vendors_language(client, vendor, form_link, field):
+    """#89: a name in Devanagari normalises to nothing, so it could never be matched or screened."""
+    vendor.language = "hi"
+    vendor.save(update_fields=["language"])
+    response = client.post(form_link.path, {**INDIA, field: "एक्मे टेक्नोलॉजीज"})
+    assert response.status_code == 200
+    assert "केवल अंग्रेज़ी अक्षर A–Z" in response.content.decode()
+    assert not Submission.objects.filter(vendor=vendor).exists()
+    assert AccessToken.objects.get(pk=form_link.token.pk).used_at is None

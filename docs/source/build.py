@@ -137,7 +137,7 @@ AUTH = [
     ("5 · Risk", "<code>RISK_DUPLICATE_BANK</code>, <code>RISK_DUPLICATE_TAX_ID</code>", "Not on another active vendor", "Our own records; RBI (bank code)", "Own records"),
     ("", "<code>RISK_PREVIOUSLY_REJECTED</code>", "Not from a vendor rejected earlier", "Our own records", "Own records"),
     ("", "<code>RISK_DOCUMENT_REUSED</code>, <code>RISK_DOCUMENT_IDS_REUSED</code>", "Files and IDs read not on another vendor", "Our own records", "Own records"),
-    ("", "<code>RISK_SHARED_CONTACT</code>", "Phone, email, address not shared", "Our own records", "Own records"),
+    ("", "<code>RISK_SHARED_CONTACT</code>", "Phone, email, address not shared", "Our own records; ITU-T E.164 (libphonenumber)", "Own records"),
     ("", "<code>RISK_SANCTIONS</code>", "Names not sanctioned", "US Treasury (OFAC SDN)", "List"),
     ("", "<code>RISK_DETAILS_CHANGED</code>, <code>RISK_RESUBMISSIONS</code>", "No silent change of payee; not endless retries", "Our own records; buyer's policy", "Own records"),
 ]
@@ -182,8 +182,10 @@ DECISIONS = [
     ("Fields", "One generalised schema for all countries, with country rule packs (India first, generic for the rest)", "New countries are a rule pack, not a schema change"),
     ("Reference lists", "OFAC SDN and the RBI IFSC list, refreshed by the daily job into Postgres as dated versions; runs never download",
      "Every result is reproducible from the list version it used"),
+    ("Sanctions matching", "Exact after normalising, then a near match word by word: each word of a listed name matches its own word of the vendor's name, as it is or by a Jaro-Winkler score of at least 0.92 (rapidfuzz) or one edit. A hit always goes to review, never rejection. Holder names are never matched fuzzily",
+     "Whole-name Jaro-Winkler flagged 4–11 of 35 ordinary company names; word by word flagged 4 of 50 and still caught every attack tried. rapidfuzz scans the 36k OFAC names in about 6–9 ms a name (pure Python took about 0.5 s)"),
     ("Verification limits", "A PAN, GSTIN or CIN is not confirmed against a government registry", "There is no free, open registry API; checks rely on consistency, documents and lists instead"),
-    ("Languages", "English, Hindi, Tamil and German, country names included; identifiers and names entered in English letters", "Hindi and Tamil for the India pack, German for the generic pack; bank and tax records are in English"),
+    ("Languages", "English, Hindi, Tamil and German, country names included; identifiers and names entered in English letters (A–Z)", "Hindi and Tamil for the India pack, German for the generic pack; bank and tax records are in English"),
     ("Follow-up", "Daily job: reminder on day 5 of silence, final warning on day 12, auto-close on day 14; renewal notices 30 and 7 days before a document expires",
      "Day 5 is when links expire, so the reminder brings fresh ones; nobody chases vendors by hand"),
     ("Daily job trigger", "GitHub Actions cron (09:00 IST) POSTs to /jobs/daily/ with a bearer token", "Render's free tier has no cron; the call also wakes the service"),
@@ -202,7 +204,7 @@ FIELDS = [
     ("", "Account number or IBAN (entered twice)", "Both entries must match"),
     ("", "Bank identifier: <i>type + value</i> (IFSC, SWIFT, routing number, sort code)", "India: IFSC. Generic: SWIFT, routing number or sort code"),
     ("Documents", "Expiry dates are entered on the form (insurance, TRC); the files arrive as email attachments", "India: PAN card, GST certificate or declaration, cancelled cheque or bank letter; optional MSME and insurance. Generic: TRC, bank letter"),
-    ("Every field", "Names are entered in English letters (enforced). Each field records where its value came from: pre-filled from a document, edited after pre-fill, or typed", "Keeps matching and screening reliable; tells the reviewer which values the vendor actually changed"),
+    ("Every field", "Legal name, trade name and account holder use English letters A–Z only, no accents or other scripts (Müller → Mueller); the form enforces it with a translated error. Each field records where its value came from: pre-filled from a document, edited after pre-fill, or typed", "Keeps matching and screening reliable; tells the reviewer which values the vendor actually changed"),
 ]
 
 def pill(kind, text=None):
@@ -224,7 +226,7 @@ RULES = [
     ("", "<code>CROSS_GSTIN_STATE</code> GSTIN state code matches the address state", R),
     ("", "<code>CROSS_PAN_ENTITY</code> PAN 4th letter fits the entity type (C, P, F, T, H, A, B, G, L, J)", R),
     ("", "<code>CROSS_HOLDER_NAME</code> Account holder matches legal or trade name after normalising (case, punctuation, legal suffixes, a fixed abbreviation list)", RV),
-    ("", "<code>CROSS_PAN_NAME</code> A company's or firm's PAN 5th letter is its name's first letter", RV),
+    ("", "<code>CROSS_PAN_NAME</code> A PAN held by anyone but a person (company, firm, trust, HUF, AOP, BOI, government, local authority, artificial juridical person) has its name's first letter as the 5th letter", RV),
     ("", "<code>CROSS_BANK_COUNTRY</code> IBAN, SWIFT, IFSC country = declared bank country", R),
     ("", "<code>CROSS_BANK_ABROAD</code> Bank country ≠ country of registration", RV),
     ("4 · Documents", "<code>DOC_EXPIRY</code> Expired, or expiry date missing where required", R),
@@ -242,7 +244,7 @@ RULES = [
     ("", "<code>RISK_DOCUMENT_REUSED</code> Same file (SHA-256) as another vendor's", RV),
     ("", "<code>RISK_DOCUMENT_IDS_REUSED</code> An identifier read from this vendor's files appears in another vendor's files", RV),
     ("", "<code>RISK_SHARED_CONTACT</code> Phone (E.164), contact email (tags and Gmail dots ignored) or address (abbreviations expanded) shared with another vendor", RV),
-    ("", "<code>RISK_SANCTIONS</code> Legal, trade or holder name on the OFAC SDN list: exact or near match", RV),
+    ("", "<code>RISK_SANCTIONS</code> Legal, trade or holder name on the OFAC SDN list: exact or near match (word by word)", RV),
     ("", "<code>RISK_DETAILS_CHANGED</code> Bank, PAN or GSTIN differs from any earlier version", RV),
     ("", "<code>RISK_RESUBMISSIONS</code> More than 3 corrections or full resubmissions", RV),
 ]
@@ -288,7 +290,7 @@ READING = [
 LISTS = [
     ("OFAC SDN", "US Treasury SDN and alias lists: entities and individuals, names and aliases", "<code>RISK_SANCTIONS</code>"),
     ("RBI IFSC", "RBI data via Razorpay's open IFSC dataset (public domain): IFSC, bank, branch, city, state, MICR", "<code>FORMAT_BANK_ID</code>, bank-level duplicates, <code>DOC_IDS_MATCH</code> (MICR); bank and branch shown to the reviewer"),
-    ("In code, dated", "GST state codes, IBAN countries and lengths, PAN holder letters, legal suffixes and name abbreviations, address abbreviations", "Stages 2, 3 and 5; each with its source"),
+    ("In code, dated", "GST state codes, IBAN countries and lengths, PAN holder letters, GST constitutions → entity types, legal suffixes and name abbreviations, address abbreviations, Gmail domains (gmail.com, googlemail.com)", "Stages 2, 3, 4 and 5; each with its source"),
 ]
 
 DEPENDENCIES = [
@@ -297,7 +299,7 @@ DEPENDENCIES = [
     ("Email", "Gmail API + Google OAuth (web client, redirect http://localhost:8080/; scopes <code>gmail.send</code>, <code>gmail.readonly</code>)", "OAuth app published \"In production\"; Gmail sending limits apply"),
     ("Scheduling", "GitHub Actions: the daily job cron", "Repo secrets DAILY_JOB_URL, DAILY_JOB_TOKEN"),
     ("List sources", "US Treasury (OFAC), Razorpay IFSC releases on GitHub (RBI data); the OFAC file in the repo is the fallback for a fresh database", "Read only by the daily job and the seed; a failure keeps the last good version"),
-    ("Python", "Django 5.2, psycopg 3, dj-database-url, django-countries, google-api-python-client, google-auth, gunicorn, whitenoise, python-dotenv, pypdf, pypdfium2, Pillow", "Pinned in uv.lock; Python 3.12"),
+    ("Python", "Django 5.2, psycopg 3, dj-database-url, django-countries, google-api-python-client, google-auth, gunicorn, whitenoise, python-dotenv, pypdf, pypdfium2, Pillow, rapidfuzz (Jaro-Winkler for the sanctions near match), phonenumbers (Google's libphonenumber: phones to E.164)", "Pinned in uv.lock; Python 3.12"),
     ("OCR", "Tesseract (LSTM, <code>eng</code>), 5.3.0 pinned in the image (Debian bookworm); called over stdin, one thread", "Local; no network; locally from PATH or the Windows installer's folder, tests skip without it"),
     ("Development", "uv, pytest + pytest-django (pytest-xdist runs it in parallel, pytest-testmon re-runs only the affected tests), google-auth-oauthlib (Gmail authorisation), Babel (CLDR country names in Hindi, Tamil and German), GNU gettext and polib (translations, outside the project), headless Chrome (this document)", "Compiled .mo files are committed, so the build needs no gettext"),
     ("Assets", "Geist and Geist Mono fonts (SIL OFL, self-hosted)", "No CDN"),
@@ -350,7 +352,7 @@ LOG = [
     ("Re-typing from content only when the named type's markers are absent; comparisons skip a document that isn't its type; bank identifier and MICR checked only when printed", "§6"),
     ("Documents first suggested; form pre-filled from documents; field sources recorded", "§2, §5, §8"),
     ("Reference lists (OFAC, RBI IFSC) refreshed daily into Postgres; India's MHA banned organisations list dropped (no machine-readable source); with no IFSC or sanctions list imported, the check passes with a note and telemetry shows the list missing", "§2, §6, §15"),
-    ("Checks hardened: near-match sanctions, English-letter names, contact normalising, abbreviations, PAN letters, IBAN lengths", "§5, §6, §12"),
+    ("Checks hardened: near-match sanctions, English-letter names, contact normalising, abbreviations, PAN letters, IBAN lengths; sanctions near match word by word (Jaro-Winkler via rapidfuzz, or one edit), phones via phonenumbers, names A–Z only", "§5, §6, §12, §15"),
     ("Full transparency for reviewers", "§2, §6, §7, §11"),
     ("Every check mapped to the authority or source behind it", "§7"),
     ("Live database disposable: recreated monthly, seeded on deploy with an admin, the reference lists and fixture vendors", "§2, §4, §14"),
@@ -479,8 +481,9 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 
 <h3>Matching rules</h3>
 <ul>
-<li><b>Names</b> are normalised (case, punctuation, "M/s", legal suffixes, a fixed abbreviation list such as Tech/Technologies, Intl/International) and must use English letters. Holder names never use fuzzy matching.</li>
-<li><b>Sanctions</b> match exactly after normalising, ignoring word order; a near match (all of a listed name's words present, or a Jaro-Winkler score of at least 0.92) also goes to review with its score. Names shorter than 5 letters are skipped. A hit is never a rejection.</li>
+<li><b>Names</b> are normalised (case, punctuation, "M/s", legal suffixes) and must use English letters A–Z only (no accents or other scripts). When two names are compared (account holder, names read from documents), a fixed abbreviation list is written out too, such as Tech/Technologies, Intl/International; sanctions keys don't use it, so the stored list versions stay valid. Holder names never use fuzzy matching.</li>
+<li><b>Sanctions</b> match exactly after normalising, ignoring word order; a near match also goes to review with its score. A near match is word by word: each word of a listed name matches its own word of the vendor's name, as it is or (4+ letters) by a Jaro-Winkler score of at least 0.92 (rapidfuzz) or one edit, so an added word ("Rosneft Trading") or one changed letter ("Bank Melat", "Kuba") is caught. A one-word listed name must match as it is: matched loosely, single words pulled in ordinary names ("Global" ~ GLOBALTEC, "Sons" ~ SONIS). A listed word that appears twice needs two words in the vendor's name, so "Ahmed Khan" doesn't match "AHMED, Ahmed". The score is the weakest word's, and the evidence says how each name matched (exact, all words, similar). Comparing whole names sent about 1 in 9 ordinary company names to review ("Royal Enterprises" ~ "LORA ENTERPRISES"). Names shorter than 5 letters are skipped. A hit is never a rejection.</li>
+<li><b>Contacts</b> are normalised before comparing: phones to E.164 with phonenumbers, using the vendor's country of registration (+91 98… = 098…); emails lower-cased, with <code>+tags</code> dropped and dots dropped for gmail.com / googlemail.com; addresses with Rd, St, Ave, Flr, Opp, Nr and Bldg written out.</li>
 <li><b>Duplicates</b> count only each other vendor's latest version. A bank account is the account number (leading zeros ignored) plus the bank (IFSC characters 1–4, SWIFT characters 1–6, routing number or sort code). <code>RISK_PREVIOUSLY_REJECTED</code> counts only vendors rejected before this one was invited, so an original vendor is never flagged by the copycat it got rejected.</li>
 <li><b>Changes</b> compare with every earlier version; going from blank to filled is not a change. Documents-only runs don't count as resubmissions.</li>
 <li>Only stage 5 queries the database.</li>
@@ -547,7 +550,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 {flow_section(6, "Multilingual support", D_LANG, [
     "English, Hindi, Tamil and German. Every vendor page, email and fix message is translated, country names included; identifiers, file-name type words and the product name are not.",
     "The language is set on the invite and can be changed on any vendor page. The choice is saved on the vendor (and audited), so later emails follow it; messages already written keep their language, and the browser's language is never used.",
-    "Names, tax IDs and bank details are entered in English letters, as bank and tax records are; the form enforces this and explains it in the vendor's language. Rules are language-neutral, and the team always sees English.",
+    "Names, tax IDs and bank details are entered in English letters (A–Z), as bank and tax records are, and the form says so in the vendor's language. The form refuses a legal name, trade name or account holder in another script with a translated error; tax IDs and bank details are left to the format checks. Rules are language-neutral, and the team always sees English.",
 ])}
 
 <div class="eyebrow">• 09 · Edge cases</div><h2>Four cases the happy path can't handle.</h2>

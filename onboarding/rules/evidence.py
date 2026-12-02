@@ -57,6 +57,8 @@ LABELS = {
     "points_to": "Countries the bank details point to",
     "details": "Bank details pointing elsewhere",
     "ifsc_list": "RBI IFSC list",
+    "length": "IBAN length",
+    "expected_length": "IBAN length for its country",
     "other_bank_details": "Other vendors' bank details",
     "bank_rejected_details": "Rejected vendors' bank details",
     # Intake and documents
@@ -86,6 +88,8 @@ SUFFIXES = {
     "_other_vendors": "{}: other vendors",
     "_rejected_vendors": "{}: rejected vendors",
     "_matched": "{}: SDN entry matched",
+    "_match": "{}: how it matched (exact, all words, similar)",
+    "_score": "{}: score (weakest word's Jaro-Winkler)",
     "_list": "{}: list",
     "_program": "{}: SDN program",
     "_ent_num": "{}: SDN entry number",

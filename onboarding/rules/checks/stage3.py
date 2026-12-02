@@ -11,17 +11,25 @@ from django_countries import countries
 from ...models import Stage, Submission
 from .. import validators as v
 from ..engine import check, fix, na, passed, review
-from ..names import names_match, normalise
+from ..names import canonical, names_match, normalise
 from ..packs import GSTIN, IBAN_COUNTRIES, INDIA, INDIA_STATES, PAN
 
 E = Submission.EntityType
 
-# The PAN's 4th character names the holder's type.
+# The PAN's 4th character names the holder's type (Income Tax Department, PAN structure; #89 adds
+# every holder type the department issues, so only "Other" has no fixed letter).
 PAN_ENTITY_LETTER = {
     E.COMPANY: "C",
     E.INDIVIDUAL: "P",
     E.SOLE_PROPRIETOR: "P",  # a proprietorship uses the proprietor's own PAN
     E.LLP_PARTNERSHIP: "F",
+    E.TRUST: "T",
+    E.HUF: "H",
+    E.AOP: "A",
+    E.BOI: "B",
+    E.GOVERNMENT: "G",
+    E.LOCAL_AUTHORITY: "L",
+    E.AJP: "J",
 }
 
 
@@ -71,7 +79,7 @@ def cross_gstin_state(ctx):
 
 
 @check("CROSS_PAN_ENTITY", Stage.CROSS_FIELD, title="PAN 4th letter matches the entity type",
-       rule="The PAN's 4th letter fits the entity type (C company, P individual or proprietor, F firm or LLP); otherwise → fix.",
+       rule="The PAN's 4th letter fits the entity type (C company, P individual or proprietor, F firm or LLP, T trust, H HUF, A AOP, B BOI, G government, L local authority, J artificial juridical person); otherwise → fix.",
        authority="Income Tax Department (PAN structure)", kind="Structure",
        outcomes=("pass", "na", "fix"), packs=("IN",),
        reads=("tax_ids.PAN", "entity_type"))
@@ -94,33 +102,36 @@ def cross_pan_entity(ctx):
 
 
 @check("CROSS_HOLDER_NAME", Stage.CROSS_FIELD, title="Account holder matches the legal or trade name",
-       rule="The bank account holder is the legal or trade name after normalising (case, punctuation, M/s and legal suffixes ignored); otherwise → review.",
+       rule="The bank account holder is the legal or trade name after normalising (case, punctuation, M/s, legal suffixes and a fixed abbreviation list such as Tech, Intl, Mfg ignored; never fuzzy); otherwise → review.",
        authority="The vendor's bank (as declared)", kind="Own records",
        outcomes=("pass", "na", "review"),
        reads=("account_holder_name", "legal_name", "trade_name"))
 def cross_holder_name(ctx):
-    """Edge case 2: suffix and case differences pass; a different holder goes to review."""
+    """Edge case 2: suffix, case and abbreviation differences pass (#89); a different holder goes
+    to review."""
     sub = ctx.submission
     holder = sub.account_holder_name
     if not holder or not sub.legal_name:
         return na("Nothing to compare (stage 1 asks for the names).")
     if names_match(holder, sub.legal_name) or (sub.trade_name and names_match(holder, sub.trade_name)):
-        return passed(f"Holder {holder!r} matches after normalising ({normalise(holder)!r}).",
-                      holder=holder, normalised=normalise(holder))
+        return passed(f"Holder {holder!r} matches after normalising ({canonical(holder)!r}).",
+                      holder=holder, normalised=canonical(holder))
     return review(
         f"Account held by {holder!r}, not {sub.legal_name!r}" + (f" or {sub.trade_name!r}" if sub.trade_name else "") + ".",
         fields=["account_holder_name"], holder=holder, legal_name=sub.legal_name, trade_name=sub.trade_name,
-        holder_normalised=normalise(holder), legal_normalised=normalise(sub.legal_name),
+        holder_normalised=canonical(holder), legal_normalised=canonical(sub.legal_name),
     )
 
 
-# Entity types whose PAN carries the entity's own name: its 5th character is the name's first letter.
-# (An individual's or proprietor's PAN carries their surname, which the form doesn't ask for.)
-PAN_NAMED_ENTITIES = (E.COMPANY, E.LLP_PARTNERSHIP)
+# Entity types whose PAN carries the entity's own name: its 5th character is the name's first letter
+# (every holder type but a person's). An individual's or proprietor's PAN carries their surname,
+# which the form doesn't ask for.
+PAN_NAMED_ENTITIES = (E.COMPANY, E.LLP_PARTNERSHIP, E.TRUST, E.HUF, E.AOP, E.BOI, E.GOVERNMENT,
+                      E.LOCAL_AUTHORITY, E.AJP)
 
 
 @check("CROSS_PAN_NAME", Stage.CROSS_FIELD, title="PAN 5th letter matches the name",
-       rule="A company's or firm's PAN has the first letter of its legal name as the 5th character; otherwise → review.",
+       rule="A PAN held by anyone but a person (company, firm, trust, HUF, AOP, BOI, government, local authority, artificial juridical person) has the first letter of its legal name as the 5th character; otherwise → review.",
        authority="Income Tax Department (PAN structure)", kind="Structure",
        outcomes=("pass", "na", "review"), packs=("IN",),
        reads=("tax_ids.PAN", "entity_type", "legal_name"))

@@ -7,6 +7,8 @@ import re
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
+from .packs import IBAN_LENGTHS
+
 PAN_RE = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 GSTIN_RE = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
 IFSC_RE = re.compile(r"^[A-Z]{4}0[A-Z0-9]{6}$")
@@ -77,6 +79,12 @@ def is_iban(value: str) -> bool:
     rearranged = iban[4:] + iban[:4]
     number = "".join(str(BASE36.index(ch)) for ch in rearranged)
     return int(number) % 97 == 1
+
+
+def iban_length(value: str) -> tuple[int, int | None]:
+    """(the IBAN's length, the length its country prefix needs, None for a country with no IBAN)."""
+    iban = compact(value)
+    return len(iban), IBAN_LENGTHS.get(iban[:2])
 
 
 def is_india_account(value: str) -> bool:

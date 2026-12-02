@@ -1,9 +1,9 @@
 """Company and account-holder name matching (stage 3, edge case 2).
 
 Normalising ignores case, punctuation and legal suffixes, so the bank's
-"ACME TECHNOLOGIES PRIVATE LIMITED" matches the form's "Acme Technologies Pvt Ltd".
-It does not ignore words that change who the entity is: "Rahul Sharma" never
-matches "Acme Technologies".
+"ACME TECHNOLOGIES PRIVATE LIMITED" matches the form's "Acme Technologies Pvt Ltd", and a
+fixed abbreviation list writes out "Tech", "Intl", "Mfg"… (issue #89). It does not ignore words
+that change who the entity is: "Rahul Sharma" never matches "Acme Technologies".
 """
 
 import re
@@ -31,6 +31,35 @@ def normalise(name: str) -> str:
     return " ".join(tokens)
 
 
+# Business-name abbreviations, each word written out the one way (issue #89). A fixed list, never
+# fuzzy matching: "Acme Tech" is "Acme Technologies", "Acne Technologies" is not. Source: the short
+# forms Indian banks print on account names (cheques, bank letters), checked 2026-12.
+ABBREVIATIONS = {
+    "tech": "technologies", "techs": "technologies", "technology": "technologies",
+    "intl": "international",
+    "mfg": "manufacturing", "mfrs": "manufacturers", "mfr": "manufacturer",
+    "engg": "engineering", "engrs": "engineers",
+    "ind": "industries", "inds": "industries", "indus": "industries", "industry": "industries",
+    "corp": "corporation",
+    "svc": "services", "svcs": "services", "serv": "services",
+    "sys": "systems", "soln": "solutions", "solns": "solutions",
+    "mgmt": "management", "mktg": "marketing", "natl": "national", "pharma": "pharmaceuticals",
+    "bros": "brothers", "assoc": "associates", "ent": "enterprises", "ents": "enterprises",
+    "govt": "government",
+}
+
+
+def canonical(name: str) -> str:
+    """``normalise()``, then each abbreviation written out: 'Acme Tech Pvt Ltd' -> 'acme technologies'.
+
+    Only for comparing two names (``names_match``). Sanctions keys keep ``normalise()`` alone, so
+    the keys stored with each OFAC version stay valid.
+    """
+    return " ".join(ABBREVIATIONS.get(t, t) for t in normalise(name).split())
+
+
 def names_match(a: str, b: str) -> bool:
-    na, nb = normalise(a), normalise(b)
+    """Equal after normalising and writing out abbreviations (case, punctuation, M/s, legal
+    suffixes and the fixed abbreviation list ignored)."""
+    na, nb = canonical(a), canonical(b)
     return bool(na) and na == nb

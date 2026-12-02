@@ -11,11 +11,13 @@ dependencies = [
     "google-api-python-client>=2.202.0",
     "google-auth>=2.63.1",
     "gunicorn>=27.0.1",
+    "phonenumbers>=9.0.44",
     "pillow>=13.0.0",
     "psycopg[binary]>=3.3.9",
     "pypdf>=7.2.0",
     "pypdfium2>=5.15.2",
     "python-dotenv>=1.2.4",
+    "rapidfuzz>=3.14.7",
     "whitenoise>=6.12.0",
 ]
 

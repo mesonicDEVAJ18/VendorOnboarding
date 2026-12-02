@@ -5,6 +5,7 @@ the vendor gets one fix item per problem, not two.
 """
 
 from django.utils.translation import gettext as _
+from django_countries import countries
 
 from ...models import ReferenceList, Stage
 from .. import validators as v
@@ -132,7 +133,7 @@ def _ifsc_in_list(ctx, value):
 
 
 @check("FORMAT_ACCOUNT_NUMBER", Stage.FORMAT, title="Account number or IBAN format",
-       rule="An Indian account number is 9–18 digits; in an IBAN country it is a valid IBAN (mod-97); elsewhere English letters and digits; otherwise → fix.",
+       rule="An Indian account number is 9–18 digits; in an IBAN country it is a valid IBAN (mod-97) with its country's length; elsewhere English letters and digits; otherwise → fix.",
        authority="Indian bank practice; ISO 13616 / SWIFT IBAN registry", kind="Structure",
        outcomes=("pass", "na", "fix"),
        reads=("account_number", "bank_country"))
@@ -149,7 +150,23 @@ def format_account_number(ctx):
                 f"{number!r} is not a valid IBAN (pattern or mod-97).", fields=["account_number", "account_number_confirm"],
                 value=number, bank_country=sub.bank_country,
             )
-        return passed(f"IBAN passes mod-97 ({sub.bank_country}).", bank_country=sub.bank_country)
+        length, expected = v.iban_length(number)
+        if length != expected:  # mod-97 passes at any length (#89); None: a prefix with no IBAN
+            prefix = v.compact(number)[:2]
+            return fix(
+                _("An IBAN from %(country)s has %(expected)s characters, but yours has %(length)s. Check it on "
+                  "your bank statement.") % {"country": str(countries.name(prefix) or prefix), "expected": expected,
+                                             "length": length}
+                if expected else
+                _("%(prefix)s is not a country that uses IBANs. Check the first 2 letters of your IBAN.")
+                % {"prefix": prefix},
+                f"IBAN {number!r} has {length} characters; {prefix} IBANs have "
+                f"{expected if expected else 'no registered length (not an IBAN country)'}.",
+                fields=["account_number", "account_number_confirm"],
+                value=number, bank_country=sub.bank_country, length=length, expected_length=expected,
+            )
+        return passed(f"IBAN passes mod-97 and has the {length} characters of a {v.compact(number)[:2]} IBAN.",
+                      bank_country=sub.bank_country, length=length)
     if sub.bank_country == "IN":
         if not v.is_india_account(number):
             return fix(

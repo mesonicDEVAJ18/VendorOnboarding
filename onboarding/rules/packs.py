@@ -141,12 +141,32 @@ def pack_for(country: str) -> RulePack:
     return PACKS.get((country or "").upper(), GENERIC)
 
 
-# Countries whose bank accounts are IBANs (the account number must pass mod-97).
-IBAN_COUNTRIES = frozenset(
-    "AD AE AL AT AZ BA BE BG BH BR BY CH CR CY CZ DE DK DO EE EG ES FI FO FR GB GE GI GL GR GT HR HU "
-    "IE IL IQ IS IT JO KW KZ LB LC LI LT LU LV MC MD ME MK MR MT MU NL NO PK PL PS PT QA RO RS SA SC "
-    "SE SI SK SM ST SV TL TN TR UA VA VG XK".split()
-)
+# Countries whose bank accounts are IBANs, with each country's IBAN length in characters (#89): an
+# IBAN must pass mod-97 and have its country's length. Source: SWIFT IBAN Registry (ISO 13616),
+# checked 2026-12.
+IBAN_LENGTHS = {
+    "AD": 24, "AE": 23, "AL": 28, "AT": 20, "AZ": 28, "BA": 20, "BE": 16, "BG": 22, "BH": 22, "BR": 29,
+    "BY": 28, "CH": 21, "CR": 22, "CY": 28, "CZ": 24, "DE": 22, "DK": 18, "DO": 28, "EE": 20, "EG": 29,
+    "ES": 24, "FI": 18, "FO": 18, "FR": 27, "GB": 22, "GE": 22, "GI": 23, "GL": 18, "GR": 27, "GT": 28,
+    "HR": 21, "HU": 28, "IE": 22, "IL": 23, "IQ": 23, "IS": 26, "IT": 27, "JO": 30, "KW": 30, "KZ": 20,
+    "LB": 28, "LC": 32, "LI": 21, "LT": 20, "LU": 20, "LV": 21, "MC": 27, "MD": 24, "ME": 22, "MK": 19,
+    "MR": 27, "MT": 31, "MU": 30, "NL": 18, "NO": 15, "PK": 24, "PL": 28, "PS": 29, "PT": 25, "QA": 29,
+    "RO": 24, "RS": 22, "SA": 24, "SC": 31, "SE": 24, "SI": 19, "SK": 24, "SM": 27, "ST": 25, "SV": 28,
+    "TL": 23, "TN": 24, "TR": 26, "UA": 29, "VA": 22, "VG": 24, "XK": 20,
+}
+IBAN_COUNTRIES = frozenset(IBAN_LENGTHS)
+
+
+# --- Contact details (RISK_SHARED_CONTACT, #89) -------------------------------------------------
+# Address abbreviations written out before two addresses are compared, so "12 Lake Rd" is
+# "12 Lake Road". Source: India Post addressing guidelines and common usage, checked 2026-12.
+ADDRESS_ABBREVIATIONS = {
+    "rd": "road", "st": "street", "ave": "avenue", "flr": "floor", "opp": "opposite", "nr": "near",
+    "bldg": "building",
+}
+# Gmail ignores dots in the local part, and googlemail.com is the same mailbox (Google's Gmail
+# help, checked 2026-12). Every provider's "+tag" is dropped.
+GMAIL_DOMAINS = frozenset({"gmail.com", "googlemail.com"})
 
 
 def tax_value(submission, tax_type: str) -> str:
@@ -200,6 +220,10 @@ CONSTITUTION_ENTITY = {
     "PUBLIC SECTOR UNDERTAKING": {E.COMPANY}, "UNLIMITED COMPANY": {E.COMPANY},
     "FOREIGN COMPANY": {E.COMPANY}, "LIMITED LIABILITY PARTNERSHIP": {E.LLP_PARTNERSHIP},
     "PARTNERSHIP": {E.LLP_PARTNERSHIP}, "PROPRIETORSHIP": {E.SOLE_PROPRIETOR, E.INDIVIDUAL},
+    # The other PAN holder types (#89).
+    "HINDU UNDIVIDED FAMILY": {E.HUF}, "TRUST": {E.TRUST}, "SOCIETY/ CLUB/ TRUST/ AOP": {E.TRUST, E.AOP},
+    "SOCIETY/CLUB/TRUST/AOP": {E.TRUST, E.AOP}, "GOVERNMENT DEPARTMENT": {E.GOVERNMENT},
+    "LOCAL AUTHORITY": {E.LOCAL_AUTHORITY}, "STATUTORY BODY": {E.GOVERNMENT, E.AJP},
 }
 
 # Udyam numbers carry a two-letter state code (UDYAM-MH-27-…): the vehicle registration letters.

@@ -164,6 +164,14 @@ class Submission(AppendOnlyModel):
         LLP_PARTNERSHIP = "llp_partnership", _("LLP / partnership")
         SOLE_PROPRIETOR = "sole_proprietor", _("Sole proprietor")
         INDIVIDUAL = "individual", _("Individual")
+        # The other PAN holder types (#89): each has its own PAN 4th letter (CROSS_PAN_ENTITY).
+        TRUST = "trust", _("Trust")
+        HUF = "huf", _("Hindu undivided family (HUF)")
+        AOP = "aop", _("Association of persons (AOP)")
+        BOI = "boi", _("Body of individuals (BOI)")
+        GOVERNMENT = "government", _("Government")
+        LOCAL_AUTHORITY = "local_authority", _("Local authority")
+        AJP = "ajp", _("Artificial juridical person")
         OTHER = "other", _("Other")
 
     class BankIdType(models.TextChoices):

@@ -14,14 +14,15 @@ S = Vendor.Status
 _n = iter(range(100, 1000))
 
 
-def make_vendor(status=None, *, invited_later=False, **values):
+def make_vendor(status=None, *, invited_later=False, email=None, **values):
     """A vendor whose latest version holds ``values`` (a clean Indian company by default).
 
     ``invited_later``: invited a second after now. The clock here ticks in 1 ms steps, so a vendor
-    created right after another one's rejection can share its timestamp.
+    created right after another one's rejection can share its timestamp. ``email``: the invited
+    address (and so the contact email), else a fresh one.
     """
     n = next(_n)
-    vendor = Vendor.objects.create(name=f"Vendor {n}", invited_email=f"v{n}@example.com")
+    vendor = Vendor.objects.create(name=f"Vendor {n}", invited_email=email or f"v{n}@example.com")
     if invited_later:
         Vendor.objects.filter(pk=vendor.pk).update(created_at=timezone.now() + timedelta(seconds=1))
         vendor.refresh_from_db()

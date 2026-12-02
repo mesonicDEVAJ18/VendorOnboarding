@@ -44,6 +44,24 @@ def test_unlisted_and_too_short_names_pass(db):
     assert result.outcome == Outcome.PASS  # "ACME" is under 5 letters: never screened
 
 
+@pytest.mark.parametrize("name, how, score", [
+    ("Zephyr Northwind Trading Exports", "all words", 1.0),  # a word added (#89)
+    ("Zephyr Northwind Tradimg Co Ltd", "similar", 0.943),  # one letter changed: tradimg ~ trading
+])
+def test_a_near_match_goes_to_review_with_how_and_score(db, name, how, score):
+    vendor, result = screen(legal_name=name)
+    assert result.outcome == Outcome.REVIEW and result.vendor_message == ""
+    assert result.evidence["legal_name_match"] == how and result.evidence["legal_name_score"] == score
+    assert result.evidence["legal_name_matched"] == "ZEPHYR NORTHWIND TRADING CO., LTD."
+    assert "nearly matches" in result.internal_note
+    assert vendor.status == S.UNDER_REVIEW
+
+
+def test_an_exact_match_says_so(db):
+    _, result = screen(legal_name="Zephyr Northwind Trading Co Ltd")
+    assert result.evidence["legal_name_match"] == "exact" and result.evidence["legal_name_score"] == 1.0
+
+
 def test_a_near_name_is_not_a_hit(db):
     _, result = screen(legal_name="Zephyr Northwind Logistics Pvt Ltd")
     assert result.outcome == Outcome.PASS

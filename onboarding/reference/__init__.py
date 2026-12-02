@@ -170,6 +170,43 @@ class Lists:
         order = {kind: i for i, kind in enumerate(SANCTION_KINDS)}
         return sorted(found, key=lambda e: (order[e.list.kind], e.alias, e.ent_num))
 
+    def near_sanctions(self, name: str) -> list["NearHit"]:
+        """Near matches for ``name`` (#89, ``rules.sanctions.near``), best first: every listed word
+        present as it is ("all words") before close words ("similar"), higher scores first, primary
+        names before aliases."""
+        if not sanctions.key(name):
+            return []
+        found = {}
+        for version in self.sanction_lists:
+            found.update({pk: (how, score) for pk, how, score in sanctions.near(name, _near_index(version))})
+        hits = [NearHit(entry, *found[entry.pk])
+                for entry in SanctionEntry.objects.filter(pk__in=found).select_related("list")]
+        order = {kind: i for i, kind in enumerate(SANCTION_KINDS)}
+        return sorted(hits, key=lambda h: (h.how != "all words", -h.score, order[h.entry.list.kind], h.entry.alias,
+                                           h.entry.ent_num))
+
+
+@dataclass(frozen=True)
+class NearHit:
+    entry: SanctionEntry
+    how: str  # "all words" or "similar"
+    score: float  # the weakest listed word's Jaro-Winkler score (1.0: every word present as it is)
+
+
+# (version pk, source version, rows) → rules.sanctions.NearIndex: one list version's names indexed
+# by word in memory (~36k OFAC names, a few MB). Only the latest two versions are kept.
+_NEAR_CACHE: dict = {}
+
+
+def _near_index(version) -> sanctions.NearIndex:
+    cache_key = (version.pk, version.source_version, version.rows)
+    if cache_key not in _NEAR_CACHE:
+        rows = SanctionEntry.objects.filter(list=version).order_by("pk").values_list("pk", "key")
+        while len(_NEAR_CACHE) >= 2:
+            _NEAR_CACHE.pop(next(iter(_NEAR_CACHE)))
+        _NEAR_CACHE[cache_key] = sanctions.build_index(rows.iterator())
+    return _NEAR_CACHE[cache_key]
+
 
 def snapshot() -> Lists:
     return Lists({kind: current(kind) for kind in KINDS})

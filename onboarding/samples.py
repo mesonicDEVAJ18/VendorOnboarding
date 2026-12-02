@@ -97,7 +97,8 @@ INDIA_DOCUMENTS = ("PAN_acme.pdf", "GST_acme.pdf", "BANK_acme_cheque.pdf")
 GENERIC_DOCUMENTS = ("TRC_beispiel.pdf", "BANK_beispiel_letter.pdf")
 
 
-PAN_LETTER = {"company": "C", "individual": "P", "sole_proprietor": "P", "llp_partnership": "F"}
+PAN_LETTER = {"company": "C", "individual": "P", "sole_proprietor": "P", "llp_partnership": "F", "trust": "T",
+              "huf": "H", "aop": "A", "boi": "B", "government": "G", "local_authority": "L", "ajp": "J"}
 
 
 def india_ids(n: int, *, initial="A", entity_type="company", state_code="27") -> dict:
@@ -127,7 +128,9 @@ def india_ids(n: int, *, initial="A", entity_type="company", state_code="27") ->
 # document checks read what a real certificate prints. Never real people or businesses.
 
 CONSTITUTION = {"company": "Private Limited Company", "llp_partnership": "Limited Liability Partnership",
-                "sole_proprietor": "Proprietorship", "individual": "Proprietorship", "other": "Others"}
+                "sole_proprietor": "Proprietorship", "individual": "Proprietorship", "trust": "Trust",
+                "huf": "Hindu Undivided Family", "aop": "Society/ Club/ Trust/ AOP", "government": "Government Department",
+                "local_authority": "Local Authority", "ajp": "Statutory Body", "other": "Others"}
 
 
 def _pdf_text(value: str) -> str:

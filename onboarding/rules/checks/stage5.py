@@ -9,10 +9,10 @@
 - RISK_DOCUMENT_REUSED (issue 4.9): the same file as another vendor's → review.
 - RISK_DOCUMENT_IDS_REUSED (issue 11.4): an identifier read from this vendor's documents also read
   from another vendor's → review.
-- RISK_SHARED_CONTACT (issue 4.10): the same phone, contact email or address as another
-  approved or in-progress vendor → review.
-- RISK_SANCTIONS (issues 4.12, #88): legal name, trade name or account holder on the OFAC SDN
-  list (the version in ``ctx.lists``) → review.
+- RISK_SHARED_CONTACT (issues 4.10, #89): the same phone (E.164), contact email (no +tags or
+  Gmail dots) or address (abbreviations written out) as another approved or in-progress vendor → review.
+- RISK_SANCTIONS (issues 4.12, #88, #89): legal name, trade name or account holder on the OFAC SDN
+  list (the version in ``ctx.lists``), exactly or nearly → review.
 - RISK_DETAILS_CHANGED (issue 3.3): any change to the bank account, bank identifier,
   PAN or GSTIN → review (invariant 4).
 - RISK_RESUBMISSIONS (issue 4.1): more than 3 resubmissions → review.
@@ -22,12 +22,13 @@ Checks run in this order (registration order within the stage).
 
 import re
 
+import phonenumbers
 from django.db.models import Case, F, Func, Max, OuterRef, Subquery, Value, When
 from django.db.models.functions import Substr
 
 from ...models import Decision, Document, DocumentReading, ReferenceList, Stage, Submission, Vendor
 from ..engine import check, na, passed, reject, review
-from ..packs import GSTIN, PAN, TAX_ID, tax_value
+from ..packs import ADDRESS_ABBREVIATIONS, GMAIL_DOMAINS, GSTIN, PAN, TAX_ID, tax_value
 
 # Another vendor's details count for duplicates while approved or in progress.
 # Rejected and auto-closed vendors are out; an invited vendor has no details yet.
@@ -270,24 +271,51 @@ def _digits(value) -> str:
     return "".join(ch for ch in value or "" if ch.isdigit())
 
 
+def phone_key(submission) -> str:
+    """The phone in E.164 (#89), a national number read with the country of registration, so
+    "+91 98765 43210", "098765 43210" and "0091 98765 43210" are one phone. Digits only when it
+    can't be read as a phone number."""
+    raw = (submission.phone or "").strip()
+    if not raw:
+        return ""
+    try:
+        number = phonenumbers.parse(raw, (submission.country or "").upper() or None)
+    except phonenumbers.NumberParseException:
+        return _digits(raw)
+    return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
+
+
+def email_key(submission) -> str:
+    """Lower-cased, "+tag" dropped; for Gmail also the dots, googlemail.com read as gmail.com (#89)."""
+    email = (submission.contact_email or "").strip().lower()
+    local, at, domain = email.rpartition("@")
+    if not at:
+        return email
+    local = local.split("+", 1)[0]
+    if domain in GMAIL_DOMAINS:
+        local, domain = local.replace(".", ""), "gmail.com"
+    return f"{local}@{domain}"
+
+
 def _address_key(submission) -> str:
-    words = re.findall(r"[a-z0-9]+", (submission.address or "").lower())
+    words = [ADDRESS_ABBREVIATIONS.get(w, w) for w in re.findall(r"[a-z0-9]+", (submission.address or "").lower())]
     return f"{' '.join(words)} | {_digits(submission.postal_code)}" if words else ""
 
 
-# field -> (label, reader): compared after normalising (phone digits, lower-case email, address words + PIN).
+# field -> (label, reader): compared after normalising (#89: phone in E.164, email without +tags or
+# Gmail dots, address words with abbreviations written out + postal code).
 CONTACT_FIELDS = {
-    "phone": ("Phone", lambda s: _digits(s.phone)),
-    "contact_email": ("Contact email", lambda s: (s.contact_email or "").strip().lower()),
+    "phone": ("Phone", phone_key),
+    "contact_email": ("Contact email", email_key),
     "address": ("Address", _address_key),
 }
 
 
 @check("RISK_SHARED_CONTACT", Stage.RISK, title="Contact details not shared with another vendor",
-       rule="The phone, contact email and address + postal code are not another approved or in-progress vendor's; shared → review.",
-       authority="Our own records", kind="Own records",
+       rule="The phone (E.164, read with the country of registration), contact email (+tags and Gmail dots ignored) and address + postal code (Rd, St, Ave, Flr, Opp, Nr, Bldg written out) are not another approved or in-progress vendor's; shared → review.",
+       authority="Our own records; ITU-T E.164 (libphonenumber)", kind="Own records",
        outcomes=("pass", "na", "review"),
-       reads=("phone", "contact_email", "address", "postal_code"), database="The latest version of every other submitted, action-needed, under-review or approved vendor")
+       reads=("phone", "country", "contact_email", "address", "postal_code"), database="The latest version of every other submitted, action-needed, under-review or approved vendor")
 def shared_contact(ctx):
     """The same phone, contact email or address as another approved or in-progress vendor: shell
     or related companies (issue 4.10). Review, not reject: an accountant may serve several."""
@@ -325,14 +353,15 @@ def _dated(version) -> str:
 
 
 @check("RISK_SANCTIONS", Stage.RISK, title="Names not on the OFAC sanctions list",
-       rule="The legal name, trade name and account holder are not on the OFAC SDN list in use (exact after normalising, word order ignored); a match → review.",
+       rule="The legal name, trade name and account holder are not on the OFAC SDN list in use, exactly (after normalising, word order ignored) or nearly (each word of a listed name matches its own word of the name: as it is, or by a Jaro-Winkler score of at least 0.92 or one edit; a one-word listed name only as it is); a match → review.",
        authority="US Treasury (OFAC SDN)", kind="List",
        outcomes=("pass", "na", "review"),
        reads=("legal_name", "trade_name", "account_holder_name"), lists=("ofac",))
 def sanctions_screen(ctx):
     """Legal name, trade name and account holder against the OFAC SDN list, after normalising
-    (issues 4.12, #88). A hit goes to review: a person compares the entry with the vendor. The
-    evidence names the list version screened."""
+    (issues 4.12, #88), then near matches (#89: one changed letter or an added word). A hit goes
+    to review: a person compares the entry with the vendor. The evidence names the list version
+    screened, how each name matched and its score."""
     lists = ctx.lists.sanction_lists
     screened = [label.lower() for field, label in SCREENED_NAMES.items() if getattr(ctx.submission, field)]
     if not screened:
@@ -347,14 +376,23 @@ def sanctions_screen(ctx):
     for field, label in SCREENED_NAMES.items():
         name = getattr(ctx.submission, field) or ""
         found = ctx.lists.sanctions(name)
-        if not found:
-            continue
-        entry = found[0]
+        if found:
+            entry, how, score = found[0], "exact", 1.0
+            matched = "matches"
+        else:
+            near = ctx.lists.near_sanctions(name)
+            if not near:
+                continue
+            entry, how, score = near[0].entry, near[0].how, near[0].score
+            matched = ("nearly matches (every word of the listed name present)" if how == "all words"
+                       else f"nearly matches (weakest word's Jaro-Winkler {score})")
         list_name = LIST_NAMES[entry.list.kind]
         fields.append(field)
-        hits.append(f"{label} {name!r} matches {entry.name!r} on the {list_name} of {_dated(entry.list)} "
+        hits.append(f"{label} {name!r} {matched} {entry.name!r} on the {list_name} of {_dated(entry.list)} "
                     f"({_entry_note(entry)}{', an alias' if entry.alias else ''})")
         evidence[field] = name
+        evidence[f"{field}_match"] = how
+        evidence[f"{field}_score"] = score
         evidence[f"{field}_matched"] = entry.name
         evidence[f"{field}_list"] = list_name
         evidence[f"{field}_program"] = entry.program

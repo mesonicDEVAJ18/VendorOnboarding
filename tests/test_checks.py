@@ -66,7 +66,8 @@ def test_edge_1_pan_inside_gstin_differs_goes_to_review(vendor):
     ("Acme Technologies Pvt Ltd", "ACME TECHNOLOGIES PRIVATE LIMITED", Outcome.PASS),  # edge 2a
     ("Acme Technologies Pvt. Ltd.", "M/s Acme Technologies Limited", Outcome.PASS),
     ("Acme Technologies Pvt Ltd", "Rahul Sharma", Outcome.REVIEW),  # edge 2b
-    ("Acme Technologies Pvt Ltd", "Acme Tech Pvt Ltd", Outcome.REVIEW),
+    ("Acme Technologies Pvt Ltd", "Acme Tech Pvt Ltd", Outcome.PASS),  # a fixed abbreviation (#89)
+    ("Acme Technologies Pvt Ltd", "Acme Techno Pvt Ltd", Outcome.REVIEW),  # not on the list: never fuzzy
 ])
 def test_edge_2_holder_name(vendor, legal, holder, outcome):
     results = run(vendor, samples.india_company(legal_name=legal, trade_name="", account_holder_name=holder))

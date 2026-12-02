@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 21:22+0530\n"
+"POT-Creation-Date: 2026-12-02 23:16+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Tamil\n"
@@ -1020,7 +1020,7 @@ msgstr "உங்கள் விவரங்கள், ஆன்போர்ட
 msgid "Your documents, as a reply to our email"
 msgstr "உங்கள் ஆவணங்கள், எங்கள் மின்னஞ்சலுக்குப் பதிலாக"
 
-#: .\onboarding\expected.py:121 .\onboarding\vendor_forms.py:283
+#: .\onboarding\expected.py:121 .\onboarding\vendor_forms.py:300
 #, python-format
 msgid "New expiry date of your %(doc)s"
 msgstr "புதிய காலாவதி தேதி: %(doc)s"
@@ -1098,23 +1098,51 @@ msgstr "தனி உரிமையாளர்"
 msgid "Individual"
 msgstr "தனிநபர்"
 
-#: .\onboarding\models.py:167 .\onboarding\models.py:174
+#: .\onboarding\models.py:168
+msgid "Trust"
+msgstr "அறக்கட்டளை"
+
+#: .\onboarding\models.py:169
+msgid "Hindu undivided family (HUF)"
+msgstr "இந்து பிரிக்கப்படாத குடும்பம் (HUF)"
+
+#: .\onboarding\models.py:170
+msgid "Association of persons (AOP)"
+msgstr "நபர்களின் சங்கம் (AOP)"
+
+#: .\onboarding\models.py:171
+msgid "Body of individuals (BOI)"
+msgstr "தனிநபர்களின் அமைப்பு (BOI)"
+
+#: .\onboarding\models.py:172
+msgid "Government"
+msgstr "அரசு"
+
+#: .\onboarding\models.py:173
+msgid "Local authority"
+msgstr "உள்ளாட்சி அமைப்பு"
+
+#: .\onboarding\models.py:174
+msgid "Artificial juridical person"
+msgstr "செயற்கை சட்டப்பூர்வ நபர்"
+
+#: .\onboarding\models.py:175 .\onboarding\models.py:182
 msgid "Other"
 msgstr "மற்றவை"
 
-#: .\onboarding\models.py:170
+#: .\onboarding\models.py:178
 msgid "IFSC"
 msgstr "IFSC"
 
-#: .\onboarding\models.py:171
+#: .\onboarding\models.py:179
 msgid "SWIFT / BIC"
 msgstr "SWIFT / BIC"
 
-#: .\onboarding\models.py:172
+#: .\onboarding\models.py:180
 msgid "Routing number"
 msgstr "ரூட்டிங் எண்"
 
-#: .\onboarding\models.py:173
+#: .\onboarding\models.py:181
 msgid "Sort code"
 msgstr "சார்ட் கோட்"
 
@@ -1146,43 +1174,43 @@ msgstr "உங்கள் காப்பீட்டுச் சான்ற�
 msgid "Enter the new expiry date"
 msgstr "புதிய காலாவதி தேதியை உள்ளிடவும்"
 
-#: .\onboarding\rules\checks\labels.py:6 .\onboarding\vendor_forms.py:33
+#: .\onboarding\rules\checks\labels.py:6 .\onboarding\vendor_forms.py:42
 msgid "Legal name"
 msgstr "சட்டப்பூர்வ பெயர்"
 
-#: .\onboarding\rules\checks\labels.py:7 .\onboarding\vendor_forms.py:35
+#: .\onboarding\rules\checks\labels.py:7 .\onboarding\vendor_forms.py:44
 msgid "Trade name"
 msgstr "வணிகப் பெயர்"
 
-#: .\onboarding\rules\checks\labels.py:8 .\onboarding\vendor_forms.py:36
+#: .\onboarding\rules\checks\labels.py:8 .\onboarding\vendor_forms.py:45
 msgid "Entity type"
 msgstr "நிறுவன வகை"
 
-#: .\onboarding\rules\checks\labels.py:9 .\onboarding\vendor_forms.py:38
+#: .\onboarding\rules\checks\labels.py:9 .\onboarding\vendor_forms.py:47
 msgid "Country of registration"
 msgstr "பதிவு செய்த நாடு"
 
-#: .\onboarding\rules\checks\labels.py:10 .\onboarding\vendor_forms.py:39
+#: .\onboarding\rules\checks\labels.py:10 .\onboarding\vendor_forms.py:48
 msgid "State"
 msgstr "மாநிலம்"
 
-#: .\onboarding\rules\checks\labels.py:11 .\onboarding\vendor_forms.py:42
+#: .\onboarding\rules\checks\labels.py:11 .\onboarding\vendor_forms.py:51
 msgid "Registered address"
 msgstr "பதிவு செய்த முகவரி"
 
-#: .\onboarding\rules\checks\labels.py:12 .\onboarding\vendor_forms.py:44
+#: .\onboarding\rules\checks\labels.py:12 .\onboarding\vendor_forms.py:53
 msgid "Postal code"
 msgstr "அஞ்சல் குறியீடு"
 
-#: .\onboarding\rules\checks\labels.py:13 .\onboarding\vendor_forms.py:46
+#: .\onboarding\rules\checks\labels.py:13 .\onboarding\vendor_forms.py:55
 msgid "Company registration number"
 msgstr "நிறுவனப் பதிவு எண்"
 
-#: .\onboarding\rules\checks\labels.py:14 .\onboarding\vendor_forms.py:51
+#: .\onboarding\rules\checks\labels.py:14 .\onboarding\vendor_forms.py:60
 msgid "Contact name"
 msgstr "தொடர்பு நபரின் பெயர்"
 
-#: .\onboarding\rules\checks\labels.py:15 .\onboarding\vendor_forms.py:52
+#: .\onboarding\rules\checks\labels.py:15 .\onboarding\vendor_forms.py:61
 msgid "Phone"
 msgstr "தொலைபேசி"
 
@@ -1194,15 +1222,15 @@ msgstr "மின்னஞ்சல்"
 msgid "GST declaration"
 msgstr "GST உறுதிமொழி"
 
-#: .\onboarding\rules\checks\labels.py:18 .\onboarding\vendor_forms.py:67
+#: .\onboarding\rules\checks\labels.py:18 .\onboarding\vendor_forms.py:76
 msgid "Bank country"
 msgstr "வங்கியின் நாடு"
 
-#: .\onboarding\rules\checks\labels.py:19 .\onboarding\vendor_forms.py:68
+#: .\onboarding\rules\checks\labels.py:19 .\onboarding\vendor_forms.py:77
 msgid "Account holder name"
 msgstr "கணக்கு வைத்திருப்பவரின் பெயர்"
 
-#: .\onboarding\rules\checks\labels.py:20 .\onboarding\vendor_forms.py:70
+#: .\onboarding\rules\checks\labels.py:20 .\onboarding\vendor_forms.py:79
 msgid "Currency"
 msgstr "நாணயம்"
 
@@ -1210,15 +1238,15 @@ msgstr "நாணயம்"
 msgid "Account number"
 msgstr "கணக்கு எண்"
 
-#: .\onboarding\rules\checks\labels.py:22 .\onboarding\vendor_forms.py:75
+#: .\onboarding\rules\checks\labels.py:22 .\onboarding\vendor_forms.py:84
 msgid "Account number again"
 msgstr "கணக்கு எண் மீண்டும்"
 
-#: .\onboarding\rules\checks\labels.py:23 .\onboarding\vendor_forms.py:79
+#: .\onboarding\rules\checks\labels.py:23 .\onboarding\vendor_forms.py:88
 msgid "Bank identifier type"
 msgstr "வங்கி அடையாளக் குறியீட்டு வகை"
 
-#: .\onboarding\rules\checks\labels.py:24 .\onboarding\vendor_forms.py:82
+#: .\onboarding\rules\checks\labels.py:24 .\onboarding\vendor_forms.py:91
 msgid "Bank identifier"
 msgstr "வங்கி அடையாளக் குறியீடு"
 
@@ -1231,21 +1259,21 @@ msgid "Tax residency certificate expiry date"
 msgstr "வரி வதிவிடச் சான்றிதழின் காலாவதி தேதி"
 
 #: .\onboarding\rules\checks\labels.py:27 .\onboarding\rules\packs.py:108
-#: .\onboarding\vendor_forms.py:56
+#: .\onboarding\vendor_forms.py:65
 msgid "PAN"
 msgstr "PAN"
 
 #: .\onboarding\rules\checks\labels.py:28 .\onboarding\rules\packs.py:109
-#: .\onboarding\vendor_forms.py:57
+#: .\onboarding\vendor_forms.py:66
 msgid "GSTIN"
 msgstr "GSTIN"
 
 #: .\onboarding\rules\checks\labels.py:29 .\onboarding\rules\packs.py:128
-#: .\onboarding\vendor_forms.py:64
+#: .\onboarding\vendor_forms.py:73
 msgid "National tax ID"
 msgstr "தேசிய வரி அடையாள எண்"
 
-#: .\onboarding\rules\checks\stage0.py:51
+#: .\onboarding\rules\checks\stage0.py:59
 #, python-format
 msgid ""
 "We couldn't tell what these files are: %(names)s. Choose their types on your "
@@ -1256,22 +1284,22 @@ msgstr ""
 "பக்கத்தில் அவற்றின் வகையைத் தேர்ந்தெடுக்கவும், அல்லது கோப்புப் பெயரில் வகையைச் சேர்த்து "
 "(%(prefixes)s) மீண்டும் அனுப்பவும், எடுத்துக்காட்டாக PAN_acme.pdf."
 
-#: .\onboarding\rules\checks\stage0.py:76
+#: .\onboarding\rules\checks\stage0.py:88
 #, python-format
 msgid "%(name)s is empty"
 msgstr "%(name)s காலியாக உள்ளது"
 
-#: .\onboarding\rules\checks\stage0.py:78
+#: .\onboarding\rules\checks\stage0.py:90
 #, python-format
 msgid "%(name)s is larger than %(limit)s MB"
 msgstr "%(name)s %(limit)s MB-ஐ விடப் பெரியது"
 
-#: .\onboarding\rules\checks\stage0.py:81
+#: .\onboarding\rules\checks\stage0.py:93
 #, python-format
 msgid "%(name)s isn't a PDF, JPEG or PNG file"
 msgstr "%(name)s ஒரு PDF, JPEG அல்லது PNG கோப்பு அல்ல"
 
-#: .\onboarding\rules\checks\stage0.py:92
+#: .\onboarding\rules\checks\stage0.py:104
 #, python-format
 msgid ""
 "We can't use these files: %(problems)s. Send each one again as a PDF, JPEG "
@@ -1280,17 +1308,17 @@ msgstr ""
 "இந்தக் கோப்புகளைப் பயன்படுத்த முடியவில்லை: %(problems)s. ஒவ்வொன்றையும் PDF, JPEG அல்லது "
 "PNG ஆக மீண்டும் அனுப்பவும்."
 
-#: .\onboarding\rules\checks\stage1.py:23
+#: .\onboarding\rules\checks\stage1.py:35
 #, python-format
 msgid "Fill in: %(fields)s."
 msgstr "நிரப்பவும்: %(fields)s."
 
-#: .\onboarding\rules\checks\stage1.py:37
+#: .\onboarding\rules\checks\stage1.py:53
 #, python-format
 msgid "Send by replying to our email: %(items)s."
 msgstr "எங்கள் மின்னஞ்சலுக்குப் பதிலளித்து அனுப்பவும்: %(items)s."
 
-#: .\onboarding\rules\checks\stage2.py:28
+#: .\onboarding\rules\checks\stage2.py:33
 msgid ""
 "Your PAN should be 10 characters: 5 letters, 4 digits, 1 letter (like "
 "ABCDE1234F)."
@@ -1298,11 +1326,11 @@ msgstr ""
 "உங்கள் PAN 10 எழுத்துகளாக இருக்க வேண்டும்: 5 எழுத்துகள், 4 இலக்கங்கள், 1 எழுத்து "
 "(ABCDE1234F போல)."
 
-#: .\onboarding\rules\checks\stage2.py:43
+#: .\onboarding\rules\checks\stage2.py:52
 msgid "Your GSTIN should be 15 characters, like 27ABCDE1234F1Z5."
 msgstr "உங்கள் GSTIN 15 எழுத்துகளாக இருக்க வேண்டும், 27ABCDE1234F1Z5 போல."
 
-#: .\onboarding\rules\checks\stage2.py:49
+#: .\onboarding\rules\checks\stage2.py:58
 msgid ""
 "Your GSTIN's last character doesn't match the rest. Check it against your "
 "GST certificate."
@@ -1310,24 +1338,24 @@ msgstr ""
 "உங்கள் GSTIN-இன் கடைசி எழுத்து மீதியுடன் பொருந்தவில்லை. உங்கள் GST சான்றிதழுடன் ஒப்பிட்டுப் "
 "பார்க்கவும்."
 
-#: .\onboarding\rules\checks\stage2.py:65
+#: .\onboarding\rules\checks\stage2.py:78
 msgid ""
 "Your tax ID should use English letters and digits only (4 to 30 characters)."
 msgstr ""
 "உங்கள் வரி அடையாள எண்ணில் ஆங்கில எழுத்துகளும் இலக்கங்களும் மட்டுமே இருக்க வேண்டும் (4 முதல் "
 "30 எழுத்துகள்)."
 
-#: .\onboarding\rules\checks\stage2.py:80
+#: .\onboarding\rules\checks\stage2.py:97
 #, python-format
 msgid "For this country, give your bank's %(allowed)s."
 msgstr "இந்த நாட்டுக்கு உங்கள் வங்கியின் இந்தக் குறியீட்டைக் கொடுக்கவும்: %(allowed)s."
 
-#: .\onboarding\rules\checks\stage2.py:89
+#: .\onboarding\rules\checks\stage2.py:106
 #, python-format
 msgid "Your %(type)s doesn't look right. It should look like %(example)s."
 msgstr "உங்கள் %(type)s சரியாகத் தெரியவில்லை. அது %(example)s போல இருக்க வேண்டும்."
 
-#: .\onboarding\rules\checks\stage2.py:107
+#: .\onboarding\rules\checks\stage2.py:124
 #, python-format
 msgid ""
 "We couldn't find IFSC %(value)s in the RBI's list of bank branches. Check it "
@@ -1336,7 +1364,7 @@ msgstr ""
 "RBI-இன் வங்கிக் கிளைகளின் பட்டியலில் IFSC %(value)s கிடைக்கவில்லை. உங்கள் காசோலை அல்லது "
 "வங்கிக் கடிதத்தில் அதைச் சரிபார்க்கவும்."
 
-#: .\onboarding\rules\checks\stage2.py:127
+#: .\onboarding\rules\checks\stage2.py:148
 msgid ""
 "Accounts in this country use an IBAN. Check yours: it starts with the "
 "country code and 2 check digits."
@@ -1344,26 +1372,44 @@ msgstr ""
 "இந்த நாட்டில் கணக்குகள் IBAN-ஐப் பயன்படுத்துகின்றன. உங்களுடையதைச் சரிபார்க்கவும்: அது "
 "நாட்டுக் குறியீடு மற்றும் 2 சரிபார்ப்பு இலக்கங்களுடன் தொடங்கும்."
 
-#: .\onboarding\rules\checks\stage2.py:136
+#: .\onboarding\rules\checks\stage2.py:157
+#, python-format
+msgid ""
+"An IBAN from %(country)s has %(expected)s characters, but yours has "
+"%(length)s. Check it on your bank statement."
+msgstr ""
+"%(country)s IBAN-இல் %(expected)s எழுத்துகள் இருக்கும், ஆனால் உங்களுடையதில் "
+"%(length)s உள்ளன. உங்கள் வங்கி அறிக்கையில் சரிபார்க்கவும்."
+
+#: .\onboarding\rules\checks\stage2.py:161
+#, python-format
+msgid ""
+"%(prefix)s is not a country that uses IBANs. Check the first 2 letters of "
+"your IBAN."
+msgstr ""
+"%(prefix)s IBAN பயன்படுத்தும் நாடு அல்ல. உங்கள் IBAN-இன் முதல் 2 எழுத்துகளைச் "
+"சரிபார்க்கவும்."
+
+#: .\onboarding\rules\checks\stage2.py:173
 msgid "Indian account numbers are 9 to 18 digits."
 msgstr "இந்தியக் கணக்கு எண்கள் 9 முதல் 18 இலக்கங்கள் கொண்டவை."
 
-#: .\onboarding\rules\checks\stage2.py:142
+#: .\onboarding\rules\checks\stage2.py:179
 msgid "Your account number should use English letters and digits only."
 msgstr "உங்கள் கணக்கு எண்ணில் ஆங்கில எழுத்துகளும் இலக்கங்களும் மட்டுமே இருக்க வேண்டும்."
 
-#: .\onboarding\rules\checks\stage2.py:155
+#: .\onboarding\rules\checks\stage2.py:196
 msgid ""
 "The two account number entries don't match. Type it again in both boxes."
 msgstr ""
 "கணக்கு எண்ணின் இரண்டு பதிவுகளும் பொருந்தவில்லை. இரண்டு பெட்டிகளிலும் மீண்டும் தட்டச்சு "
 "செய்யவும்."
 
-#: .\onboarding\rules\checks\stage2.py:167
+#: .\onboarding\rules\checks\stage2.py:212
 msgid "The contact email isn't a valid address."
 msgstr "தொடர்பு மின்னஞ்சல் சரியான முகவரி அல்ல."
 
-#: .\onboarding\rules\checks\stage2.py:179
+#: .\onboarding\rules\checks\stage2.py:228
 msgid ""
 "Give the phone number in international format, starting with + and the "
 "country code (like +91 98765 43210)."
@@ -1371,7 +1417,7 @@ msgstr ""
 "தொலைபேசி எண்ணை + மற்றும் நாட்டுக் குறியீட்டுடன் தொடங்கி, சர்வதேச வடிவத்தில் கொடுக்கவும் "
 "(+91 98765 43210 போல)."
 
-#: .\onboarding\rules\checks\stage3.py:56
+#: .\onboarding\rules\checks\stage3.py:72
 #, python-format
 msgid ""
 "Your GSTIN is registered in %(gst_state)s (code %(gst_code)s), but your "
@@ -1381,7 +1427,7 @@ msgstr ""
 "உங்கள் முகவரி %(state)s-இல் (குறியீடு %(code)s) உள்ளது. GSTIN மற்றும் மாநிலத்தைச் "
 "சரிபார்க்கவும்."
 
-#: .\onboarding\rules\checks\stage3.py:75
+#: .\onboarding\rules\checks\stage3.py:95
 #, python-format
 msgid ""
 "For the entity type “%(entity)s”, the 4th letter of the PAN is %(expected)s, "
@@ -1390,7 +1436,7 @@ msgstr ""
 "“%(entity)s” நிறுவன வகைக்கு PAN-இன் 4வது எழுத்து %(expected)s, ஆனால் உங்களுடையது "
 "%(actual)s. PAN மற்றும் நிறுவன வகையைச் சரிபார்க்கவும்."
 
-#: .\onboarding\rules\checks\stage3.py:171
+#: .\onboarding\rules\checks\stage3.py:206
 #, python-format
 msgid ""
 "Your bank details point to %(found)s, but you chose %(declared)s as the "
@@ -1399,12 +1445,12 @@ msgstr ""
 "உங்கள் வங்கி விவரங்கள் %(found)s-ஐக் குறிக்கின்றன, ஆனால் வங்கியின் நாடாக %(declared)s-"
 "ஐத் தேர்ந்தெடுத்துள்ளீர்கள். இரண்டையும் சரிபார்க்கவும்."
 
-#: .\onboarding\rules\checks\stage4.py:35
+#: .\onboarding\rules\checks\stage4.py:39
 #, python-format
 msgid "Enter the expiry date of your %(doc)s."
 msgstr "காலாவதி தேதியை உள்ளிடவும்: %(doc)s."
 
-#: .\onboarding\rules\checks\stage4.py:39
+#: .\onboarding\rules\checks\stage4.py:43
 #, python-format
 msgid ""
 "Your %(doc)s expired on %(date)s. Send a current one and update the date."
@@ -1412,14 +1458,14 @@ msgstr ""
 "உங்கள் ஆவணம் (%(doc)s) %(date)s அன்று காலாவதியானது. தற்போதைய ஒன்றை அனுப்பி, தேதியைப் "
 "புதுப்பிக்கவும்."
 
-#: .\onboarding\rules\checks\stage4.py:44
+#: .\onboarding\rules\checks\stage4.py:48
 #, python-format
 msgid "Your %(doc)s expires on %(date)s. We'll remind you to renew it."
 msgstr ""
 "உங்கள் ஆவணம் (%(doc)s) %(date)s அன்று காலாவதியாகும். அதைப் புதுப்பிக்க உங்களுக்கு "
 "நினைவூட்டுவோம்."
 
-#: .\onboarding\rules\checks\stage4.py:78
+#: .\onboarding\rules\checks\stage4.py:86
 #, python-format
 msgid ""
 "We received the same file (%(name)s) as your %(first)s and your %(others)s. "
@@ -1428,7 +1474,7 @@ msgstr ""
 "ஒரே கோப்பை (%(name)s) உங்கள் %(first)s ஆகவும் உங்கள் %(others)s ஆகவும் பெற்றோம். உங்கள் "
 "%(others)s-ஐத் தனிக் கோப்பாக அனுப்பவும்."
 
-#: .\onboarding\rules\checks\stage4.py:222
+#: .\onboarding\rules\checks\stage4.py:238
 #, python-format
 msgid ""
 "You sent %(name)s as your %(declared)s, but it is your %(doc)s, so we filed "
@@ -1437,7 +1483,7 @@ msgstr ""
 "%(name)s ஐ உங்கள் %(declared)s ஆக அனுப்பினீர்கள், ஆனால் அது உங்கள் %(doc)s, எனவே அதை "
 "அவ்வாறே பதிவு செய்தோம்."
 
-#: .\onboarding\rules\checks\stage4.py:228
+#: .\onboarding\rules\checks\stage4.py:244
 #, python-format
 msgid ""
 "%(name)s reads as your %(other)s, not your %(doc)s. Choose its type on your "
@@ -1446,7 +1492,7 @@ msgstr ""
 "%(name)s உங்கள் %(doc)s அல்ல, உங்கள் %(other)s போலத் தெரிகிறது. உங்கள் நிலைப் பக்கத்தில் "
 "அதன் வகையைத் தேர்ந்தெடுக்கவும், அல்லது உங்கள் %(doc)s ஐ அனுப்பவும்."
 
-#: .\onboarding\rules\checks\stage4.py:233
+#: .\onboarding\rules\checks\stage4.py:249
 #, python-format
 msgid ""
 "We couldn't recognise %(name)s as your %(doc)s. Send a clear copy of your "
@@ -1503,59 +1549,67 @@ msgstr "நிராகரிக்கப்பட்டது"
 msgid "Auto-closed"
 msgstr "தானாக மூடப்பட்டது"
 
-#: .\onboarding\templatetags\ui.py:132
+#: .\onboarding\templatetags\ui.py:133
 msgid "Form submitted"
 msgstr "படிவம் சமர்ப்பிக்கப்பட்டது"
 
-#: .\onboarding\templatetags\ui.py:133
+#: .\onboarding\templatetags\ui.py:134
 msgid "Documents received"
 msgstr "ஆவணங்கள் பெறப்பட்டன"
 
-#: .\onboarding\templatetags\ui.py:134
+#: .\onboarding\templatetags\ui.py:135
 msgid "Correction"
 msgstr "திருத்தம்"
 
-#: .\onboarding\templatetags\ui.py:135 .\templates\vendor\form.html:11
+#: .\onboarding\templatetags\ui.py:136 .\templates\vendor\form.html:11
 msgid "Full resubmission"
 msgstr "முழு மறுசமர்ப்பிப்பு"
 
-#: .\onboarding\templatetags\ui.py:136
+#: .\onboarding\templatetags\ui.py:137
 msgid "Document renewal"
 msgstr "ஆவணப் புதுப்பிப்பு"
 
-#: .\onboarding\vendor_forms.py:19
+#: .\onboarding\vendor_forms.py:22
 msgid ""
 "Use English letters and digits, exactly as on your tax and bank records."
 msgstr ""
 "உங்கள் வரி மற்றும் வங்கிப் பதிவுகளில் உள்ளபடியே, ஆங்கில எழுத்துகளையும் இலக்கங்களையும் "
 "பயன்படுத்தவும்."
 
-#: .\onboarding\vendor_forms.py:34
+#: .\onboarding\vendor_forms.py:28
+msgid ""
+"Use English letters A–Z only (no accents or other scripts), as on your bank "
+"and tax records."
+msgstr ""
+"ஆங்கில எழுத்துகள் A–Z மட்டும் பயன்படுத்தவும் (உச்சரிப்புக் குறிகளோ பிற எழுத்துமுறைகளோ "
+"வேண்டாம்), உங்கள் வங்கி மற்றும் வரி பதிவுகளில் உள்ளபடி."
+
+#: .\onboarding\vendor_forms.py:43
 msgid "As registered. Use English letters."
 msgstr "பதிவு செய்தபடி. ஆங்கில எழுத்துகளைப் பயன்படுத்தவும்."
 
-#: .\onboarding\vendor_forms.py:37 .\onboarding\vendor_forms.py:40
-#: .\onboarding\vendor_forms.py:80 .\onboarding\vendor_forms.py:97
+#: .\onboarding\vendor_forms.py:46 .\onboarding\vendor_forms.py:49
+#: .\onboarding\vendor_forms.py:89 .\onboarding\vendor_forms.py:111
 msgid "Choose…"
 msgstr "தேர்ந்தெடுக்கவும்…"
 
-#: .\onboarding\vendor_forms.py:41
+#: .\onboarding\vendor_forms.py:50
 msgid "State or region"
 msgstr "மாநிலம் அல்லது பகுதி"
 
-#: .\onboarding\vendor_forms.py:47
+#: .\onboarding\vendor_forms.py:56
 msgid "CIN or LLPIN in India. Required for companies and LLPs."
 msgstr "இந்தியாவில் CIN அல்லது LLPIN. நிறுவனங்களுக்கும் LLP-களுக்கும் தேவை."
 
-#: .\onboarding\vendor_forms.py:53
+#: .\onboarding\vendor_forms.py:62
 msgid "International format, for example +91 98765 43210."
 msgstr "சர்வதேச வடிவம், எடுத்துக்காட்டாக +91 98765 43210."
 
-#: .\onboarding\vendor_forms.py:58
+#: .\onboarding\vendor_forms.py:67
 msgid "Not registered for GST"
 msgstr "GST-இல் பதிவு செய்யவில்லை"
 
-#: .\onboarding\vendor_forms.py:60
+#: .\onboarding\vendor_forms.py:69
 msgid ""
 "I declare that this business is not registered for GST, and will send the "
 "signed declaration as the GST document."
@@ -1563,85 +1617,85 @@ msgstr ""
 "இந்த வணிகம் GST-இல் பதிவு செய்யப்படவில்லை என்று உறுதியளிக்கிறேன், மேலும் கையொப்பமிட்ட "
 "உறுதிமொழியை GST ஆவணமாக அனுப்புவேன்."
 
-#: .\onboarding\vendor_forms.py:69
+#: .\onboarding\vendor_forms.py:78
 msgid "Exactly as the bank shows it."
 msgstr "வங்கியில் உள்ளபடியே."
 
-#: .\onboarding\vendor_forms.py:71
+#: .\onboarding\vendor_forms.py:80
 msgid "3-letter code, for example INR, USD, EUR."
 msgstr "3 எழுத்துக் குறியீடு, எடுத்துக்காட்டாக INR, USD, EUR."
 
-#: .\onboarding\vendor_forms.py:72
+#: .\onboarding\vendor_forms.py:81
 msgid "Account number or IBAN"
 msgstr "கணக்கு எண் அல்லது IBAN"
 
-#: .\onboarding\vendor_forms.py:77
+#: .\onboarding\vendor_forms.py:86
 msgid "Type it again rather than pasting, so a typo shows up."
 msgstr "தவறு தெரியும்படி, ஒட்டாமல் மீண்டும் தட்டச்சு செய்யவும்."
 
-#: .\onboarding\vendor_forms.py:83
+#: .\onboarding\vendor_forms.py:92
 msgid "IFSC in India; SWIFT/BIC, routing number or sort code elsewhere."
 msgstr "இந்தியாவில் IFSC; மற்ற இடங்களில் SWIFT/BIC, ரூட்டிங் எண் அல்லது சார்ட் கோட்."
 
-#: .\onboarding\vendor_forms.py:87
+#: .\onboarding\vendor_forms.py:96
 msgid "Insurance certificate expires on"
 msgstr "காப்பீட்டுச் சான்றிதழ் காலாவதியாகும் தேதி"
 
-#: .\onboarding\vendor_forms.py:89
+#: .\onboarding\vendor_forms.py:98
 msgid "Tax residency certificate expires on"
 msgstr "வரி வதிவிடச் சான்றிதழ் காலாவதியாகும் தேதி"
 
-#: .\onboarding\vendor_forms.py:243
+#: .\onboarding\vendor_forms.py:260
 msgid "Company details"
 msgstr "நிறுவன விவரங்கள்"
 
-#: .\onboarding\vendor_forms.py:244 .\templates\vendor\form.html:62
+#: .\onboarding\vendor_forms.py:261 .\templates\vendor\form.html:62
 msgid "Contact"
 msgstr "தொடர்பு"
 
-#: .\onboarding\vendor_forms.py:245
+#: .\onboarding\vendor_forms.py:262
 msgid "Tax IDs"
 msgstr "வரி அடையாள எண்கள்"
 
-#: .\onboarding\vendor_forms.py:246
+#: .\onboarding\vendor_forms.py:263
 msgid "Bank account"
 msgstr "வங்கிக் கணக்கு"
 
-#: .\onboarding\vendor_forms.py:247
+#: .\onboarding\vendor_forms.py:264
 msgid "Document dates"
 msgstr "ஆவணத் தேதிகள்"
 
-#: .\onboarding\vendor_forms.py:255
+#: .\onboarding\vendor_forms.py:272
 msgid "What do you need to change?"
 msgstr "நீங்கள் எதை மாற்ற வேண்டும்?"
 
-#: .\onboarding\vendor_forms.py:257
+#: .\onboarding\vendor_forms.py:274
 msgid "Choose at least one section."
 msgstr "குறைந்தது ஒரு பிரிவைத் தேர்ந்தெடுக்கவும்."
 
-#: .\onboarding\vendor_forms.py:260
+#: .\onboarding\vendor_forms.py:277
 msgid "Why?"
 msgstr "ஏன்?"
 
-#: .\onboarding\vendor_forms.py:261
+#: .\onboarding\vendor_forms.py:278
 msgid ""
 "One or two sentences, for example: we moved our account to another bank."
 msgstr ""
 "ஒன்று அல்லது இரண்டு வாக்கியங்கள், எடுத்துக்காட்டாக: எங்கள் கணக்கை வேறு வங்கிக்கு மாற்றினோம்."
 
-#: .\onboarding\vendor_forms.py:262 .\onboarding\vendor_forms.py:268
+#: .\onboarding\vendor_forms.py:279 .\onboarding\vendor_forms.py:285
 msgid "Tell us why, in a sentence or two."
 msgstr "காரணத்தை ஒன்றிரண்டு வாக்கியங்களில் சொல்லவும்."
 
-#: .\onboarding\vendor_forms.py:285
+#: .\onboarding\vendor_forms.py:302
 msgid "Enter the new expiry date."
 msgstr "புதிய காலாவதி தேதியை உள்ளிடவும்."
 
-#: .\onboarding\vendor_forms.py:285
+#: .\onboarding\vendor_forms.py:302
 msgid "Enter a valid date."
 msgstr "சரியான தேதியை உள்ளிடவும்."
 
-#: .\onboarding\vendor_forms.py:296
+#: .\onboarding\vendor_forms.py:313
 msgid "Enter a date after the current expiry date and after today."
 msgstr "தற்போதைய காலாவதி தேதிக்கும் இன்றைக்கும் பிந்தைய தேதியை உள்ளிடவும்."
 

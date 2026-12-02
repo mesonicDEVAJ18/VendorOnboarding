@@ -1,13 +1,16 @@
 """The vendor onboarding form (issue 2.3, design.pdf §5). Every label is translatable.
 
-The form checks only what a browser form must (choices, lengths, dates). Whether
-a required field is missing, or a PAN or IFSC is malformed, is decided by the
-pipeline's named checks (stages 1–2), so every outcome traces to a check and the
-vendor gets one ordered fix list.
+The form checks only what a browser form must (choices, lengths, dates), plus the script of
+the legal name, trade name and account holder (A–Z only, #89: a name in another script could
+never be matched or screened). Whether a required field is missing, or a PAN or IFSC is
+malformed, is decided by the pipeline's named checks (stages 1–2), so every outcome traces to
+a check and the vendor gets one ordered fix list.
 
 Identifiers are entered in English letters, as bank and tax records are; the
 form only trims and upper-cases them.
 """
+
+import re
 
 from django import forms
 from django.utils.translation import gettext_lazy as _
@@ -17,6 +20,12 @@ from .models import ResubmissionRequest, Submission
 from .rules.packs import GSTIN, INDIA, PAN, TAX_ID, tax_value
 
 IDENTIFIER_HELP = _("Use English letters and digits, exactly as on your tax and bank records.")
+
+# Legal name, trade name and account holder (#89): English letters A–Z, digits, spaces and the
+# punctuation business names use. No accents or other scripts: a name in Devanagari or Tamil
+# normalises to nothing, so it could never be matched or screened. Blank is allowed (stage 1 asks).
+ENGLISH_NAME_RE = re.compile(r"[A-Za-z0-9 .,&'()/@+:-]*")
+ENGLISH_NAME_ERROR = _("Use English letters A–Z only (no accents or other scripts), as on your bank and tax records.")
 
 
 def _blank(label):
@@ -90,10 +99,15 @@ class VendorForm(forms.Form):
                                  widget=forms.DateInput(attrs={"type": "date"}))
 
     OPTIONAL = frozenset({"trade_name"})
+    # Names the checks match and screen: A–Z only (#89), or they would normalise to nothing.
+    ENGLISH_NAMES = ("legal_name", "trade_name", "account_holder_name")
     ID_FIELDS = ("pan", "gstin", "tax_id", "account_number", "account_number_confirm", "bank_id_value")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, names_checked=None, **kwargs):
+        """``names_checked``: the names held to A–Z (default all three); a correction checks only
+        the ones it unlocks, so a locked value the vendor can't see never blocks it."""
         super().__init__(*args, **kwargs)
+        self.names_checked = [n for n in self.ENGLISH_NAMES if names_checked is None or n in names_checked]
         country_choices = _blank(_("Choose…")) + list(countries)
         self.fields["country"].choices = country_choices
         self.fields["bank_country"].choices = country_choices
@@ -110,6 +124,9 @@ class VendorForm(forms.Form):
                      "postal_code", "registration_number", "state_region"):
             data[name] = " ".join((data.get(name) or "").split())
         data["registration_number"] = data["registration_number"].upper()
+        for name in self.names_checked:
+            if not ENGLISH_NAME_RE.fullmatch(data.get(name) or ""):
+                self.add_error(name, ENGLISH_NAME_ERROR)
         return data
 
     def submission_fields(self, *, contact_email: str) -> dict:
@@ -225,7 +242,7 @@ def correction_values(submission, post, unlocked, *, contact_email):
     data = initial_from(submission)
     for name in unlocked:
         data[name] = post.get(name)  # an unticked checkbox is absent: False
-    form = VendorForm(data)
+    form = VendorForm(data, names_checked=unlocked)
     if not form.is_valid():
         return form, None
     posted = form.submission_fields(contact_email=contact_email)

@@ -120,7 +120,9 @@ def test_normalise(raw, expected):
     ("ACME TECHNOLOGIES PRIVATE LIMITED", "Acme Technologies Pvt Ltd", True),
     ("Acme Technologies Ltd.", "acme technologies", True),
     ("Rahul Sharma", "Acme Technologies Pvt Ltd", False),
-    ("Acme Tech Pvt Ltd", "Acme Technologies Pvt Ltd", False),
+    ("Acme Tech Pvt Ltd", "Acme Technologies Pvt Ltd", True),  # abbreviations written out (#89)
+    ("Acme Intl Mfg", "ACME INTERNATIONAL MANUFACTURING", True),
+    ("Acme Techno Pvt Ltd", "Acme Technologies Pvt Ltd", False),  # not on the list: never fuzzy
     ("Private Limited", "Ltd", False),  # nothing left to compare is never a match
 ])
 def test_names_match(a, b, match):
