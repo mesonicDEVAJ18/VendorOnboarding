@@ -1,30 +1,18 @@
-"""Issue 4.12: names screened against the OFAC SDN list (RISK_SANCTIONS)."""
+"""Issues 4.12 and #88: names screened against the OFAC SDN list (RISK_SANCTIONS), read from the
+reference list version in Postgres."""
 
 import pytest
 from django.core.management import call_command
 
 from onboarding import samples
-from onboarding.management.commands import update_sanctions
-from onboarding.models import Outcome, Vendor
+from onboarding.models import Outcome, ReferenceList, Vendor
+from onboarding.reference import sources
 from onboarding.rules import sanctions
-from onboarding.rules.sanctions import Entry
 
+from .lists import clear_lists
 from .test_risk import make_vendor, results
 
 S = Vendor.Status
-LISTED = [
-    Entry("9001", "entity", "SDGT", "ZEPHYR NORTHWIND TRADING CO., LTD."),
-    Entry("9001", "entity", "SDGT", "ZEPHYR TRADERS", alias=True),
-    Entry("9002", "individual", "IRAN", "KOVALENKO, Dmitri Arkadyevich"),
-    Entry("9003", "entity", "CUBA", "ACME"),  # 4 letters: too short to screen
-]
-
-
-@pytest.fixture
-def listed():
-    sanctions.use(LISTED, downloaded="2026-11-30")
-    yield
-    sanctions.use(None)
 
 
 def screen(**values):
@@ -37,46 +25,55 @@ def screen(**values):
     ("trade_name", "M/s Zephyr Traders", "ZEPHYR TRADERS"),  # an alias
     ("account_holder_name", "Dmitri Arkadyevich Kovalenko", "KOVALENKO, Dmitri Arkadyevich"),  # word order
 ])
-def test_a_listed_name_goes_to_review(db, listed, field, name, matched):
+def test_a_name_on_the_ofac_list_goes_to_review(db, field, name, matched):
     vendor, result = screen(**{field: name})
     assert result.outcome == Outcome.REVIEW and result.vendor_message == ""
     assert result.fields == [field]
     assert result.evidence[f"{field}_matched"] == matched and result.evidence["list_date"] == "2026-11-30"
-    assert "OFAC SDN list of 2026-11-30" in result.internal_note
+    assert result.evidence[f"{field}_list"] == "OFAC SDN list"
+    assert "on the OFAC SDN list of 2026-11-30" in result.internal_note
     assert vendor.status == S.UNDER_REVIEW
 
 
-def test_unlisted_and_too_short_names_pass(db, listed):
+def test_unlisted_and_too_short_names_pass(db):
     _, result = screen()  # Acme Technologies: "acme technologies" is not "acme"
     assert result.outcome == Outcome.PASS and "No match" in result.internal_note
+    assert "OFAC SDN list of 2026-11-30 (4 names and aliases)" in result.internal_note
+    assert result.evidence["lists"] == {"OFAC SDN 2026-11-30": "2026-11-30"}
     _, result = screen(legal_name="Acme", trade_name="", account_holder_name="Acme")
     assert result.outcome == Outcome.PASS  # "ACME" is under 5 letters: never screened
 
 
-def test_a_near_name_is_not_a_hit(db, listed):
+def test_a_near_name_is_not_a_hit(db):
     _, result = screen(legal_name="Zephyr Northwind Logistics Pvt Ltd")
     assert result.outcome == Outcome.PASS
 
 
-def test_the_shipped_list_loads_and_screens():
-    shipped = sanctions.read()
-    assert len(shipped.entries) > 10_000 and shipped.downloaded
-    assert [e.name for e in shipped.match("Banco Nacional de Cuba")] == ["BANCO NACIONAL DE CUBA"]
-    assert shipped.match("Acme Technologies Pvt Ltd") == []
+def test_with_no_sanctions_list_the_names_are_not_screened(db):
+    clear_lists(ReferenceList.Kind.OFAC)
+    _, result = screen(legal_name="Zephyr Northwind Trading Co Ltd")
+    assert result.outcome == Outcome.PASS
+    assert result.internal_note == "Not screened: no sanctions list imported."
 
 
-def test_update_command_writes_the_list(tmp_path, monkeypatch, capsys):
+def test_the_shipped_file_reads():
+    entries, dated = sanctions.read()
+    assert len(entries) > 10_000 and dated
+    assert "BANCO NACIONAL DE CUBA" in {e.name for e in entries}
+
+
+def test_update_command_writes_the_fallback_file(tmp_path, monkeypatch, capsys):
     sdn = ('36,"AEROCARIBBEAN AIRLINES",-0- ,"CUBA",-0- ,-0- \n'
            '2674,"ABBAS, Abu","individual","SDGT",-0- ,-0- \n'
-           '15,"SEA STAR","vessel","CUBA",-0- ,-0- \n\x1a')
-    alt = '36,12,"aka","AERO-CARIBBEAN",-0- \n15,13,"aka","STAR",-0- \n'
-    monkeypatch.setattr(update_sanctions, "fetch", lambda url: sdn if url == update_sanctions.SDN_URL else alt)
+           '15,"SEA STAR","vessel","CUBA",-0- ,-0- \n\x1a').encode()
+    alt = b'36,12,"aka","AERO-CARIBBEAN",-0- \n15,13,"aka","STAR",-0- \n'
+    monkeypatch.setattr(sources, "fetch", lambda url: sdn if url == sources.SDN_URL else alt)
     monkeypatch.setattr(sanctions, "DATA_FILE", tmp_path / "ofac_sdn.csv")
     call_command("update_sanctions")
     assert "2 names and 1 alias written" in capsys.readouterr().out
-    written = sanctions.read(tmp_path / "ofac_sdn.csv")
-    assert {(e.name, e.type, e.alias) for e in written.entries} == {
+    written, dated = sanctions.read(tmp_path / "ofac_sdn.csv")
+    assert {(e.name, e.type, e.alias) for e in written} == {
         ("AEROCARIBBEAN AIRLINES", "entity", False), ("AERO-CARIBBEAN", "entity", True),
         ("ABBAS, Abu", "individual", False),
     }
-    assert written.downloaded
+    assert dated

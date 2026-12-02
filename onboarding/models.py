@@ -555,6 +555,90 @@ class Renewal(models.Model):
         return f"{self.vendor.reference} {self.doc_type} renewal ({self.expires_on})"
 
 
+# --- Reference lists (issue #88) ------------------------------------------------
+
+
+class ReferenceList(models.Model):
+    """One dated version of a reference list, imported by ``onboarding.reference``.
+
+    Only the current version keeps its rows; a superseded one keeps this header, so the
+    version a check recorded in its evidence can still be named.
+    """
+
+    class Kind(models.TextChoices):
+        OFAC = "ofac", "OFAC SDN"
+        IFSC = "ifsc", "RBI IFSC"
+
+    class Status(models.TextChoices):
+        CURRENT = "current", "Current"
+        SUPERSEDED = "superseded", "Superseded"
+
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    source = models.CharField(max_length=300, help_text="Where this version came from: a URL or a repo file.")
+    source_version = models.CharField(
+        max_length=100, help_text="What says the source changed: a release tag or the content's SHA-256.")
+    published_on = models.DateField(null=True, blank=True, help_text="The list's own date.")
+    rows = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.CURRENT)
+    created_at = models.DateTimeField(default=clock.now, editable=False, help_text="Imported at.")
+    checked_at = models.DateTimeField(default=clock.now, help_text="The last refresh that found the source unchanged.")
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["kind"], condition=models.Q(status="current"),
+                                    name="one_current_reference_list"),
+        ]
+
+    def __str__(self):
+        return self.label
+
+    @property
+    def label(self) -> str:
+        """E.g. "RBI IFSC v2.0.62 (2026-09-01)" or "OFAC SDN 2026-12-01"."""
+        name = self.get_kind_display()
+        date = self.published_on.isoformat() if self.published_on else ""
+        if self.kind == self.Kind.IFSC:
+            return f"{name} {self.source_version}" + (f" ({date})" if date else "")
+        return f"{name} {date}".strip()
+
+
+class SanctionEntry(models.Model):
+    """A name or alias on the OFAC SDN list, matched by its normalised key."""
+
+    list = models.ForeignKey(ReferenceList, on_delete=models.CASCADE, related_name="sanction_entries")
+    ent_num = models.CharField(max_length=20)
+    type = models.CharField(max_length=40)
+    program = models.CharField(max_length=200, blank=True)
+    name = models.CharField(max_length=500)
+    alias = models.BooleanField(default=False)
+    key = models.CharField(max_length=500, help_text="rules.sanctions.key(name): normalised words, sorted.")
+
+    class Meta:
+        indexes = [models.Index(fields=["list", "key"], name="sanction_list_key_idx")]
+
+    def __str__(self):
+        return self.name
+
+
+class IfscEntry(models.Model):
+    """One bank branch from the RBI IFSC list: only the columns checks and reviewers need."""
+
+    list = models.ForeignKey(ReferenceList, on_delete=models.CASCADE, related_name="ifsc_entries")
+    ifsc = models.CharField(max_length=11)
+    bank = models.CharField(max_length=200, blank=True)
+    branch = models.CharField(max_length=300, blank=True)
+    city = models.CharField(max_length=200, blank=True)
+    state = models.CharField(max_length=100, blank=True)
+    micr = models.CharField(max_length=20, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["list", "ifsc"], name="unique_ifsc_per_list")]
+
+    def __str__(self):
+        return self.ifsc
+
+
 # --- Audit ----------------------------------------------------------------------
 
 

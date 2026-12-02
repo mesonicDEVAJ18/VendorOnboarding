@@ -157,7 +157,7 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
 <section class="section split-25-75" aria-labelledby="telemetry-title">
   <div class="stack-8">
     <h2 class="label label--lg" id="telemetry-title">Telemetry</h2>
-    <p class="small secondary">Check time per stage, email delivery and Gmail API errors.</p>
+    <p class="small secondary">Check time per stage, email delivery, Gmail API errors and the reference lists checks read.</p>
   </div>
   <div class="stack-48">
     <div class="stack-16">
@@ -219,6 +219,31 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
       {% else %}
       <p class="secondary">No Gmail API errors.</p>
       {% endif %}
+    </div>
+
+    <div class="stack-16">
+      <p class="label">Reference lists · refreshed by the daily job</p>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th scope="col">List</th><th scope="col">Version</th><th scope="col">Rows</th><th scope="col">Imported</th><th scope="col">Last checked</th><th scope="col"><span class="visually-hidden">State</span></th></tr></thead>
+          <tbody>
+            {% for l in t.lists %}
+            <tr>
+              <td>{{ l.name }}{% if l.last_failure %}<div class="small red-ink">Last refresh failed {{ l.last_failure.created_at|date:"j M, H:i" }}: {{ l.last_failure.after.error }}</div>{% endif %}</td>
+              {% if l.version %}
+              <td class="mono">{{ l.version.published_on|date:"Y-m-d"|default:"—" }}{% if l.kind == "ifsc" %} · {{ l.version.source_version }}{% endif %}</td>
+              <td class="mono">{{ l.version.rows }}</td>
+              <td class="mono">{{ l.version.created_at|date:"j M, H:i" }}</td>
+              <td class="mono">{{ l.version.checked_at|date:"j M, H:i" }}</td>
+              {% else %}
+              <td class="secondary" colspan="4">Not imported yet.</td>
+              {% endif %}
+              <td>{% if l.overdue %}<span class="chip chip--alert">{% if l.version %}Overdue{% else %}Missing{% endif %}</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </section>

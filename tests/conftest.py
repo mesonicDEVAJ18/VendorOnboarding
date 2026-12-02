@@ -23,6 +23,37 @@ def _isolate_global_state():
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def _no_list_downloads(monkeypatch):
+    """Reference list sources never touch the network in tests: each reports the installed
+    version unchanged (so the daily job's ``lists`` step is quiet). test_reference_lists
+    patches them with fixed inputs."""
+    from onboarding.reference import sources
+
+    def offline(*args, **kwargs):
+        raise OSError("No network in tests.")
+
+    def unchanged(current):
+        if current is None:
+            raise OSError("No network in tests.")
+        return None
+
+    monkeypatch.setattr(sources, "_open", offline)
+    for kind in ("ofac", "ifsc"):
+        monkeypatch.setattr(sources, kind, unchanged)
+
+
+@pytest.fixture(autouse=True)
+def _reference_lists(request):
+    """Every test with database access runs against fixed small reference lists (#88)."""
+    if not ({"db", "transactional_db"} & set(request.fixturenames) or request.node.get_closest_marker("django_db")):
+        return
+    request.getfixturevalue("transactional_db" if "transactional_db" in request.fixturenames else "db")
+    from .lists import install_lists
+
+    install_lists()
+
+
 # --- People ------------------------------------------------------------------------
 
 

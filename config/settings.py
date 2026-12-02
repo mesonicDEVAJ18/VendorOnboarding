@@ -151,6 +151,10 @@ REMINDER_AFTER = timedelta(days=5)
 AUTO_CLOSE_AFTER = timedelta(days=14)
 FINAL_WARNING_BEFORE = timedelta(days=2)
 
+# Reference lists (issue #88): the daily job checks each source once a day. A list whose last
+# good check is older than this shows as overdue on the analytics page.
+REFERENCE_LIST_OVERDUE = timedelta(days=2)
+
 # The daily job (issue 5.2) runs from a GitHub Actions schedule that POSTs to /jobs/daily/
 # with this bearer token. Empty turns the endpoint off; `manage.py daily_job` always works.
 DAILY_JOB_TOKEN = os.environ.get("DAILY_JOB_TOKEN", "").strip()

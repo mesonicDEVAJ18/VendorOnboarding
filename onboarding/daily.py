@@ -9,6 +9,8 @@ twice, so a retried cron call is harmless. Time comes from ``clock.now()``, so t
 what each step did.
 
 Steps, in order:
+- ``lists``: refresh the reference lists (OFAC, RBI IFSC) whose source changed, so the
+  day's runs read the new versions (#88).
 - ``holds``: sender holds with no answer in time expire, and the onboarding goes to review (4.4).
 - ``inbox``: read new mail, as ``process_inbox`` does (2.5).
 - ``auto_close``: pending vendors silent for 14+ days are closed (5.3).
@@ -26,7 +28,7 @@ from datetime import datetime
 from django.core.cache import cache
 from django.db import transaction
 
-from . import clock, followup, holds, intake, renewals
+from . import clock, followup, holds, intake, reference, renewals
 from .audit import record
 
 logger = logging.getLogger(__name__)
@@ -60,6 +62,15 @@ class DailyResult:
 # --- Steps ---------------------------------------------------------------------------------
 
 
+def refresh_lists() -> dict:
+    result = reference.refresh_all()
+    if result.failed:
+        kept = "; ".join(f"{kind}: {error}" for kind, error in result.failed.items())
+        done = "; ".join(f"{kind}: {outcome}" for kind, outcome in result.done.items())
+        raise StepFailed(f"Kept the last good version of {kept}" + (f" (also {done})" if done else ""))
+    return result.done
+
+
 def expire_holds() -> dict:
     return {"expired": len(holds.expire_overdue())}
 
@@ -73,6 +84,7 @@ def read_inbox() -> dict:
 
 
 STEPS = [
+    ("lists", refresh_lists),
     ("holds", expire_holds),
     ("inbox", read_inbox),
     ("auto_close", followup.close_silent),

@@ -2,14 +2,15 @@
 
 - RISK_DUPLICATE_BANK, RISK_DUPLICATE_TAX_ID (issue 4.1): a bank account, PAN or GSTIN
   that belongs to another approved or in-progress vendor → reject, no review
-  (AGENTS.md invariant 10).
+  (AGENTS.md invariant 10). A bank account is the account number (leading zeros ignored)
+  at the same bank, not branch (#88): IFSC characters 1–4, SWIFT 1–6, else the whole identifier.
 - RISK_PREVIOUSLY_REJECTED (issue 4.11): a bank account, PAN, GSTIN or tax ID from a vendor
   rejected before this onboarding started → review.
 - RISK_DOCUMENT_REUSED (issue 4.9): the same file as another vendor's → review.
 - RISK_SHARED_CONTACT (issue 4.10): the same phone, contact email or address as another
   approved or in-progress vendor → review.
-- RISK_SANCTIONS (issue 4.12): legal name, trade name or account holder on the OFAC SDN list
-  (shipped as rules/data/ofac_sdn.csv) → review.
+- RISK_SANCTIONS (issues 4.12, #88): legal name, trade name or account holder on the OFAC SDN
+  list (the version in ``ctx.lists``) → review.
 - RISK_DETAILS_CHANGED (issue 3.3): any change to the bank account, bank identifier,
   PAN or GSTIN → review (invariant 4).
 - RISK_RESUBMISSIONS (issue 4.1): more than 3 resubmissions → review.
@@ -19,10 +20,10 @@ Checks run in this order (registration order within the stage).
 
 import re
 
-from django.db.models import Max, OuterRef, Subquery
+from django.db.models import Case, F, Func, Max, OuterRef, Subquery, Value, When
+from django.db.models.functions import Substr
 
-from ...models import Decision, Document, Stage, Submission, Vendor
-from .. import sanctions
+from ...models import Decision, Document, ReferenceList, Stage, Submission, Vendor
 from ..engine import check, passed, reject, review
 from ..packs import GSTIN, PAN, TAX_ID, tax_value
 
@@ -38,6 +39,27 @@ RESUBMISSION_KINDS = (Submission.Kind.CORRECTION, Submission.Kind.FULL_RESUBMISS
 def _bank_id(submission) -> str:
     value = submission.bank_id_value or ""
     return f"{(submission.bank_id_type or '').upper()} {value}".strip() if value else ""
+
+
+# Characters of the bank identifier that name the bank rather than the branch (#88).
+BANK_PART = {"ifsc": 4, "swift": 6}
+
+
+def bank_key(bank_id_type, bank_id_value) -> str:
+    """The bank, not the branch: IFSC characters 1–4, SWIFT 1–6, else the whole identifier."""
+    value = bank_id_value or ""
+    size = BANK_PART.get(bank_id_type or "")
+    return value[:size] if size else value
+
+
+def account_key(account_number) -> str:
+    """The account number with leading zeros ignored."""
+    return (account_number or "").lstrip("0")
+
+
+def _bank_label(s) -> str:
+    """'HDFC (IFSC HDFC0001234)': the bank compared, and the identifier as given."""
+    return f"{bank_key(s.bank_id_type, s.bank_id_value)} ({_bank_id(s)})" if s.bank_id_value else "the same bank"
 
 
 def _others_latest(vendor):
@@ -63,11 +85,22 @@ def _rejected_before(vendor):
 
 
 def _bank_matches(pool, s) -> list[Submission]:
-    """Versions in ``pool`` with the same account number at the same bank (number + identifier)."""
-    if not s.account_number:
+    """Versions in ``pool`` with the same account at the same bank: the account number with
+    leading zeros ignored, the identifier type, and the bank part of the identifier, so quoting
+    another branch of the same bank still matches (#88)."""
+    if not account_key(s.account_number):
         return []
-    return list(pool.filter(account_number=s.account_number, bank_id_type=s.bank_id_type,
-                            bank_id_value=s.bank_id_value))
+    bank_part = Case(*[When(bank_id_type=kind, then=Substr("bank_id_value", 1, size))
+                       for kind, size in BANK_PART.items()], default=F("bank_id_value"))
+    found = pool.annotate(account_key=Func(F("account_number"), Value("0"), function="LTRIM"), bank_key=bank_part)
+    return list(found.filter(account_key=account_key(s.account_number), bank_id_type=s.bank_id_type,
+                             bank_key=bank_key(s.bank_id_type, s.bank_id_value)))
+
+
+def _identifiers(submissions) -> list[str]:
+    """Each matched vendor with the bank identifier it gave: another branch shows here."""
+    return sorted({f"{m.vendor.reference}: {_bank_id(m) or 'no bank identifier'}, account {m.account_number}"
+                   for m in submissions})
 
 
 def _tax_matches(pool, ctx) -> dict[str, tuple[str, list[Submission]]]:
@@ -99,9 +132,11 @@ def duplicate_bank(ctx):
     if matches:
         who = _who(matches)
         return reject(
-            f"Bank account {s.account_number} at {_bank_id(s) or 'the same bank'} already belongs to {', '.join(who)}.",
+            f"Bank account {s.account_number} at {_bank_label(s)} already belongs to {', '.join(who)}.",
             fields=["account_number"],
-            account_number=s.account_number, bank_identifier=_bank_id(s), other_vendors=who,
+            account_number=s.account_number, bank_identifier=_bank_id(s),
+            bank=bank_key(s.bank_id_type, s.bank_id_value), other_vendors=who,
+            other_bank_details=_identifiers(matches),
         )
     return passed(f"Bank account {s.account_number} belongs to no other approved or in-progress vendor.")
 
@@ -134,9 +169,11 @@ def previously_rejected(ctx):
     bank = _bank_matches(pool, s)
     if bank:
         who = _who(bank)
-        evidence.update(account_number=s.account_number, bank_identifier=_bank_id(s), bank_rejected_vendors=who)
+        evidence.update(account_number=s.account_number, bank_identifier=_bank_id(s),
+                        bank=bank_key(s.bank_id_type, s.bank_id_value), bank_rejected_vendors=who,
+                        bank_rejected_details=_identifiers(bank))
         fields.append("account_number")
-        notes.append(f"bank account {s.account_number} at {_bank_id(s) or 'the same bank'} was on {', '.join(who)}")
+        notes.append(f"bank account {s.account_number} at {_bank_label(s)} was on {', '.join(who)}")
     for tax_type, (value, matches) in _tax_matches(pool, ctx).items():
         who = _who(matches)
         evidence[tax_type.lower()] = value
@@ -210,37 +247,54 @@ def shared_contact(ctx):
     return passed(f"No other approved or in-progress vendor has this {shown}.")
 
 
-# field -> label, for the names screened against the sanctions list.
+# field -> label, for the names screened against the sanctions lists.
 SCREENED_NAMES = {"legal_name": "Legal name", "trade_name": "Trade name", "account_holder_name": "Account holder"}
+LIST_NAMES = {ReferenceList.Kind.OFAC: "OFAC SDN list"}
+
+
+def _entry_note(entry) -> str:
+    return f"{entry.type}, {entry.program or 'no program'}, SDN #{entry.ent_num}"
+
+
+def _dated(version) -> str:
+    return version.published_on.isoformat() if version.published_on else ""
 
 
 @check("RISK_SANCTIONS", Stage.RISK, title="Names not on the OFAC sanctions list")
 def sanctions_screen(ctx):
     """Legal name, trade name and account holder against the OFAC SDN list, after normalising
-    (issue 4.12). A hit goes to review: a person compares the entry with the vendor."""
-    listed = sanctions.current()
-    hits, fields, evidence = [], [], {}
-    for field, label in SCREENED_NAMES.items():
-        name = getattr(ctx.submission, field) or ""
-        found = listed.match(name)
-        if not found:
-            continue
-        entry = found[0]
-        fields.append(field)
-        hits.append(f"{label} {name!r} matches {entry.name!r} ({entry.type}, {entry.program or 'no program'}, "
-                    f"SDN #{entry.ent_num}{', an alias' if entry.alias else ''})")
-        evidence[field] = name
-        evidence[f"{field}_matched"] = entry.name
-        evidence[f"{field}_program"] = entry.program
-        evidence[f"{field}_ent_num"] = entry.ent_num
-    if hits:
-        evidence["list_date"] = listed.downloaded
-        return review(f"{'; '.join(hits)} on the {sanctions.SOURCE} of {listed.downloaded}.", fields=fields, **evidence)
+    (issues 4.12, #88). A hit goes to review: a person compares the entry with the vendor. The
+    evidence names the list version screened."""
+    lists = ctx.lists.sanction_lists
     screened = [label.lower() for field, label in SCREENED_NAMES.items() if getattr(ctx.submission, field)]
     if not screened:
         return passed("Not applicable: no name to screen yet.")
-    return passed(f"No match for the {', '.join(screened)} on the {sanctions.SOURCE} of {listed.downloaded} "
-                  f"({len(listed.entries)} names and aliases).", list_date=listed.downloaded)
+    if not lists:
+        return passed("Not screened: no sanctions list imported.", lists={})
+    dates = {"lists": {v.label: _dated(v) for v in lists}}
+    ofac = ctx.lists.get(ReferenceList.Kind.OFAC)
+    if ofac is not None:
+        dates["list_date"] = _dated(ofac)
+    hits, fields, evidence = [], [], {}
+    for field, label in SCREENED_NAMES.items():
+        name = getattr(ctx.submission, field) or ""
+        found = ctx.lists.sanctions(name)
+        if not found:
+            continue
+        entry = found[0]
+        list_name = LIST_NAMES[entry.list.kind]
+        fields.append(field)
+        hits.append(f"{label} {name!r} matches {entry.name!r} on the {list_name} of {_dated(entry.list)} "
+                    f"({_entry_note(entry)}{', an alias' if entry.alias else ''})")
+        evidence[field] = name
+        evidence[f"{field}_matched"] = entry.name
+        evidence[f"{field}_list"] = list_name
+        evidence[f"{field}_program"] = entry.program
+        evidence[f"{field}_ent_num"] = entry.ent_num
+    if hits:
+        return review(f"{'; '.join(hits)}.", fields=fields, **evidence, **dates)
+    shown = " and ".join(f"{LIST_NAMES[v.kind]} of {_dated(v)} ({v.rows} names and aliases)" for v in lists)
+    return passed(f"No match for the {', '.join(screened)} on the {shown}.", **dates)
 
 
 # key -> (flagged field, label, reader). Compared as stored: the form already trims and upper-cases.

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 11:25+0530\n"
+"POT-Creation-Date: 2026-12-02 12:20+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: German\n"
@@ -1031,7 +1031,7 @@ msgid "Your new %(doc)s, as a reply to our email"
 msgstr "Neue Datei (%(doc)s), als Antwort auf unsere E-Mail"
 
 #: .\onboarding\followup.py:121 .\onboarding\invites.py:70
-#: .\onboarding\views.py:78
+#: .\onboarding\views.py:81
 msgid "Open the form"
 msgstr "Formular öffnen"
 
@@ -1040,7 +1040,7 @@ msgid "Fix the flagged items"
 msgstr "Markierte Punkte korrigieren"
 
 #: .\onboarding\followup.py:127 .\onboarding\outcomes.py:71
-#: .\onboarding\views.py:80 .\onboarding\views.py:216
+#: .\onboarding\views.py:83 .\onboarding\views.py:219
 #: .\templates\email\reminder.html:30 .\templates\email\reminder.txt:21
 #: .\templates\email\renewal.html:18 .\templates\email\renewal.txt:14
 #: .\templates\vendor\form_done.html:33
@@ -1122,7 +1122,7 @@ msgstr "Sort Code"
 msgid "See every check"
 msgstr "Alle Prüfungen ansehen"
 
-#: .\onboarding\renewals.py:129 .\onboarding\views.py:81
+#: .\onboarding\renewals.py:129 .\onboarding\views.py:84
 msgid "Enter the new expiry date"
 msgstr "Neues Ablaufdatum eingeben"
 
@@ -1266,41 +1266,46 @@ msgstr "Geben Sie für dieses Land die Bankkennung an: %(allowed)s."
 msgid "Your %(type)s doesn't look right. It should look like %(example)s."
 msgstr "Ihre Angabe (%(type)s) sieht nicht richtig aus. Sie sollte so aussehen: %(example)s."
 
-#: .\onboarding\rules\checks\stage2.py:105
+#: .\onboarding\rules\checks\stage2.py:107
+#, python-format
+msgid "We couldn't find IFSC %(value)s in the RBI's list of bank branches. Check it on your cheque or bank letter."
+msgstr "Wir konnten die IFSC %(value)s nicht in der Liste der Bankfilialen der RBI finden. Prüfen Sie sie auf Ihrem Scheck oder Ihrer Bankbestätigung."
+
+#: .\onboarding\rules\checks\stage2.py:127
 msgid "Accounts in this country use an IBAN. Check yours: it starts with the country code and 2 check digits."
 msgstr "Konten in diesem Land haben eine IBAN. Prüfen Sie Ihre: Sie beginnt mit dem Ländercode und 2 Prüfziffern."
 
-#: .\onboarding\rules\checks\stage2.py:114
+#: .\onboarding\rules\checks\stage2.py:136
 msgid "Indian account numbers are 9 to 18 digits."
 msgstr "Indische Kontonummern haben 9 bis 18 Ziffern."
 
-#: .\onboarding\rules\checks\stage2.py:120
+#: .\onboarding\rules\checks\stage2.py:142
 msgid "Your account number should use English letters and digits only."
 msgstr "Ihre Kontonummer darf nur lateinische Buchstaben (A–Z) und Ziffern enthalten."
 
-#: .\onboarding\rules\checks\stage2.py:133
+#: .\onboarding\rules\checks\stage2.py:155
 msgid "The two account number entries don't match. Type it again in both boxes."
 msgstr "Die beiden Eingaben der Kontonummer stimmen nicht überein. Geben Sie sie in beiden Feldern erneut ein."
 
-#: .\onboarding\rules\checks\stage2.py:145
+#: .\onboarding\rules\checks\stage2.py:167
 msgid "The contact email isn't a valid address."
 msgstr "Die Kontakt-E-Mail ist keine gültige Adresse."
 
-#: .\onboarding\rules\checks\stage2.py:157
+#: .\onboarding\rules\checks\stage2.py:179
 msgid "Give the phone number in international format, starting with + and the country code (like +91 98765 43210)."
 msgstr "Geben Sie die Telefonnummer im internationalen Format an, beginnend mit + und der Ländervorwahl (wie +91 98765 43210)."
 
-#: .\onboarding\rules\checks\stage3.py:54
+#: .\onboarding\rules\checks\stage3.py:55
 #, python-format
 msgid "Your GSTIN is registered in %(gst_state)s (code %(gst_code)s), but your address is in %(state)s (code %(code)s). Check the GSTIN and the state."
 msgstr "Ihre GSTIN ist in %(gst_state)s registriert (Code %(gst_code)s), Ihre Adresse liegt aber in %(state)s (Code %(code)s). Prüfen Sie die GSTIN und den Bundesstaat."
 
-#: .\onboarding\rules\checks\stage3.py:73
+#: .\onboarding\rules\checks\stage3.py:74
 #, python-format
 msgid "For the entity type “%(entity)s”, the 4th letter of the PAN is %(expected)s, but yours is %(actual)s. Check the PAN and the entity type."
 msgstr "Bei der Rechtsform „%(entity)s“ ist der 4. Buchstabe der PAN %(expected)s, Ihrer ist aber %(actual)s. Prüfen Sie die PAN und die Rechtsform."
 
-#: .\onboarding\rules\checks\stage3.py:162
+#: .\onboarding\rules\checks\stage3.py:170
 #, python-format
 msgid "Your bank details point to %(found)s, but you chose %(declared)s as the bank's country. Check both."
 msgstr "Ihre Bankdaten verweisen auf %(found)s, Sie haben aber %(declared)s als Land der Bank gewählt. Prüfen Sie beides."
@@ -1373,23 +1378,23 @@ msgstr "Abgelehnt"
 msgid "Auto-closed"
 msgstr "Automatisch geschlossen"
 
-#: .\onboarding\templatetags\ui.py:125
+#: .\onboarding\templatetags\ui.py:132
 msgid "Form submitted"
 msgstr "Formular gesendet"
 
-#: .\onboarding\templatetags\ui.py:126
+#: .\onboarding\templatetags\ui.py:133
 msgid "Documents received"
 msgstr "Dokumente erhalten"
 
-#: .\onboarding\templatetags\ui.py:127
+#: .\onboarding\templatetags\ui.py:134
 msgid "Correction"
 msgstr "Korrektur"
 
-#: .\onboarding\templatetags\ui.py:128 .\templates\vendor\form.html:11
+#: .\onboarding\templatetags\ui.py:135 .\templates\vendor\form.html:11
 msgid "Full resubmission"
 msgstr "Vollständige Neueinreichung"
 
-#: .\onboarding\templatetags\ui.py:129
+#: .\onboarding\templatetags\ui.py:136
 msgid "Document renewal"
 msgstr "Dokumentenerneuerung"
 
@@ -1506,170 +1511,170 @@ msgstr "Geben Sie ein gültiges Datum ein."
 msgid "Enter a date after the current expiry date and after today."
 msgstr "Geben Sie ein Datum nach dem aktuellen Ablaufdatum und nach heute ein."
 
-#: .\onboarding\views.py:79
+#: .\onboarding\views.py:82
 msgid "Fix the flagged fields"
 msgstr "Markierte Felder korrigieren"
 
-#: .\onboarding\views.py:260
+#: .\onboarding\views.py:263
 msgid "Correction received."
 msgstr "Korrektur erhalten."
 
-#: .\onboarding\views.py:287
+#: .\onboarding\views.py:290
 msgid "Resubmission received."
 msgstr "Neueinreichung erhalten."
 
-#: .\onboarding\views.py:315
+#: .\onboarding\views.py:318
 msgid "Granted. The whole form is open: change what you need, then submit."
 msgstr "Freigegeben. Das ganze Formular ist offen: Ändern Sie, was nötig ist, und senden Sie es dann ab."
 
-#: .\onboarding\views.py:349
+#: .\onboarding\views.py:352
 msgid "New expiry date saved."
 msgstr "Neues Ablaufdatum gespeichert."
 
-#: .\onboarding\views.py:361
+#: .\onboarding\views.py:364
 msgid "Every stage ran again."
 msgstr "Alle Stufen wurden erneut ausgeführt."
 
-#: .\onboarding\views.py:362
+#: .\onboarding\views.py:365
 msgid "Every check runs again once everything on your list is in."
 msgstr "Alle Prüfungen laufen erneut, sobald alles auf Ihrer Liste da ist."
 
-#: .\onboarding\views.py:375
+#: .\onboarding\views.py:378
 msgid "Waiting for your details and documents."
 msgstr "Wir warten auf Ihre Angaben und Dokumente."
 
-#: .\onboarding\views.py:376
+#: .\onboarding\views.py:379
 msgid "Details in. Waiting for your documents."
 msgstr "Angaben erhalten. Wir warten auf Ihre Dokumente."
 
-#: .\onboarding\views.py:377
+#: .\onboarding\views.py:380
 msgid "A few things need fixing. They're listed below, and we've emailed you a link to fix them."
 msgstr "Einige Punkte müssen korrigiert werden. Sie stehen unten, und wir haben Ihnen einen Link zur Korrektur gemailt."
 
-#: .\onboarding\views.py:378
+#: .\onboarding\views.py:381
 msgid "Our team is checking a few details. Nothing is needed from you."
 msgstr "Unser Team prüft einige Angaben. Sie müssen nichts tun."
 
-#: .\onboarding\views.py:379
+#: .\onboarding\views.py:382
 msgid "Approved. Every check passed."
 msgstr "Genehmigt. Alle Prüfungen bestanden."
 
-#: .\onboarding\views.py:380
+#: .\onboarding\views.py:383
 msgid "We can't onboard this vendor. We've emailed you."
 msgstr "Wir können diesen Lieferanten nicht aufnehmen. Wir haben Ihnen eine E-Mail geschickt."
 
-#: .\onboarding\views.py:381
+#: .\onboarding\views.py:384
 msgid "Closed: we didn't hear back in time."
 msgstr "Geschlossen: Wir haben nicht rechtzeitig von Ihnen gehört."
 
-#: .\onboarding\views.py:384
+#: .\onboarding\views.py:387
 msgid "Approved. A document is due for renewal: enter its new expiry date and reply to our email with the new file."
 msgstr "Genehmigt. Ein Dokument muss erneuert werden: Geben Sie das neue Ablaufdatum ein und senden Sie die neue Datei als Antwort auf unsere E-Mail."
 
-#: .\onboarding\views.py:388
+#: .\onboarding\views.py:391
 msgid "Intake"
 msgstr "Eingang"
 
-#: .\onboarding\views.py:388
+#: .\onboarding\views.py:391
 msgid "Completeness"
 msgstr "Vollständigkeit"
 
-#: .\onboarding\views.py:388
+#: .\onboarding\views.py:391
 msgid "Format"
 msgstr "Format"
 
-#: .\onboarding\views.py:389
+#: .\onboarding\views.py:392
 msgid "Cross-field"
 msgstr "Abgleich"
 
-#: .\onboarding\views.py:389 .\templates\vendor\form.html:97
+#: .\onboarding\views.py:392 .\templates\vendor\form.html:97
 msgid "Documents"
 msgstr "Dokumente"
 
-#: .\onboarding\views.py:389
+#: .\onboarding\views.py:392
 msgid "Risk"
 msgstr "Risiko"
 
-#: .\onboarding\views.py:402
+#: .\onboarding\views.py:405
 msgid "Passed"
 msgstr "Bestanden"
 
-#: .\onboarding\views.py:402
+#: .\onboarding\views.py:405
 msgid "Fix"
 msgstr "Korrigieren"
 
-#: .\onboarding\views.py:403
+#: .\onboarding\views.py:406
 msgid "Checked"
 msgstr "Geprüft"
 
-#: .\onboarding\views.py:403 .\onboarding\views.py:430
+#: .\onboarding\views.py:406 .\onboarding\views.py:433
 #: .\templates\vendor\status.html:43
 msgid "Waiting"
 msgstr "Wartet"
 
-#: .\onboarding\views.py:408
+#: .\onboarding\views.py:411
 msgid "No checks at this stage yet."
 msgstr "Noch keine Prüfungen in dieser Stufe."
 
-#: .\onboarding\views.py:411
+#: .\onboarding\views.py:414
 msgid "Waiting for your form."
 msgstr "Wartet auf Ihr Formular."
 
-#: .\onboarding\views.py:412
+#: .\onboarding\views.py:415
 msgid "Runs when your documents arrive."
 msgstr "Läuft, sobald Ihre Dokumente eintreffen."
 
-#: .\onboarding\views.py:412
+#: .\onboarding\views.py:415
 msgid "Waiting."
 msgstr "Wartet."
 
-#: .\onboarding\views.py:414
+#: .\onboarding\views.py:417
 msgid "Checked."
 msgstr "Geprüft."
 
-#: .\onboarding\views.py:418
+#: .\onboarding\views.py:421
 msgid "Passed."
 msgstr "Bestanden."
 
-#: .\onboarding\views.py:428
+#: .\onboarding\views.py:431
 msgid "Decision"
 msgstr "Entscheidung"
 
-#: .\onboarding\views.py:431
+#: .\onboarding\views.py:434
 msgid "Decided once your details and documents are in."
 msgstr "Wird entschieden, sobald Ihre Angaben und Dokumente da sind."
 
-#: .\onboarding\views.py:445
+#: .\onboarding\views.py:448
 msgid "We couldn't check for new email just now. Try again in a minute."
 msgstr "Wir konnten gerade nicht nach neuen E-Mails sehen. Versuchen Sie es in einer Minute erneut."
 
-#: .\onboarding\views.py:450
+#: .\onboarding\views.py:453
 msgid "New email received."
 msgstr "Neue E-Mail erhalten."
 
-#: .\onboarding\views.py:506
+#: .\onboarding\views.py:509
 msgid "That question is already answered or has expired."
 msgstr "Diese Frage ist schon beantwortet oder abgelaufen."
 
-#: .\onboarding\views.py:510
+#: .\onboarding\views.py:513
 #, python-format
 msgid "Thanks. The files from %(sender)s are now with your documents."
 msgstr "Danke. Die Dateien von %(sender)s gehören jetzt zu Ihren Dokumenten."
 
-#: .\onboarding\views.py:513
+#: .\onboarding\views.py:516
 #, python-format
 msgid "Thanks for telling us. We won't use the files from %(sender)s, and our team will check your onboarding."
 msgstr "Danke für den Hinweis. Wir verwenden die Dateien von %(sender)s nicht, und unser Team prüft Ihr Onboarding."
 
-#: .\onboarding\views.py:549
+#: .\onboarding\views.py:552
 msgid "Your onboarding is finished, so documents can't change now."
 msgstr "Ihr Onboarding ist abgeschlossen, daher können Dokumente nicht mehr geändert werden."
 
-#: .\onboarding\views.py:552
+#: .\onboarding\views.py:555
 msgid "No document type changed."
 msgstr "Keine Dokumentart geändert."
 
-#: .\onboarding\views.py:554
+#: .\onboarding\views.py:557
 msgid "Document types saved."
 msgstr "Dokumentarten gespeichert."
 

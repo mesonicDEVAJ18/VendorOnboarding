@@ -29,7 +29,7 @@ from datetime import datetime
 from django.db import transaction
 from django.utils import translation
 
-from .. import clock
+from .. import clock, reference
 from ..audit import record
 from ..models import CheckResult, Decision, Document, DocumentType, Outcome, Stage, Submission, Vendor
 from .packs import RulePack, pack_for, tax_value
@@ -110,7 +110,8 @@ def get_check(code: str) -> Check | None:
 @dataclass
 class Context:
     """Everything a check may read. Checks never query or write the database themselves,
-    except stage 5 (risk), which compares against the database as it is now."""
+    except stage 5 (risk), which compares against the database as it is now. Reference
+    lists are read through ``lists``: the versions pinned when the run started (#88)."""
 
     submission: Submission
     previous: Submission | None
@@ -122,6 +123,7 @@ class Context:
     now: datetime
     documents_in: bool = False  # a documents email from the invited address has arrived
     holds: list = field(default_factory=list)  # SenderHold rows: pending, confirmed, declined, expired (4.4)
+    lists: reference.Lists = field(default_factory=lambda: reference.Lists({}))  # OFAC and IFSC versions (#88)
 
     def tax(self, tax_type: str) -> str:
         return tax_value(self.submission, tax_type)
@@ -151,6 +153,7 @@ def build_context(submission: Submission) -> Context:
         now=clock.now(),
         documents_in=any(not d.held for d in docs),
         holds=holds_for(submission),
+        lists=reference.snapshot(),
     )
 
 

@@ -75,9 +75,10 @@ def test_duplicate_bank_account_rejects(db, other_status):
 
 
 def test_same_account_number_at_another_bank_is_not_a_duplicate(db):
-    make_vendor(**india(1))
+    make_vendor(**india(1))  # an HDFC branch
     second = make_vendor(**india(2, account_number=samples.india_ids(1, initial="F")["account_number"],
-                                 account_number_confirm=samples.india_ids(1, initial="F")["account_number"]))
+                                 account_number_confirm=samples.india_ids(1, initial="F")["account_number"],
+                                 bank_id_value="ICIC0001234"))
     assert results(second)["RISK_DUPLICATE_BANK"].outcome == Outcome.PASS
 
 

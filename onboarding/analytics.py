@@ -29,7 +29,7 @@ from statistics import mean, median
 
 from django.db.models import Count, Min, Sum
 
-from . import tracker
+from . import reference, tracker
 from .models import AuditEvent, CheckResult, Decision, EmailLog, Outcome, SenderHold, Stage, Submission, Vendor
 from .rules.checks.stage5 import RESUBMISSION_KINDS
 from .rules.engine import SEVERITY, STAGE_ORDER, get_check
@@ -303,6 +303,7 @@ class Telemetry:
     send_errors: int
     inbox_errors: int
     recent_errors: list[EmailLog] = field(default_factory=list)
+    lists: list = field(default_factory=list)  # reference.ListStatus per reference list (#88)
 
 
 def _ms(us: float) -> str:
@@ -348,6 +349,7 @@ def telemetry() -> Telemetry:
         send_errors=failed.filter(direction=EmailLog.Direction.OUT).count(),
         inbox_errors=failed.filter(direction=EmailLog.Direction.IN).count(),
         recent_errors=list(failed.select_related("vendor").order_by("-created_at", "-pk")[:RECENT_ERRORS]),
+        lists=reference.status(),
     )
 
 

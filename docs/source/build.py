@@ -138,7 +138,7 @@ AUTH = [
     ("", "<code>RISK_PREVIOUSLY_REJECTED</code>", "Not from a vendor rejected earlier", "Our own records", "Own records"),
     ("", "<code>RISK_DOCUMENT_REUSED</code>, <code>RISK_DOCUMENT_IDS_REUSED</code>", "Files and IDs read not on another vendor", "Our own records", "Own records"),
     ("", "<code>RISK_SHARED_CONTACT</code>", "Phone, email, address not shared", "Our own records", "Own records"),
-    ("", "<code>RISK_SANCTIONS</code>", "Names not sanctioned or banned", "US Treasury (OFAC SDN); Ministry of Home Affairs (UAPA banned organisations)", "List"),
+    ("", "<code>RISK_SANCTIONS</code>", "Names not sanctioned", "US Treasury (OFAC SDN)", "List"),
     ("", "<code>RISK_DETAILS_CHANGED</code>, <code>RISK_RESUBMISSIONS</code>", "No silent change of payee; not endless retries", "Our own records; buyer's policy", "Own records"),
 ]
 
@@ -180,7 +180,7 @@ DECISIONS = [
     ("Transparency", "Every check in every run is visible to the team: its rule, what it read, its outcome (including N/A) and evidence, and which checks set the status",
      "A reviewer can see exactly why a vendor is where it is"),
     ("Fields", "One generalised schema for all countries, with country rule packs (India first, generic for the rest)", "New countries are a rule pack, not a schema change"),
-    ("Reference lists", "OFAC SDN, India's banned organisations (MHA) and the RBI IFSC list, refreshed by the daily job into Postgres as dated versions; runs never download",
+    ("Reference lists", "OFAC SDN and the RBI IFSC list, refreshed by the daily job into Postgres as dated versions; runs never download",
      "Every result is reproducible from the list version it used"),
     ("Verification limits", "A PAN, GSTIN or CIN is not confirmed against a government registry", "There is no free, open registry API; checks rely on consistency, documents and lists instead"),
     ("Languages", "English, Hindi, Tamil and German, country names included; identifiers and names entered in English letters", "Hindi and Tamil for the India pack, German for the generic pack; bank and tax records are in English"),
@@ -242,7 +242,7 @@ RULES = [
     ("", "<code>RISK_DOCUMENT_REUSED</code> Same file (SHA-256) as another vendor's", RV),
     ("", "<code>RISK_DOCUMENT_IDS_REUSED</code> An identifier read from this vendor's files appears in another vendor's files", RV),
     ("", "<code>RISK_SHARED_CONTACT</code> Phone (E.164), contact email (tags and Gmail dots ignored) or address (abbreviations expanded) shared with another vendor", RV),
-    ("", "<code>RISK_SANCTIONS</code> Legal, trade or holder name on the OFAC SDN or MHA list: exact or near match", RV),
+    ("", "<code>RISK_SANCTIONS</code> Legal, trade or holder name on the OFAC SDN list: exact or near match", RV),
     ("", "<code>RISK_DETAILS_CHANGED</code> Bank, PAN or GSTIN differs from any earlier version", RV),
     ("", "<code>RISK_RESUBMISSIONS</code> More than 3 corrections or full resubmissions", RV),
 ]
@@ -259,7 +259,7 @@ MODEL = [
     ("ArchiveEntry", "The archive summary of one document for one version: file details, what the vendor declared it proves, what was read from it. Append-only"),
     ("SenderHold", "Files from an unknown sender: who sent them, the invited address asked, answer, expiry"),
     ("Renewal", "An approved vendor's dated document: expiry on record, notices sent, new date, the renewal run"),
-    ("ReferenceList", "One dated version of a reference list (OFAC SDN, MHA banned organisations, RBI IFSC) with its source, row count and import status; rows hold only the columns checks need"),
+    ("ReferenceList", "One dated version of a reference list (OFAC SDN, RBI IFSC) with its source, row count and import status; rows hold only the columns checks need"),
     ("EmailLog", "Direction, kind, Gmail message / thread ID, sender, recipients, subject, time, processed at, delivery status or error"),
     ("AccessToken", "Vendor, purpose (form / correction / status / renewal), hashed token, expiry, used at"),
     ("ResubmissionRequest", "Vendor, fields requested, reason, granted at, the run it opened"),
@@ -286,7 +286,6 @@ READING = [
 
 LISTS = [
     ("OFAC SDN", "US Treasury SDN and alias lists: entities and individuals, names and aliases", "<code>RISK_SANCTIONS</code>"),
-    ("MHA banned organisations", "India's Ministry of Home Affairs list under the UAPA", "<code>RISK_SANCTIONS</code>, screened with OFAC"),
     ("RBI IFSC", "RBI data via Razorpay's open IFSC dataset (public domain): IFSC, bank, branch, city, state, MICR", "<code>FORMAT_BANK_ID</code>, bank-level duplicates, <code>DOC_IDS_MATCH</code> (MICR); bank and branch shown to the reviewer"),
     ("In code, dated", "GST state codes, IBAN countries and lengths, PAN holder letters, legal suffixes and name abbreviations, address abbreviations", "Stages 2, 3 and 5; each with its source"),
 ]
@@ -296,7 +295,7 @@ DEPENDENCIES = [
     ("", "Postgres 16: data, audit, reference lists. Tests run against a real Postgres, never SQLite", "Stage 5 results depend on the database at run time; the evidence names the vendors matched"),
     ("Email", "Gmail API + Google OAuth (web client, redirect http://localhost:8080/; scopes <code>gmail.send</code>, <code>gmail.readonly</code>)", "OAuth app published \"In production\"; Gmail sending limits apply"),
     ("Scheduling", "GitHub Actions: the daily job cron", "Repo secrets DAILY_JOB_URL, DAILY_JOB_TOKEN"),
-    ("List sources", "US Treasury (OFAC), Ministry of Home Affairs (banned organisations), Razorpay IFSC releases (RBI data)", "Read only by the daily job; a failure keeps the last good version"),
+    ("List sources", "US Treasury (OFAC), Razorpay IFSC releases on GitHub (RBI data); the OFAC file in the repo is the fallback for a fresh database", "Read only by the daily job and the seed; a failure keeps the last good version"),
     ("Python", "Django 5.2, psycopg 3, dj-database-url, django-countries, google-api-python-client, google-auth, gunicorn, whitenoise, python-dotenv, pypdf, pypdfium2", "Pinned in uv.lock; Python 3.12"),
     ("OCR", "Tesseract (LSTM, <code>eng</code>), version pinned in the image", "Local; no network"),
     ("Development", "uv, pytest + pytest-django, google-auth-oauthlib (Gmail authorisation), Babel (CLDR country names in Hindi, Tamil and German), GNU gettext and polib (translations, outside the project), headless Chrome (this document)", "Compiled .mo files are committed, so the build needs no gettext"),
@@ -347,7 +346,7 @@ LOG = [
     ("File type, emptiness and size checked at intake", "§6"),
     ("Documents read at intake (text layer + Tesseract OCR); per-document, cross-document and metadata checks", "§2, §6, §8"),
     ("Documents first suggested; form pre-filled from documents; field sources recorded", "§2, §5, §8"),
-    ("Reference lists (OFAC, MHA, RBI IFSC) refreshed daily into Postgres", "§2, §6, §15"),
+    ("Reference lists (OFAC, RBI IFSC) refreshed daily into Postgres; India's MHA banned organisations list dropped (no machine-readable source); with no IFSC or sanctions list imported, the check passes with a note and telemetry shows the list missing", "§2, §6, §15"),
     ("Checks hardened: near-match sanctions, English-letter names, contact normalising, abbreviations, PAN letters, IBAN lengths", "§5, §6, §12"),
     ("Full transparency for reviewers", "§2, §6, §7, §11"),
     ("Every check mapped to the authority or source behind it", "§7"),
@@ -472,7 +471,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 
 <h3>Reference lists</h3>
 {table(["List", "Source and content", "Used by"], LISTS, "wrap")}
-<p>The daily job imports a list only when its source changed and stores each import as a dated version; a failed refresh keeps the last good version and is audited. Checks record the version they used. A PAN, GSTIN or CIN is not confirmed against a registry: no free, open registry API exists.</p>
+<p>The daily job imports a list only when its source changed (a new IFSC release tag, a different OFAC download) and stores each import as a dated version; only the current version keeps its rows. A failed refresh keeps the last good version and is audited. Checks record the version they used. With no list imported (a fresh database that couldn't reach the source), an IFSC is checked for its format only and names aren't screened; the check says so in its note and the telemetry shows the list missing. A PAN, GSTIN or CIN is not confirmed against a registry: no free, open registry API exists.</p>
 
 <h3>Matching rules</h3>
 <ul>
@@ -575,7 +574,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
     ("Same file, or the same IDs in a re-saved file, as another vendor", "Review"),
     ("One file sent as two document types", "Fix"),
     ("Phone, email or address shared with another vendor", "Review"),
-    ("Name on the OFAC or MHA list, or a near match", "Review"),
+    ("Name on the OFAC list, or a near match", "Review"),
     ("Bank account abroad; bank details pointing to another country", "Review / fix"),
     ("A renewal that never comes", "Approved → action needed on the expiry date"),
 ], "wrap")}

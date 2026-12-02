@@ -1,7 +1,8 @@
 """Fictional vendor details with valid-format IDs, for tests, fixture vendors and the demo.
 
 Every ID passes its format check (PAN pattern, GSTIN check digit, IFSC, IBAN mod-97)
-but belongs to no real business.
+but belongs to no real business. IFSCs are real branches (the RBI list, #88), because
+FORMAT_BANK_ID looks them up; the accounts at them are made up.
 """
 
 from datetime import date, timedelta
@@ -12,6 +13,39 @@ from .rules.validators import gstin_check_char
 ACME_PAN = "AAACA1234F"
 ACME_GSTIN = "27AAACA1234F1ZA"
 OTHER_PAN = "AAACA1234G"  # valid, but not the PAN inside ACME_GSTIN (edge case 1)
+
+# Real branches from the RBI IFSC list (Razorpay release v2.0.62): code → (bank, branch, city, state, MICR).
+# Tests install exactly these as their IFSC list; any IFSC a sample uses must be here.
+IFSC_BRANCHES = {
+    "HDFC0001234": ("HDFC Bank", "PARK STREET", "JAIPUR", "RAJASTHAN", "302240007"),
+    "HDFC0000001": ("HDFC Bank", "TULSIANI CHMBRS - NARIMAN PT", "GREATER MUMBAI", "MAHARASHTRA", "400240003"),
+    "ICIC0001234": ("ICICI Bank", "JUHU TARA ROAD", "GREATER BOMBAY", "MAHARASHTRA", "400229158"),
+    "SBIN0000300": ("State Bank of India", "MUMBAI MAIN", "GREATER BOMBAY", "MAHARASHTRA", "400002010"),
+    "HDFC0001000": ("HDFC Bank", "MODEL TOWN III", "NEW DELHI", "DELHI", "110240136"),
+    "HDFC0001001": ("HDFC Bank", "INDERPURI", "NEW DELHI", "DELHI", "110240130"),
+    "HDFC0001002": ("HDFC Bank", "SECTOR TEN A - GURGAON", "GURGAON", "HARYANA", "110240139"),
+    "HDFC0001003": ("HDFC Bank", "BALI NAGAR", "NEW DELHI", "DELHI", "110240137"),
+    "HDFC0001004": ("HDFC Bank", "THANJAVUR", "THANJAVUR", "TAMIL NADU", "613240002"),
+    "HDFC0001005": ("HDFC Bank", "PUDUKOTTAI", "THOOTHKUDI", "TAMIL NADU", "622240002"),
+    "HDFC0001006": ("HDFC Bank", "DHARMAPURI", "DHARMAPURI", "TAMIL NADU", "636240102"),
+    "HDFC0001007": ("HDFC Bank", "BHATAR", "SURAT", "GUJARAT", "395240008"),
+    "HDFC0001008": ("HDFC Bank", "CITYLIGHT", "SURAT", "GUJARAT", "395240012"),
+    "HDFC0001009": ("HDFC Bank", "DHANTOLI - NAGPUR", "NAGPUR", "MAHARASHTRA", "440240004"),
+    "HDFC0001012": ("HDFC Bank", "SRIKAKULAM", "KRISHNA", "ANDHRA PRADESH", "532240002"),
+    "HDFC0001013": ("HDFC Bank", "PRODDATTUR", "CUDDAPAH", "ANDHRA PRADESH", "516240102"),
+    "HDFC0001014": ("HDFC Bank", "MAHABUBNAGAR", "MEHBOOBNAGAR", "ANDHRA PRADESH", "509240002"),
+    "HDFC0001015": ("HDFC Bank", "DALHOUSIE", "KOLKATA", "WEST BENGAL", "700240038"),
+    "HDFC0001016": ("HDFC Bank", "NANDED", "JALGAON", "MAHARASHTRA", "431240102"),
+    "HDFC0001017": ("HDFC Bank", "YAVATMAL", "YAVATMAL", "MAHARASHTRA", "445240002"),
+    "HDFC0001019": ("HDFC Bank", "JOGESHWARI EAST CAVES ROAD", "GREATER BOMBAY", "MAHARASHTRA", "400240104"),
+    "HDFC0001020": ("HDFC Bank", "NAIGAON WEST BRANCH", "GREATER MUMBAI", "MAHARASHTRA", "400240149"),
+    "HDFC0001021": ("HDFC Bank", "MIYAPUR HYDERABAD", "HYDERABAD URBAN", "ANDHRA PRADESH", "500240028"),
+    "HDFC0001022": ("HDFC Bank", "MALKAJGIRI HYDERABAD", "RANGA REDDY", "ANDHRA PRADESH", "500240030"),
+    "HDFC0001023": ("HDFC Bank", "ONGOLE ANDHRA PRADESH", "PRAKASAM", "ANDHRA PRADESH", "523240002"),
+    "HDFC0001024": ("HDFC Bank", "BHAYANDER WEST", "THANE", "MAHARASHTRA", "400240112"),
+}
+# The branches india_ids() hands out, one per fictional vendor (wrapping round).
+VENDOR_BRANCHES = tuple(code for code in IFSC_BRANCHES if code.startswith("HDFC00010"))
 
 
 def india_company(**overrides) -> dict:
@@ -81,7 +115,7 @@ def india_ids(n: int, *, initial="A", entity_type="company", state_code="27") ->
         "tax_ids": [{"type": "PAN", "value": pan}, {"type": "GSTIN", "value": gstin}],
         "account_number": account,
         "account_number_confirm": account,
-        "bank_id_value": f"HDFC000{1000 + n:04d}",
+        "bank_id_value": VENDOR_BRANCHES[n % len(VENDOR_BRANCHES)],
         # Each vendor's own contact details: shared ones are RISK_SHARED_CONTACT.
         "phone": f"+91 98765 4{n:04d}",
         "address": f"{n} Lake Road, Powai, Mumbai",

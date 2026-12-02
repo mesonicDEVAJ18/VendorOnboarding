@@ -6,7 +6,7 @@ the vendor gets one fix item per problem, not two.
 
 from django.utils.translation import gettext as _
 
-from ...models import Stage
+from ...models import ReferenceList, Stage
 from .. import validators as v
 from ..engine import check, fix, passed
 from ..packs import GSTIN, IBAN_COUNTRIES, INDIA, PAN, TAX_ID
@@ -90,7 +90,29 @@ def format_bank_id(ctx):
             % {"type": sub.get_bank_id_type_display(), "example": examples.get(kind, "")},
             f"{kind.upper()} {value!r} fails its format.", fields=["bank_id_value"], type=kind, value=value,
         )
+    if kind == "ifsc":
+        return _ifsc_in_list(ctx, value)
     return passed(f"{kind.upper()} {value} is well formed.", type=kind, value=value)
+
+
+def _ifsc_in_list(ctx, value):
+    """A well-formed IFSC must also be a branch on the RBI list in use (issue #88)."""
+    listed = ctx.lists.label(ReferenceList.Kind.IFSC)
+    if listed is None:
+        return passed(f"IFSC {value} is well formed. Not checked against the RBI IFSC list: no list imported.",
+                      type="ifsc", value=value, ifsc_list=None)
+    branch = ctx.lists.ifsc(value)
+    if branch is None:
+        return fix(
+            _("We couldn't find IFSC %(value)s in the RBI's list of bank branches. Check it on your cheque "
+              "or bank letter.") % {"value": value},
+            f"IFSC {value} is not on the {listed} list.", fields=["bank_id_value"],
+            type="ifsc", value=value, ifsc_list=listed,
+        )
+    place = ", ".join(p for p in (branch.branch, branch.city) if p)
+    return passed(f"IFSC {value} is {branch.bank}, {place} on the {listed} list.", type="ifsc", value=value,
+                  ifsc_list=listed, bank=branch.bank, branch=branch.branch, city=branch.city, state=branch.state,
+                  micr=branch.micr)
 
 
 @check("FORMAT_ACCOUNT_NUMBER", Stage.FORMAT, title="Account number or IBAN format")

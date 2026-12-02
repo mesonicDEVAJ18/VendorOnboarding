@@ -445,6 +445,26 @@ def review_queue(request):
     return render(request, "team/review_queue.html", {"items": review.queue(), "decided": decided})
 
 
+def bank_branch(submission) -> dict | None:
+    """The run's IFSC as FORMAT_BANK_ID found it on the RBI list (#88): stored evidence, not a new lookup."""
+    if submission is None or submission.bank_id_type != "ifsc" or not submission.bank_id_value:
+        return None
+    result = submission.check_results.filter(code="FORMAT_BANK_ID").first()
+    evidence = result.evidence if result else {}
+    found = {"ifsc": submission.bank_id_value, "list": evidence.get("ifsc_list")}
+    if evidence.get("bank"):
+        found["place"] = ", ".join(p for p in (evidence.get("bank"), evidence.get("branch"), evidence.get("city"),
+                                               evidence.get("state")) if p)
+        found["micr"] = evidence.get("micr") or ""
+    elif result is None:
+        found["missing"] = "Not checked in this run."
+    elif found["list"] is None:
+        found["missing"] = "Not checked: no RBI IFSC list was imported."
+    else:
+        found["missing"] = "Not on the RBI IFSC list."
+    return found
+
+
 def _render_review(request, vendor, form=None, status=200):
     flagged = review.flagged_decision(vendor)
     submission = flagged.submission if flagged else pipeline.latest_submission(vendor)
@@ -460,6 +480,7 @@ def _render_review(request, vendor, form=None, status=200):
         "previous_version": previous.version if previous else None,
         "history": vendor.decisions.select_related("decided_by", "submission").order_by("-created_at", "-pk"),
         "holds": _holds(vendor),
+        "bank": bank_branch(submission),
         "form": form or ReviewForm(),
         "can_decide": under_review and request.user.has_perm("onboarding.add_decision"),
     }, status=status)

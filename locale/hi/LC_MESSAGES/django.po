@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 11:25+0530\n"
+"POT-Creation-Date: 2026-12-02 12:20+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Hindi\n"
@@ -1031,7 +1031,7 @@ msgid "Your new %(doc)s, as a reply to our email"
 msgstr "नई फ़ाइल (%(doc)s), हमारे ईमेल के जवाब में"
 
 #: .\onboarding\followup.py:121 .\onboarding\invites.py:70
-#: .\onboarding\views.py:78
+#: .\onboarding\views.py:81
 msgid "Open the form"
 msgstr "फ़ॉर्म खोलें"
 
@@ -1040,7 +1040,7 @@ msgid "Fix the flagged items"
 msgstr "चिह्नित बातें ठीक करें"
 
 #: .\onboarding\followup.py:127 .\onboarding\outcomes.py:71
-#: .\onboarding\views.py:80 .\onboarding\views.py:216
+#: .\onboarding\views.py:83 .\onboarding\views.py:219
 #: .\templates\email\reminder.html:30 .\templates\email\reminder.txt:21
 #: .\templates\email\renewal.html:18 .\templates\email\renewal.txt:14
 #: .\templates\vendor\form_done.html:33
@@ -1122,7 +1122,7 @@ msgstr "सॉर्ट कोड"
 msgid "See every check"
 msgstr "हर जाँच देखें"
 
-#: .\onboarding\renewals.py:129 .\onboarding\views.py:81
+#: .\onboarding\renewals.py:129 .\onboarding\views.py:84
 msgid "Enter the new expiry date"
 msgstr "नई समाप्ति तिथि दर्ज करें"
 
@@ -1266,41 +1266,46 @@ msgstr "इस देश के लिए अपने बैंक का य�
 msgid "Your %(type)s doesn't look right. It should look like %(example)s."
 msgstr "आपका %(type)s सही नहीं लगता। यह %(example)s जैसा दिखना चाहिए।"
 
-#: .\onboarding\rules\checks\stage2.py:105
+#: .\onboarding\rules\checks\stage2.py:107
+#, python-format
+msgid "We couldn't find IFSC %(value)s in the RBI's list of bank branches. Check it on your cheque or bank letter."
+msgstr "हमें RBI की बैंक शाखाओं की सूची में IFSC %(value)s नहीं मिला। इसे अपने चेक या बैंक पत्र पर जाँचें।"
+
+#: .\onboarding\rules\checks\stage2.py:127
 msgid "Accounts in this country use an IBAN. Check yours: it starts with the country code and 2 check digits."
 msgstr "इस देश के खाते IBAN का उपयोग करते हैं। अपना IBAN जाँचें: यह देश के कोड और 2 जाँच अंकों से शुरू होता है।"
 
-#: .\onboarding\rules\checks\stage2.py:114
+#: .\onboarding\rules\checks\stage2.py:136
 msgid "Indian account numbers are 9 to 18 digits."
 msgstr "भारतीय खाता संख्याएँ 9 से 18 अंकों की होती हैं।"
 
-#: .\onboarding\rules\checks\stage2.py:120
+#: .\onboarding\rules\checks\stage2.py:142
 msgid "Your account number should use English letters and digits only."
 msgstr "आपकी खाता संख्या में केवल अंग्रेज़ी अक्षर और अंक हों।"
 
-#: .\onboarding\rules\checks\stage2.py:133
+#: .\onboarding\rules\checks\stage2.py:155
 msgid "The two account number entries don't match. Type it again in both boxes."
 msgstr "खाता संख्या की दोनों प्रविष्टियाँ मेल नहीं खातीं। दोनों बॉक्स में इसे फिर से लिखें।"
 
-#: .\onboarding\rules\checks\stage2.py:145
+#: .\onboarding\rules\checks\stage2.py:167
 msgid "The contact email isn't a valid address."
 msgstr "संपर्क ईमेल मान्य पता नहीं है।"
 
-#: .\onboarding\rules\checks\stage2.py:157
+#: .\onboarding\rules\checks\stage2.py:179
 msgid "Give the phone number in international format, starting with + and the country code (like +91 98765 43210)."
 msgstr "फ़ोन नंबर अंतरराष्ट्रीय प्रारूप में दें, + और देश के कोड से शुरू करके (जैसे +91 98765 43210)।"
 
-#: .\onboarding\rules\checks\stage3.py:54
+#: .\onboarding\rules\checks\stage3.py:55
 #, python-format
 msgid "Your GSTIN is registered in %(gst_state)s (code %(gst_code)s), but your address is in %(state)s (code %(code)s). Check the GSTIN and the state."
 msgstr "आपका GSTIN %(gst_state)s (कोड %(gst_code)s) में पंजीकृत है, लेकिन आपका पता %(state)s (कोड %(code)s) में है। GSTIN और राज्य जाँचें।"
 
-#: .\onboarding\rules\checks\stage3.py:73
+#: .\onboarding\rules\checks\stage3.py:74
 #, python-format
 msgid "For the entity type “%(entity)s”, the 4th letter of the PAN is %(expected)s, but yours is %(actual)s. Check the PAN and the entity type."
 msgstr "इकाई प्रकार “%(entity)s” के लिए PAN का चौथा अक्षर %(expected)s होता है, लेकिन आपका %(actual)s है। PAN और इकाई का प्रकार जाँचें।"
 
-#: .\onboarding\rules\checks\stage3.py:162
+#: .\onboarding\rules\checks\stage3.py:170
 #, python-format
 msgid "Your bank details point to %(found)s, but you chose %(declared)s as the bank's country. Check both."
 msgstr "आपके बैंक विवरण %(found)s की ओर इशारा करते हैं, लेकिन आपने बैंक का देश %(declared)s चुना है। दोनों जाँचें।"
@@ -1373,23 +1378,23 @@ msgstr "अस्वीकृत"
 msgid "Auto-closed"
 msgstr "अपने-आप बंद"
 
-#: .\onboarding\templatetags\ui.py:125
+#: .\onboarding\templatetags\ui.py:132
 msgid "Form submitted"
 msgstr "फ़ॉर्म जमा हुआ"
 
-#: .\onboarding\templatetags\ui.py:126
+#: .\onboarding\templatetags\ui.py:133
 msgid "Documents received"
 msgstr "दस्तावेज़ मिले"
 
-#: .\onboarding\templatetags\ui.py:127
+#: .\onboarding\templatetags\ui.py:134
 msgid "Correction"
 msgstr "सुधार"
 
-#: .\onboarding\templatetags\ui.py:128 .\templates\vendor\form.html:11
+#: .\onboarding\templatetags\ui.py:135 .\templates\vendor\form.html:11
 msgid "Full resubmission"
 msgstr "पूरा दोबारा जमा"
 
-#: .\onboarding\templatetags\ui.py:129
+#: .\onboarding\templatetags\ui.py:136
 msgid "Document renewal"
 msgstr "दस्तावेज़ नवीनीकरण"
 
@@ -1506,170 +1511,170 @@ msgstr "मान्य तिथि दर्ज करें।"
 msgid "Enter a date after the current expiry date and after today."
 msgstr "मौजूदा समाप्ति तिथि और आज, दोनों के बाद की तिथि दर्ज करें।"
 
-#: .\onboarding\views.py:79
+#: .\onboarding\views.py:82
 msgid "Fix the flagged fields"
 msgstr "चिह्नित फ़ील्ड ठीक करें"
 
-#: .\onboarding\views.py:260
+#: .\onboarding\views.py:263
 msgid "Correction received."
 msgstr "सुधार मिल गया।"
 
-#: .\onboarding\views.py:287
+#: .\onboarding\views.py:290
 msgid "Resubmission received."
 msgstr "दोबारा जमा किया गया फ़ॉर्म मिल गया।"
 
-#: .\onboarding\views.py:315
+#: .\onboarding\views.py:318
 msgid "Granted. The whole form is open: change what you need, then submit."
 msgstr "अनुमति मिल गई। पूरा फ़ॉर्म खुला है: जो बदलना है बदलें, फिर जमा करें।"
 
-#: .\onboarding\views.py:349
+#: .\onboarding\views.py:352
 msgid "New expiry date saved."
 msgstr "नई समाप्ति तिथि सहेजी गई।"
 
-#: .\onboarding\views.py:361
+#: .\onboarding\views.py:364
 msgid "Every stage ran again."
 msgstr "हर चरण फिर से चला।"
 
-#: .\onboarding\views.py:362
+#: .\onboarding\views.py:365
 msgid "Every check runs again once everything on your list is in."
 msgstr "आपकी सूची की हर चीज़ आ जाने पर हर जाँच फिर से चलती है।"
 
-#: .\onboarding\views.py:375
+#: .\onboarding\views.py:378
 msgid "Waiting for your details and documents."
 msgstr "आपके विवरण और दस्तावेज़ों का इंतज़ार है।"
 
-#: .\onboarding\views.py:376
+#: .\onboarding\views.py:379
 msgid "Details in. Waiting for your documents."
 msgstr "विवरण मिल गया। आपके दस्तावेज़ों का इंतज़ार है।"
 
-#: .\onboarding\views.py:377
+#: .\onboarding\views.py:380
 msgid "A few things need fixing. They're listed below, and we've emailed you a link to fix them."
 msgstr "कुछ चीज़ें ठीक करनी हैं। वे नीचे दी गई हैं, और हमने उन्हें ठीक करने का लिंक आपको ईमेल कर दिया है।"
 
-#: .\onboarding\views.py:378
+#: .\onboarding\views.py:381
 msgid "Our team is checking a few details. Nothing is needed from you."
 msgstr "हमारी टीम कुछ विवरण जाँच रही है। आपको कुछ करने की ज़रूरत नहीं है।"
 
-#: .\onboarding\views.py:379
+#: .\onboarding\views.py:382
 msgid "Approved. Every check passed."
 msgstr "स्वीकृत। हर जाँच पास हुई।"
 
-#: .\onboarding\views.py:380
+#: .\onboarding\views.py:383
 msgid "We can't onboard this vendor. We've emailed you."
 msgstr "हम इस विक्रेता को ऑनबोर्ड नहीं कर सकते। हमने आपको ईमेल किया है।"
 
-#: .\onboarding\views.py:381
+#: .\onboarding\views.py:384
 msgid "Closed: we didn't hear back in time."
 msgstr "बंद: हमें समय पर आपका जवाब नहीं मिला।"
 
-#: .\onboarding\views.py:384
+#: .\onboarding\views.py:387
 msgid "Approved. A document is due for renewal: enter its new expiry date and reply to our email with the new file."
 msgstr "स्वीकृत। एक दस्तावेज़ का नवीनीकरण होना है: उसकी नई समाप्ति तिथि दर्ज करें और नई फ़ाइल के साथ हमारे ईमेल का जवाब दें।"
 
-#: .\onboarding\views.py:388
+#: .\onboarding\views.py:391
 msgid "Intake"
 msgstr "प्राप्ति"
 
-#: .\onboarding\views.py:388
+#: .\onboarding\views.py:391
 msgid "Completeness"
 msgstr "पूर्णता"
 
-#: .\onboarding\views.py:388
+#: .\onboarding\views.py:391
 msgid "Format"
 msgstr "प्रारूप"
 
-#: .\onboarding\views.py:389
+#: .\onboarding\views.py:392
 msgid "Cross-field"
 msgstr "आपसी मिलान"
 
-#: .\onboarding\views.py:389 .\templates\vendor\form.html:97
+#: .\onboarding\views.py:392 .\templates\vendor\form.html:97
 msgid "Documents"
 msgstr "दस्तावेज़"
 
-#: .\onboarding\views.py:389
+#: .\onboarding\views.py:392
 msgid "Risk"
 msgstr "जोखिम"
 
-#: .\onboarding\views.py:402
+#: .\onboarding\views.py:405
 msgid "Passed"
 msgstr "पास"
 
-#: .\onboarding\views.py:402
+#: .\onboarding\views.py:405
 msgid "Fix"
 msgstr "ठीक करें"
 
-#: .\onboarding\views.py:403
+#: .\onboarding\views.py:406
 msgid "Checked"
 msgstr "जाँचा गया"
 
-#: .\onboarding\views.py:403 .\onboarding\views.py:430
+#: .\onboarding\views.py:406 .\onboarding\views.py:433
 #: .\templates\vendor\status.html:43
 msgid "Waiting"
 msgstr "इंतज़ार"
 
-#: .\onboarding\views.py:408
+#: .\onboarding\views.py:411
 msgid "No checks at this stage yet."
 msgstr "इस चरण में अभी कोई जाँच नहीं हुई।"
 
-#: .\onboarding\views.py:411
+#: .\onboarding\views.py:414
 msgid "Waiting for your form."
 msgstr "आपके फ़ॉर्म का इंतज़ार है।"
 
-#: .\onboarding\views.py:412
+#: .\onboarding\views.py:415
 msgid "Runs when your documents arrive."
 msgstr "आपके दस्तावेज़ आने पर चलेगा।"
 
-#: .\onboarding\views.py:412
+#: .\onboarding\views.py:415
 msgid "Waiting."
 msgstr "इंतज़ार है।"
 
-#: .\onboarding\views.py:414
+#: .\onboarding\views.py:417
 msgid "Checked."
 msgstr "जाँचा गया।"
 
-#: .\onboarding\views.py:418
+#: .\onboarding\views.py:421
 msgid "Passed."
 msgstr "पास हुआ।"
 
-#: .\onboarding\views.py:428
+#: .\onboarding\views.py:431
 msgid "Decision"
 msgstr "निर्णय"
 
-#: .\onboarding\views.py:431
+#: .\onboarding\views.py:434
 msgid "Decided once your details and documents are in."
 msgstr "आपके विवरण और दस्तावेज़ आने पर तय होगा।"
 
-#: .\onboarding\views.py:445
+#: .\onboarding\views.py:448
 msgid "We couldn't check for new email just now. Try again in a minute."
 msgstr "हम अभी नए ईमेल नहीं देख पाए। एक मिनट बाद फिर कोशिश करें।"
 
-#: .\onboarding\views.py:450
+#: .\onboarding\views.py:453
 msgid "New email received."
 msgstr "नया ईमेल मिला।"
 
-#: .\onboarding\views.py:506
+#: .\onboarding\views.py:509
 msgid "That question is already answered or has expired."
 msgstr "इस सवाल का जवाब पहले ही दिया जा चुका है या इसकी समय-सीमा बीत गई है।"
 
-#: .\onboarding\views.py:510
+#: .\onboarding\views.py:513
 #, python-format
 msgid "Thanks. The files from %(sender)s are now with your documents."
 msgstr "धन्यवाद। %(sender)s की फ़ाइलें अब आपके दस्तावेज़ों में हैं।"
 
-#: .\onboarding\views.py:513
+#: .\onboarding\views.py:516
 #, python-format
 msgid "Thanks for telling us. We won't use the files from %(sender)s, and our team will check your onboarding."
 msgstr "बताने के लिए धन्यवाद। हम %(sender)s की फ़ाइलों का उपयोग नहीं करेंगे, और हमारी टीम आपकी ऑनबोर्डिंग जाँचेगी।"
 
-#: .\onboarding\views.py:549
+#: .\onboarding\views.py:552
 msgid "Your onboarding is finished, so documents can't change now."
 msgstr "आपकी ऑनबोर्डिंग पूरी हो चुकी है, इसलिए अब दस्तावेज़ नहीं बदल सकते।"
 
-#: .\onboarding\views.py:552
+#: .\onboarding\views.py:555
 msgid "No document type changed."
 msgstr "किसी दस्तावेज़ का प्रकार नहीं बदला।"
 
-#: .\onboarding\views.py:554
+#: .\onboarding\views.py:557
 msgid "Document types saved."
 msgstr "दस्तावेज़ों के प्रकार सहेजे गए।"
 

@@ -20,7 +20,7 @@ _TRACKER_VIEW = frozenset(
     f"onboarding.view_{model}"
     for model in (
         "vendor", "submission", "checkresult", "decision", "document",
-        "emaillog", "resubmissionrequest", "auditevent", "senderhold",
+        "emaillog", "resubmissionrequest", "auditevent", "senderhold", "referencelist",
     )
 )
 

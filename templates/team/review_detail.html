@@ -19,6 +19,7 @@ Context from team_views.review_detail.
     <dl class="pairs small">
       <dt>Invited</dt><dd>{{ vendor.invited_email }}</dd>
       {% if submission %}<dt>Run</dt><dd><a href="{% url 'step_through' vendor.reference submission.version %}">Run {{ submission.version }}</a> · {{ submission.kind|run_label }}</dd>{% endif %}
+      {% if bank %}<dt>IFSC</dt><dd><span class="mono">{{ bank.ifsc }}</span><br>{% if bank.place %}{{ bank.place }}{% if bank.micr %} · <span class="mono">MICR {{ bank.micr }}</span>{% endif %}{% else %}<span class="secondary">{{ bank.missing }}</span>{% endif %}{% if bank.list %}<br><span class="mono secondary">{{ bank.list }}</span>{% endif %}</dd>{% endif %}
       <dt>In review</dt><dd class="mono">{{ since|date:"j M, H:i"|default:"—" }}</dd>
       <dt>Flags</dt><dd class="mono">{{ flags|length }}</dd>
     </dl>

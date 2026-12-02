@@ -11,6 +11,7 @@ from .models import (
     Decision,
     Document,
     EmailLog,
+    ReferenceList,
     ResubmissionRequest,
     SenderHold,
     StagedCorrection,
@@ -169,6 +170,14 @@ class SenderHoldAdmin(ReadOnlyAdmin):
 
     list_display = ("vendor", "sender", "status", "created_at", "decided_at")
     list_filter = ("status",)
+
+
+@admin.register(ReferenceList)
+class ReferenceListAdmin(ReadOnlyAdmin):
+    """Reference list versions (#88); only refresh_lists and the daily job write them."""
+
+    list_display = ("kind", "source_version", "published_on", "rows", "status", "created_at", "checked_at")
+    list_filter = ("kind", "status")
 
 
 @admin.register(AuditEvent)
