@@ -32,7 +32,11 @@ def test_kpis(loaded):
 def test_rows_name_the_stage_and_reason(loaded):
     rows = {row.vendor.pk: row for row in tracker.rows(Vendor.objects.all())}
     clean = rows[loaded["clean"].pk]
-    assert clean.stage == "6/6 RISK" and clean.reason == f"All {len(engine.REGISTRY)} checks passed." and clean.inactive
+    na = loaded["clean"].submissions.get().check_results.filter(outcome="na").count()
+    assert na  # e.g. FORMAT_TAX_ID: India uses PAN and GSTIN (#92)
+    applied = len(engine.REGISTRY) - na
+    assert clean.stage == "6/6 RISK" and clean.reason == f"All {applied} checks that applied passed; {na} not applicable."
+    assert clean.inactive
     edge1 = rows[loaded["edge1_pan_gstin"].pk]
     assert edge1.stage == "4/6 CROSS-FIELD" and "carries PAN" in edge1.reason
     edge3 = rows[loaded["edge3_bank_swap"].pk]

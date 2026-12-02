@@ -1,6 +1,7 @@
 """Stage 3 · Cross-field: do the fields agree with each other?
 
-Each check compares only well-formed values; a malformed one is stage 2's fix.
+Each check compares only well-formed values; a malformed one is stage 2's fix, and with
+nothing to compare the check is n/a.
 """
 
 from django.utils import translation
@@ -9,7 +10,7 @@ from django_countries import countries
 
 from ...models import Stage, Submission
 from .. import validators as v
-from ..engine import check, fix, passed, review
+from ..engine import check, fix, na, passed, review
 from ..names import names_match, normalise
 from ..packs import GSTIN, IBAN_COUNTRIES, INDIA, INDIA_STATES, PAN
 
@@ -28,10 +29,10 @@ PAN_ENTITY_LETTER = {
 def cross_pan_gstin(ctx):
     """Edge case 1: both pass format, but characters 3–12 of the GSTIN are not the declared PAN."""
     if ctx.pack is not INDIA:
-        return passed("Not applicable: no PAN/GSTIN outside India.")
+        return na("Not applicable: no PAN/GSTIN outside India.")
     pan, gstin = ctx.tax(PAN), ctx.tax(GSTIN)
     if not (v.is_pan(pan) and v.gstin_pattern_ok(gstin)):
-        return passed("Nothing to compare: PAN or GSTIN missing or malformed (stages 1–2 flag it).")
+        return na("Nothing to compare: PAN or GSTIN missing or malformed (stages 1–2 flag it).")
     embedded = gstin[2:12]
     if embedded != pan:
         return review(
@@ -44,11 +45,11 @@ def cross_pan_gstin(ctx):
 @check("CROSS_GSTIN_STATE", Stage.CROSS_FIELD, title="GSTIN state code matches the address state")
 def cross_gstin_state(ctx):
     if ctx.pack is not INDIA:
-        return passed("Not applicable outside India.")
+        return na("Not applicable outside India.")
     gstin, state = ctx.tax(GSTIN), ctx.submission.state_region
     code = INDIA_STATES.get(state)
     if not v.gstin_pattern_ok(gstin) or code is None:
-        return passed("Nothing to compare: GSTIN or state missing or malformed.")
+        return na("Nothing to compare: GSTIN or state missing or malformed.")
     if gstin[:2] != code:
         gst_state = next((name for name, c in INDIA_STATES.items() if c == gstin[:2]), gstin[:2])
         return fix(
@@ -64,11 +65,11 @@ def cross_gstin_state(ctx):
 @check("CROSS_PAN_ENTITY", Stage.CROSS_FIELD, title="PAN 4th letter matches the entity type")
 def cross_pan_entity(ctx):
     if ctx.pack is not INDIA:
-        return passed("Not applicable outside India.")
+        return na("Not applicable outside India.")
     pan, entity = ctx.tax(PAN), ctx.submission.entity_type
     expected = PAN_ENTITY_LETTER.get(entity)
     if not v.is_pan(pan) or expected is None:
-        return passed("Nothing to compare: PAN malformed, or entity type has no fixed PAN letter.")
+        return na("Nothing to compare: PAN malformed, or entity type has no fixed PAN letter.")
     if pan[3] != expected:
         return fix(
             _("For the entity type “%(entity)s”, the 4th letter of the PAN is %(expected)s, but yours is "
@@ -86,7 +87,7 @@ def cross_holder_name(ctx):
     sub = ctx.submission
     holder = sub.account_holder_name
     if not holder or not sub.legal_name:
-        return passed("Nothing to compare (stage 1 asks for the names).")
+        return na("Nothing to compare (stage 1 asks for the names).")
     if names_match(holder, sub.legal_name) or (sub.trade_name and names_match(holder, sub.trade_name)):
         return passed(f"Holder {holder!r} matches after normalising ({normalise(holder)!r}).",
                       holder=holder, normalised=normalise(holder))
@@ -111,12 +112,12 @@ def cross_pan_name(ctx):
     """
     sub = ctx.submission
     if ctx.pack is not INDIA:
-        return passed("Not applicable: no PAN outside India.")
+        return na("Not applicable: no PAN outside India.")
     if sub.entity_type not in PAN_NAMED_ENTITIES:
-        return passed("Not applicable: an individual's or proprietor's PAN carries the surname.")
+        return na("Not applicable: an individual's or proprietor's PAN carries the surname.")
     pan, name = ctx.tax(PAN), normalise(sub.legal_name)
     if not v.is_pan(pan) or not name or not name[0].isalpha():
-        return passed("Nothing to compare: PAN malformed or legal name blank or not starting with a letter.")
+        return na("Nothing to compare: PAN malformed or legal name blank or not starting with a letter.")
     pan_letter, name_letter = pan[4], name[0].upper()
     if pan_letter != name_letter:
         return review(
@@ -162,7 +163,7 @@ def cross_bank_country(ctx):
     """The IBAN prefix and the bank identifier must point to the declared bank country (issue 4.8)."""
     sub = ctx.submission
     if not sub.bank_country:
-        return passed("Nothing to compare: no bank country (stage 1 asks for it).")
+        return na("Nothing to compare: no bank country (stage 1 asks for it).")
     wrong = [(c, what, f) for c, what, f in _bank_points_to(sub) if c != sub.bank_country]
     if wrong:
         country, what, _field = wrong[0]
@@ -177,7 +178,7 @@ def cross_bank_country(ctx):
         )
     named = _bank_points_to(sub)
     if not named:
-        return passed(f"Bank country {sub.bank_country}; no detail names another country.")
+        return na(f"Nothing to compare: bank country {sub.bank_country}, but no bank detail names a country.")
     return passed(f"{', '.join(w for _, w, _ in named)} match bank country {sub.bank_country}.")
 
 
@@ -186,7 +187,7 @@ def cross_bank_abroad(ctx):
     """An account abroad is a classic way to redirect payments: a person looks (issue 4.8)."""
     sub = ctx.submission
     if not sub.bank_country or not sub.country:
-        return passed("Nothing to compare: country of registration or bank country missing.")
+        return na("Nothing to compare: country of registration or bank country missing.")
     if sub.bank_country != sub.country:
         return review(
             f"Bank account in {sub.bank_country} ({_country_en(sub.bank_country)}) for a company registered in "

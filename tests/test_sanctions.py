@@ -52,7 +52,7 @@ def test_a_near_name_is_not_a_hit(db):
 def test_with_no_sanctions_list_the_names_are_not_screened(db):
     clear_lists(ReferenceList.Kind.OFAC)
     _, result = screen(legal_name="Zephyr Northwind Trading Co Ltd")
-    assert result.outcome == Outcome.PASS
+    assert result.outcome == Outcome.NA
     assert result.internal_note == "Not screened: no sanctions list imported."
 
 

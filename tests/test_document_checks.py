@@ -228,7 +228,7 @@ def test_unreadable_documents_are_not_applicable_with_the_reason(vendor, fake_gm
     files = {"PAN_a.png": png + b"1", "GST_a.png": png + b"2", "BANK_a.png": png + b"3"}
     results = run(vendor, fake_gmail, india(), files)
     for code in ("DOC_TYPE_MATCH", "DOC_DETAILS_MATCH", "DOC_IDS_MATCH"):
-        assert results[code].outcome == Outcome.PASS and results[code].internal_note.startswith("Not applicable")
+        assert results[code].outcome == Outcome.NA and results[code].internal_note.startswith("Not applicable")
         assert results[code].evidence["not_read"]["PAN"].startswith("OCR not available")
 
 

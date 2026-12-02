@@ -14,7 +14,7 @@ from django.utils.translation import gettext as _
 
 from ...models import DocumentType, Outcome, Stage
 from ...reader import compare
-from ..engine import Result, check, passed, review
+from ..engine import Result, check, na, passed, review
 from ..packs import CERTIFICATE_TYPES, EDITORS
 
 RENEWAL_WINDOW = timedelta(days=30)
@@ -48,7 +48,9 @@ def doc_expiry(ctx):
         return Result(Outcome.FIX, " ".join(fixes), "; ".join(notes) + ".", fields, evidence)
     if warnings:
         return Result(Outcome.WARN, " ".join(warnings), "; ".join(notes) + ".", [], evidence)
-    dated = ", ".join(f"{t} until {d}" for t, d in evidence.items()) or "none needs a date"
+    if not evidence:
+        return na("Not applicable: no document in use needs an expiry date.")
+    dated = ", ".join(f"{t} until {d}" for t, d in evidence.items())
     return passed(f"Every dated document is valid for 30+ days ({dated}).", **evidence)
 
 
@@ -82,7 +84,9 @@ def doc_reused(ctx):
     if messages:
         return Result(Outcome.FIX, " ".join(messages), "Same file sent as more than one document: "
                       + "; ".join(notes) + ".", fields, evidence)
-    return passed(f"Each of the {len(ctx.documents)} document(s) in use is a different file.")
+    if len(ctx.documents) < 2:
+        return na(f"Nothing to compare: {len(ctx.documents)} document in use.")
+    return passed(f"Each of the {len(ctx.documents)} documents in use is a different file.")
 
 
 def _label(ctx, doc_type) -> str:
@@ -142,7 +146,7 @@ def _mark_prefilled(ctx, rows) -> int:
 
 
 def _compared(rows, not_read, *, problems, what, nothing, ctx=None):
-    """Review on ``problems`` (rows), else pass; "Not applicable" when nothing was compared."""
+    """Review on ``problems`` (rows), else pass; n/a when nothing was compared."""
     prefilled = _mark_prefilled(ctx, rows) if ctx is not None else 0
     evidence = {"matches": rows}
     if not_read:
@@ -152,7 +156,7 @@ def _compared(rows, not_read, *, problems, what, nothing, ctx=None):
         return review(f"{what} differ from the documents: {_described(problems)}.",
                       fields=list(dict.fromkeys(r["field"] for r in problems)), **evidence)
     if not rows:
-        return passed(f"Not applicable: {nothing}{f' ({unread})' if unread else ''}.", **evidence)
+        return na(f"Not applicable: {nothing}{f' ({unread})' if unread else ''}.", **evidence)
     matched = [r for r in rows if r["result"] == compare.MATCH]
     note = f"{len(matched)} of {len(rows)} compared as declared: " + ", ".join(r["label"] for r in matched) + "."
     unfound = [r["label"] for r in rows if r["result"] == compare.NOT_FOUND]
@@ -237,7 +241,7 @@ def doc_type_match(ctx):
     if warnings:
         return Result(Outcome.WARN, " ".join(warnings), "; ".join(notes) + ".", [], evidence)
     if not found:
-        return passed(f"Not applicable: no document read{f' ({_unread(not_read)})' if not_read else ''}.", **evidence)
+        return na(f"Not applicable: no document read{f' ({_unread(not_read)})' if not_read else ''}.", **evidence)
     note = f"{len(found)} document(s) read as their type: " + ", ".join(t for t, _d, _r in found) + "."
     if notes:
         note += " " + "; ".join(notes) + "."
@@ -280,8 +284,8 @@ def doc_cross_match(ctx):
     pan, gst = readings.get("PAN"), readings.get("GST")
     evidence = {"not_read": not_read} if not_read else {}
     if not (pan and gst and pan.ids("PAN") and gst.ids("GSTIN")):
-        return passed("Not applicable: needs the PAN card and the GST certificate read, each with its number.",
-                      **evidence)
+        return na("Not applicable: needs the PAN card and the GST certificate read, each with its number.",
+                  **evidence)
     inside = [g[2:12] for g in gst.ids("GSTIN")]
     row = {"doc_type": "PAN", "field": "tax_ids.PAN",
            "label": "PAN card · PAN vs the PAN inside the GST certificate's GSTIN",
@@ -316,5 +320,5 @@ def doc_metadata(ctx):
         return review(f"Certificate saved by an editor: {described}.",
                       fields=[f"documents.{t}" for t, _d, _e in flagged], **evidence)
     if not checked:
-        return passed("Not applicable: no certificate PDF with producer metadata read.", **evidence)
+        return na("Not applicable: no certificate PDF with producer metadata read.", **evidence)
     return passed(f"{len(checked)} certificate(s) not saved by an editor: {', '.join(checked)}.", **evidence)

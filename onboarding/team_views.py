@@ -27,7 +27,7 @@ from . import access, analytics, archive, clock, expected, intake, invites, pipe
 from . import views as vendor_views
 from .audit import record
 from .forms import InviteForm, ReviewForm
-from .models import AccessToken, ArchiveEntry, AuditEvent, Decision, EmailLog, Submission, Vendor
+from .models import AccessToken, ArchiveEntry, AuditEvent, Decision, EmailLog, Outcome, Submission, Vendor
 from .rules import engine
 from .rules.packs import tax_value
 
@@ -215,7 +215,7 @@ def step_through(request, reference, version):
             note = f"{len(checks)} check{'s' if len(checks) != 1 else ''} · {duration} µs"
             if pending:
                 note += f" · {pending} waiting for documents"
-        label = {"none": "—", "waiting": "Waiting"}.get(node, node.capitalize())
+        label = {"none": "—", "waiting": "Waiting", "na": "N/A"}.get(node, node.capitalize())
         steps.append({"index": index, "counter": view.counter, "name": view.stage.label, "node": node,
                       "label": label, "note": note, "href": f"{base}?stage={index}"})
         panels.append({"index": index, "counter": f"{view.counter} {view.stage.label.upper()}", "name": view.stage.label,
@@ -249,7 +249,7 @@ def step_through(request, reference, version):
         "next_href": f"{base}?stage={selected + 1}" if selected < rail.DECISION else "",
         "decision": decision,
         "check_count": len(results),
-        "outcome_counts": {o: sum(c["outcome"] == o for c in results) for o in ("pass", "warn", "fix", "review", "reject")},
+        "outcome_counts": {o: sum(c["outcome"] == o for c in results) for o in Outcome.values},
         "total_us": sum(c["duration_us"] for c in results),
         "changes": version_changes(submission) if submission.version > 1 else [],
     })

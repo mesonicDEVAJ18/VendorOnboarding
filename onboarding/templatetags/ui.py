@@ -138,6 +138,12 @@ RUN_LABELS = {
 
 
 @register.filter
+def outcome_label(outcome) -> str:
+    """A check outcome as shown on team pages: "n/a" for not applicable (#92), else the value."""
+    return "n/a" if str(outcome) == "na" else str(outcome)
+
+
+@register.filter
 def run_label(kind) -> str:
     """What started a verification run, from Submission.kind."""
     return RUN_LABELS.get(str(kind), str(kind).replace("_", " ").capitalize())

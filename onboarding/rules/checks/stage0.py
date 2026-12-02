@@ -5,7 +5,7 @@ from django.utils.translation import gettext as _
 
 from ...models import Stage
 from ...reader import sniff
-from ..engine import check, fix, passed, review
+from ..engine import check, fix, na, passed, review
 
 
 @check("INTAKE_SENDER", Stage.INTAKE, title="Email matched by reference and sender", needs_documents=True)
@@ -54,8 +54,9 @@ def intake_file_types(ctx):
             f"No document type in the file name: {names}.",
             fields=["documents"], files=[d.filename for d in ctx.unrecognised],
         )
-    types = ", ".join(sorted(ctx.documents)) or "none"
-    return passed(f"Every file's type is known: {types}.")
+    if not ctx.documents:
+        return na("Nothing to identify: no file in use.")
+    return passed(f"Every file's type is known: {', '.join(sorted(ctx.documents))}.")
 
 
 @check("INTAKE_FILE_CONTENT", Stage.INTAKE, title="Attachments are real PDF, JPEG or PNG files", needs_documents=True)
@@ -93,6 +94,8 @@ def intake_file_content(ctx):
             "Unusable file(s): " + "; ".join(notes) + ".",
             fields=list(dict.fromkeys(fields)), **evidence,
         )
+    if not evidence:
+        return na("Nothing to inspect: no file in use" + (f" was inspected at intake ({', '.join(skipped)})" if skipped else "") + ".")
     note = f"{len(evidence)} file(s) are PDF, JPEG or PNG, not empty and within {limit // (1024 * 1024)} MB."
     if skipped:
         note += f" Not inspected at intake: {', '.join(skipped)}."

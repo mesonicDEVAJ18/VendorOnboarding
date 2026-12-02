@@ -214,7 +214,7 @@ class Problems:
 
 
 def _vendors_with(codes) -> set[int]:
-    return set(CheckResult.objects.filter(code__in=codes).exclude(outcome__in=(Outcome.PASS, Outcome.WARN))
+    return set(CheckResult.objects.filter(code__in=codes).exclude(outcome__in=(Outcome.PASS, Outcome.NA, Outcome.WARN))
                .values_list("submission__vendor", flat=True))
 
 

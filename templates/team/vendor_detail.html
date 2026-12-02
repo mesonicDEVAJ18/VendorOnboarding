@@ -69,7 +69,7 @@ resubmission requests (3.3), documents (hashes only), emails and the audit trail
           <tr>
             <td class="name"><a href="{% url 'step_through' vendor.reference v.submission.version %}">Run {{ v.submission.version }}</a><div class="small secondary mono">{{ v.submission.created_at|date:"j M, H:i" }}</div></td>
             <td class="small"><span class="ink">{{ v.submission.kind|run_label }}</span><div class="secondary">{{ v.submission.changed_fields|join:", "|truncatechars:90|default:"No field changed" }}</div></td>
-            <td class="mono">{{ v.checks }} · {{ v.counts.pass }} pass{% if v.counts.warn %} · {{ v.counts.warn }} warn{% endif %}{% if v.counts.fix %} · {{ v.counts.fix }} fix{% endif %}{% if v.counts.review %} · {{ v.counts.review }} review{% endif %}{% if v.counts.reject %} · {{ v.counts.reject }} reject{% endif %}</td>
+            <td class="mono">{{ v.checks }} · {{ v.counts.pass }} pass{% if v.counts.na %} · {{ v.counts.na }} n/a{% endif %}{% if v.counts.warn %} · {{ v.counts.warn }} warn{% endif %}{% if v.counts.fix %} · {{ v.counts.fix }} fix{% endif %}{% if v.counts.review %} · {{ v.counts.review }} review{% endif %}{% if v.counts.reject %} · {{ v.counts.reject }} reject{% endif %}</td>
             <td>{% if v.decision %}{% status_pill v.decision.status %}{% else %}<span class="secondary small">Waiting for documents</span>{% endif %}</td>
           </tr>
           {% endfor %}

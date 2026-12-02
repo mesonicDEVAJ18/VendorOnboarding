@@ -150,7 +150,7 @@ def test_unread_files_are_not_applicable_with_the_reason(vendor, fake_gmail, no_
     form_in(vendor)
     deliver(fake_gmail, vendor, {"PAN_a.png": PNG + b"p", "GST_a.pdf": b"%PDF-1.4 g", "BANK_a.png": PNG + b"b"})
     check = result(vendor)
-    assert check.outcome == Outcome.PASS and check.internal_note.startswith("Not applicable")
+    assert check.outcome == Outcome.NA and check.internal_note.startswith("Not applicable")
     assert check.evidence["not_read"]["PAN"].startswith("OCR not available")
     assert "not a readable PDF" in check.evidence["not_read"]["GST"]
 

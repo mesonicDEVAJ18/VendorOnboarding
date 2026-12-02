@@ -87,7 +87,7 @@ def test_documents_never_inspected_are_skipped(vendor):
     from onboarding.rules import engine
     engine.run(form_in(vendor), trigger="test")
     result = latest_result(vendor)
-    assert result.outcome == Outcome.PASS and "Not inspected at intake" in result.internal_note
+    assert result.outcome == Outcome.NA and "was inspected at intake (BANK.pdf, GST.pdf, PAN.pdf)" in result.internal_note
 
 
 def test_vendor_message_is_translated(vendor, fake_gmail):

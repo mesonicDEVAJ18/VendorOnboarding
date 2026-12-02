@@ -144,7 +144,8 @@ def test_only_the_other_vendors_latest_version_counts(db):
 def test_blank_details_pass_as_not_applicable(db):
     vendor = make_vendor(**india(1, account_number="", account_number_confirm="", tax_ids=[]))
     found = results(vendor)
-    assert found["RISK_DUPLICATE_BANK"].outcome == Outcome.PASS
+    assert found["RISK_DUPLICATE_BANK"].outcome == Outcome.NA
+    assert found["RISK_DUPLICATE_TAX_ID"].outcome == Outcome.NA
     assert found["RISK_DUPLICATE_TAX_ID"].internal_note.startswith("Not applicable")
 
 

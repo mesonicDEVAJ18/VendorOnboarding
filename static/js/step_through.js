@@ -17,7 +17,7 @@
   var play = root.querySelector("[data-step-play]");
   var position = root.querySelector("[data-step-position]");
   var hint = root.querySelector("[data-step-hint]");
-  var passable = ["pass", "warn", "fix", "review", "reject", "checked", "none", "decided"];
+  var passable = ["pass", "na", "warn", "fix", "review", "reject", "checked", "none", "decided"];
   var selected = parseInt(root.getAttribute("data-selected"), 10) || 0;
   var timer = null;
 

@@ -4,7 +4,7 @@ Every check is a named, registered function. ``run()`` runs **every** check, in
 stage order, on the **complete** submission (AGENTS.md invariants 1 and 3), stores
 one ``CheckResult`` per check, then decides the status:
 
-    reject  > review > fix > approved      (warn counts as a pass)
+    reject  > review > fix > approved      (warn and n/a count as a pass)
 
 Writing a check::
 
@@ -49,6 +49,15 @@ class Result:
 
 def passed(note="", **evidence) -> Result:
     return Result(Outcome.PASS, internal_note=note, evidence=evidence)
+
+
+def na(reason, **evidence) -> Result:
+    """Not applicable: the check had nothing to test (another pack, a blank value, nothing read).
+
+    Its own outcome, so "checked and fine" never looks like "not checked" (#92). It counts as
+    a pass when the status is decided. ``reason`` says why, for the team.
+    """
+    return Result(Outcome.NA, internal_note=reason, evidence=evidence)
 
 
 def warn(vendor_message, note, *, fields=(), **evidence) -> Result:
@@ -313,7 +322,7 @@ def after_decision(vendor, decision):
 # --- Reading results (status page, tracker, step-through) --------------------------------
 
 STAGE_ORDER = [Stage(value) for value in sorted(Stage.values)]
-SEVERITY = {Outcome.PASS: 0, Outcome.WARN: 1, Outcome.FIX: 2, Outcome.REVIEW: 3, Outcome.REJECT: 4}
+SEVERITY = {Outcome.NA: -1, Outcome.PASS: 0, Outcome.WARN: 1, Outcome.FIX: 2, Outcome.REVIEW: 3, Outcome.REJECT: 4}
 
 
 @dataclass
@@ -329,7 +338,10 @@ class StageView:
 
     @property
     def outcome(self) -> str | None:
-        """The stage's worst outcome, or None while waiting or without checks."""
+        """The stage's worst outcome, or None while waiting or without checks.
+
+        N/A ranks below pass: a stage with a pass and an n/a shows pass; only a stage where
+        every check was n/a shows n/a."""
         if not self.results:
             return None
         return max((r.outcome for r in self.results), key=lambda o: SEVERITY[o])

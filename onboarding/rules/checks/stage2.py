@@ -1,6 +1,6 @@
 """Stage 2 · Format: tax IDs, bank identifier, account number, email and phone.
 
-A blank value passes here ("nothing to check"): stage 1 already asks for it, and
+A blank value is n/a here ("nothing to check"): stage 1 already asks for it, and
 the vendor gets one fix item per problem, not two.
 """
 
@@ -8,12 +8,12 @@ from django.utils.translation import gettext as _
 
 from ...models import ReferenceList, Stage
 from .. import validators as v
-from ..engine import check, fix, passed
+from ..engine import check, fix, na, passed
 from ..packs import GSTIN, IBAN_COUNTRIES, INDIA, PAN, TAX_ID
 
 
 def _not_applicable(why):
-    return passed(f"Not applicable: {why}.")
+    return na(f"Not applicable: {why}.")
 
 
 @check("FORMAT_PAN", Stage.FORMAT, title="PAN format")
@@ -22,7 +22,7 @@ def format_pan(ctx):
         return _not_applicable("PAN is for the India pack")
     pan = ctx.tax(PAN)
     if not pan:
-        return passed("No PAN to check (stage 1 asks for it).")
+        return na("No PAN to check (stage 1 asks for it).")
     if not v.is_pan(pan):
         return fix(
             _("Your PAN should be 10 characters: 5 letters, 4 digits, 1 letter (like ABCDE1234F)."),
@@ -37,7 +37,7 @@ def format_gstin(ctx):
         return _not_applicable("GSTIN is for the India pack")
     gstin = ctx.tax(GSTIN)
     if not gstin:
-        return passed("No GSTIN to check" + ("" if ctx.submission.gst_registered else " (not GST-registered)") + ".")
+        return na("No GSTIN to check" + ("" if ctx.submission.gst_registered else " (not GST-registered)") + ".")
     if not v.gstin_pattern_ok(gstin):
         return fix(
             _("Your GSTIN should be 15 characters, like 27ABCDE1234F1Z5."),
@@ -59,7 +59,7 @@ def format_tax_id(ctx):
         return _not_applicable("India uses PAN and GSTIN")
     value = ctx.tax(TAX_ID)
     if not value:
-        return passed("No tax ID to check (stage 1 asks for it).")
+        return na("No tax ID to check (stage 1 asks for it).")
     if not v.is_tax_id(value):
         return fix(
             _("Your tax ID should use English letters and digits only (4 to 30 characters)."),
@@ -73,7 +73,7 @@ def format_bank_id(ctx):
     sub = ctx.submission
     kind, value = sub.bank_id_type, sub.bank_id_value
     if not kind or not value:
-        return passed("No bank identifier to check (stage 1 asks for it).")
+        return na("No bank identifier to check (stage 1 asks for it).")
     if kind not in ctx.pack.bank_id_types:
         allowed = ", ".join(t.upper() for t in ctx.pack.bank_id_types)
         return fix(
@@ -120,7 +120,7 @@ def format_account_number(ctx):
     sub = ctx.submission
     number = sub.account_number
     if not number:
-        return passed("No account number to check (stage 1 asks for it).")
+        return na("No account number to check (stage 1 asks for it).")
     if sub.bank_country in IBAN_COUNTRIES:
         if not v.is_iban(number):
             return fix(
@@ -149,7 +149,7 @@ def format_account_number(ctx):
 def format_account_match(ctx):
     sub = ctx.submission
     if not sub.account_number or not sub.account_number_confirm:
-        return passed("Nothing to compare (stage 1 asks for both entries).")
+        return na("Nothing to compare (stage 1 asks for both entries).")
     if v.compact(sub.account_number) != v.compact(sub.account_number_confirm):
         return fix(
             _("The two account number entries don't match. Type it again in both boxes."),
@@ -162,7 +162,7 @@ def format_account_match(ctx):
 def format_email(ctx):
     email = ctx.submission.contact_email
     if not email:
-        return passed("No email to check (stage 1 asks for it).")
+        return na("No email to check (stage 1 asks for it).")
     if not v.is_email(email):
         return fix(_("The contact email isn't a valid address."), f"{email!r} is not an email address.",
                    fields=["contact_email"])
@@ -173,7 +173,7 @@ def format_email(ctx):
 def format_phone(ctx):
     phone = ctx.submission.phone
     if not phone:
-        return passed("No phone to check (stage 1 asks for it).")
+        return na("No phone to check (stage 1 asks for it).")
     if not v.is_phone(phone):
         return fix(
             _("Give the phone number in international format, starting with + and the country code "

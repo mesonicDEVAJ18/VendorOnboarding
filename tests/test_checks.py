@@ -26,7 +26,12 @@ def run(vendor, values, documents=samples.INDIA_DOCUMENTS):
 
 
 def outcomes(results):
-    return {code: r.outcome for code, r in results.items() if r.outcome != Outcome.PASS}
+    """Every outcome that isn't a pass or not applicable (#92)."""
+    return {code: r.outcome for code, r in results.items() if r.outcome not in (Outcome.PASS, Outcome.NA)}
+
+
+def not_applicable(results):
+    return {code for code, r in results.items() if r.outcome == Outcome.NA}
 
 
 def test_clean_indian_company_is_approved(vendor):
@@ -82,8 +87,8 @@ def test_missing_fields_and_documents_are_one_fix_each(vendor):
     assert fields.vendor_message == "Fill in: Legal name, Phone, GSTIN."
     docs = results["COMPLETE_DOCUMENTS"]
     assert docs.outcome == Outcome.FIX and docs.fields == ["documents.GST"] and "GST_" in docs.vendor_message
-    # Blank values aren't flagged twice by the format stage.
-    assert results["FORMAT_PHONE"].outcome == Outcome.PASS and results["FORMAT_GSTIN"].outcome == Outcome.PASS
+    # Blank values aren't flagged twice by the format stage: nothing to check there (#92).
+    assert results["FORMAT_PHONE"].outcome == Outcome.NA and results["FORMAT_GSTIN"].outcome == Outcome.NA
     assert vendor.status == S.ACTION_NEEDED
 
 
@@ -92,7 +97,7 @@ def test_not_gst_registered_needs_the_declaration_not_a_gstin(vendor):
                                    tax_ids=[{"type": "PAN", "value": samples.ACME_PAN}])
     results = run(vendor, values)
     assert results["COMPLETE_FIELDS"].fields == ["gst_declaration"]
-    assert results["CROSS_GSTIN_STATE"].outcome == Outcome.PASS
+    assert results["CROSS_GSTIN_STATE"].outcome == Outcome.NA
 
 
 def test_registration_number_required_for_companies_only(vendor):
@@ -152,7 +157,7 @@ def test_missing_required_expiry_is_a_fix(vendor):
 
 
 def test_optional_insurance_is_dated_only_when_sent(vendor, clock):
-    assert run(vendor, samples.india_company())["DOC_EXPIRY"].outcome == Outcome.PASS
+    assert run(vendor, samples.india_company())["DOC_EXPIRY"].outcome == Outcome.NA  # nothing to date
     other = Vendor.objects.create(name="B", invited_email="b@b.example")
     results = run(other, samples.india_company(), (*samples.INDIA_DOCUMENTS, "INSURANCE_policy.pdf"))
     assert results["DOC_EXPIRY"].outcome == Outcome.FIX
@@ -170,7 +175,7 @@ def test_clock_drives_expiry(vendor, clock):
     ("M/s. The Acme Co", "company", Outcome.PASS),  # prefixes ignored
     ("Zenith Technologies Pvt Ltd", "company", Outcome.REVIEW),  # someone else's PAN
     ("Zenith Partners LLP", "llp_partnership", Outcome.REVIEW),
-    ("3M India Ltd", "company", Outcome.PASS),  # not a letter: nothing to compare
+    ("3M India Ltd", "company", Outcome.NA),  # not a letter: nothing to compare
 ])
 def test_pan_5th_letter_is_the_names_initial(vendor, legal_name, entity, outcome):
     pan = samples.ACME_PAN if entity == "company" else "AAAFA1234F"
@@ -187,9 +192,10 @@ def test_pan_5th_letter_is_the_names_initial(vendor, legal_name, entity, outcome
 def test_pan_name_skips_individuals_and_other_countries(vendor):
     values = samples.india_company(entity_type="individual", legal_name="Zoya Khan",
                                    tax_ids=[{"type": "PAN", "value": "AAAPA1234F"}])
-    assert run(vendor, values)["CROSS_PAN_NAME"].internal_note.startswith("Not applicable")
+    result = run(vendor, values)["CROSS_PAN_NAME"]
+    assert result.outcome == Outcome.NA and result.internal_note.startswith("Not applicable")
     other = Vendor.objects.create(name="Beispiel", invited_email="b@example.com")
-    assert run(other, samples.german_gmbh(), samples.GENERIC_DOCUMENTS)["CROSS_PAN_NAME"].outcome == Outcome.PASS
+    assert run(other, samples.german_gmbh(), samples.GENERIC_DOCUMENTS)["CROSS_PAN_NAME"].outcome == Outcome.NA
 
 
 @pytest.mark.parametrize("changes, points_to", [

@@ -58,7 +58,10 @@ def row_for(vendor: Vendor, last_action=None) -> Row:
             reason = decision.notes
         return Row(vendor, stage_label(top.stage), reason, last_action, submission.version)
     warnings = sum(r.outcome == Outcome.WARN for r in results)
-    reason = f"All {len(results)} checks passed" + (f"; {warnings} warning(s)." if warnings else ".")
+    na = sum(r.outcome == Outcome.NA for r in results)
+    reason = (f"All {len(results) - na} checks that applied passed; {na} not applicable" if na
+              else f"All {len(results)} checks passed")
+    reason += f"; {warnings} warning(s)." if warnings else "."
     return Row(vendor, stage_label(STAGE_ORDER[-1]), reason, last_action, submission.version)
 
 

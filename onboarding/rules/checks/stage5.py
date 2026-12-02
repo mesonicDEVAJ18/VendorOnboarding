@@ -26,7 +26,7 @@ from django.db.models import Case, F, Func, Max, OuterRef, Subquery, Value, When
 from django.db.models.functions import Substr
 
 from ...models import Decision, Document, DocumentReading, ReferenceList, Stage, Submission, Vendor
-from ..engine import check, passed, reject, review
+from ..engine import check, na, passed, reject, review
 from ..packs import GSTIN, PAN, TAX_ID, tax_value
 
 # Another vendor's details count for duplicates while approved or in progress.
@@ -129,7 +129,7 @@ def duplicate_bank(ctx):
     """The same account number at the same bank on another approved or in-progress vendor."""
     s = ctx.submission
     if not s.account_number:
-        return passed("Not applicable: no bank account declared yet.")
+        return na("Not applicable: no bank account declared yet.")
     matches = _bank_matches(_others_latest(ctx.vendor), s)
     if matches:
         who = _who(matches)
@@ -157,7 +157,7 @@ def duplicate_tax_id(ctx):
         return reject(f"{'; '.join(notes)}.", fields=[f"tax_ids.{t}" for t in found], **evidence)
     declared = [t for t in (PAN, GSTIN, TAX_ID) if ctx.tax(t)]
     if not declared:
-        return passed("Not applicable: no tax ID declared yet.")
+        return na("Not applicable: no tax ID declared yet.")
     return passed(f"{' and '.join(declared)} belong to no other approved or in-progress vendor.")
 
 
@@ -167,6 +167,8 @@ def previously_rejected(ctx):
     started: someone re-applying under a new name (issue 4.11). Review, not reject: duplicates
     only reject against approved or in-progress vendors (invariant 10)."""
     s, pool = ctx.submission, _rejected_before(ctx.vendor)
+    if not s.account_number and not any(ctx.tax(t) for t in (PAN, GSTIN, TAX_ID)):
+        return na("Not applicable: no bank account or tax ID declared yet.")
     evidence, fields, notes = {}, [], []
     bank = _bank_matches(pool, s)
     if bank:
@@ -193,7 +195,7 @@ def document_reused(ctx):
     documents (issue 4.9). Held files on either side don't count."""
     mine = {d.sha256: d.filename for d in [*ctx.documents.values(), *ctx.unrecognised] if d.sha256}
     if not mine:
-        return passed("Not applicable: no document with a recorded hash.")
+        return na("Not applicable: no document with a recorded hash.")
     theirs = Document.objects.filter(sha256__in=mine, held=False).exclude(vendor=ctx.vendor).select_related("vendor")
     found = {}
     for document in theirs:
@@ -228,7 +230,7 @@ def document_ids_reused(ctx):
             if identifier.split(":", 1)[0] in REUSE_KINDS:
                 mine.setdefault(identifier, set()).add(document.filename)
     if not mine:
-        return passed("Not applicable: no identifier read from this vendor's documents.")
+        return na("Not applicable: no identifier read from this vendor's documents.")
     theirs = DocumentReading.objects.filter(identifiers__overlap=list(mine), document__held=False) \
         .exclude(document__vendor=ctx.vendor).select_related("document__vendor")
     found = {}
@@ -267,7 +269,7 @@ def shared_contact(ctx):
     or related companies (issue 4.10). Review, not reject: an accountant may serve several."""
     mine = {field: read(ctx.submission) for field, (_label, read) in CONTACT_FIELDS.items()}
     if not any(mine.values()):
-        return passed("Not applicable: no contact details yet.")
+        return na("Not applicable: no contact details yet.")
     found = {}
     for other in _others_latest(ctx.vendor):
         for field, (_label, read) in CONTACT_FIELDS.items():
@@ -306,9 +308,9 @@ def sanctions_screen(ctx):
     lists = ctx.lists.sanction_lists
     screened = [label.lower() for field, label in SCREENED_NAMES.items() if getattr(ctx.submission, field)]
     if not screened:
-        return passed("Not applicable: no name to screen yet.")
+        return na("Not applicable: no name to screen yet.")
     if not lists:
-        return passed("Not screened: no sanctions list imported.", lists={})
+        return na("Not screened: no sanctions list imported.", lists={})
     dates = {"lists": {v.label: _dated(v) for v in lists}}
     ofac = ctx.lists.get(ReferenceList.Kind.OFAC)
     if ofac is not None:
@@ -355,7 +357,7 @@ def details_changed(ctx):
     """
     earlier = list(ctx.vendor.submissions.filter(version__lt=ctx.submission.version).order_by("version"))
     if not earlier:
-        return passed("First version: nothing earlier to compare bank, PAN and GSTIN with.")
+        return na("First version: nothing earlier to compare bank, PAN and GSTIN with.")
     changed, fields, evidence, notes = [], [], {}, []
     for key, (field, label, read) in SENSITIVE.items():
         now = read(ctx.submission)

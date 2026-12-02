@@ -13,6 +13,7 @@ from django.urls import reverse
 from onboarding.models import (
     AuditEvent, CheckResult, Decision, Document, EmailLog, Outcome, Submission, Vendor,
 )
+from onboarding import samples
 from onboarding.rules import engine
 
 SITE = "https://onboarding.example"
@@ -70,7 +71,7 @@ def test_happy_path(client, team_admin, site, clock, django_capture_on_commit_ca
     # 4. The vendor replies with documents; Refresh reads the inbox and every stage runs.
     clock.advance(timedelta(hours=3))
     site.deliver(sender="Riya Mehta <ops@acme.example>", subject=f"Re: {received.subject}",
-                 attachments={"PAN_acme.pdf": b"%PDF-1.4 pan", "GST_acme.pdf": b"%PDF-1.4 gst", "BANK_cheque.pdf": b"%PDF-1.4 bank"})
+                 attachments=samples.document_files(samples.india_company(), ("PAN_acme.pdf", "GST_acme.pdf", "BANK_cheque.pdf")))
     assert call("post", status).status_code == 302
     html = client.get(status).content.decode()
     assert "Approved. Every check passed." in html and html.count("Passed.") == 6
@@ -83,7 +84,11 @@ def test_happy_path(client, team_admin, site, clock, django_capture_on_commit_ca
     decision = Decision.objects.get()
     assert (decision.submission, decision.status, decision.decided_by) == (v1, "approved", None)
     results = CheckResult.objects.filter(submission=v1)
-    assert results.count() == len(engine.REGISTRY) and set(results.values_list("outcome", flat=True)) == {Outcome.PASS}
+    assert results.count() == len(engine.REGISTRY) and set(results.values_list("outcome", flat=True)) == {Outcome.PASS, Outcome.NA}
+    # Not applicable is recorded as such, never as a pass (#92): India uses PAN and GSTIN, no document
+    # sent needs an expiry date, and a first run has nothing earlier to compare.
+    assert set(results.filter(outcome=Outcome.NA).values_list("code", flat=True)) == {
+        "FORMAT_TAX_ID", "DOC_EXPIRY", "DOC_EXPIRY_MATCH", "RISK_DETAILS_CHANGED"}
 
     # 6. The approval email went out, and the documents were archived (hash verified, no bytes kept).
     approval = site.outbox()[-1]

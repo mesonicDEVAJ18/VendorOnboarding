@@ -6,7 +6,8 @@ same way. Each step is a dict the ``components/stage_rail.html`` template render
     index      0–5 for stages, 6 for the decision
     counter    "4/6" (mono); empty for the decision
     name       "Cross-field" / "Decision"
-    node       pass · warn · fix · review · reject · checked · waiting · none · decided
+    node       pass · na · warn · fix · review · reject · checked · waiting · none · decided
+               (na: every check at the stage was not applicable, #92)
     label      the outcome text on the right ("Review", "Waiting", …)
     note       one line under the name
     messages   vendor-facing fix/warn messages (status page only). Not "items": a template
@@ -22,7 +23,7 @@ and ``current`` (the selected step).
 DECISION = 6
 
 # Nodes the line passes through. A stage that is still waiting stops the line there.
-PASSABLE = frozenset({"pass", "warn", "fix", "review", "reject", "checked", "none", "decided"})
+PASSABLE = frozenset({"pass", "na", "warn", "fix", "review", "reject", "checked", "none", "decided"})
 
 
 def finish(steps: list[dict], *, cursor: int = DECISION, selected: int | None = None) -> list[dict]:

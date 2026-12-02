@@ -65,6 +65,7 @@ class Stage(models.IntegerChoices):
 
 class Outcome(models.TextChoices):
     PASS = "pass", "Pass"
+    NA = "na", "N/A"  # not applicable: nothing to check, with the reason (#92)
     WARN = "warn", "Warn"
     FIX = "fix", "Fix"
     REVIEW = "review", "Review"

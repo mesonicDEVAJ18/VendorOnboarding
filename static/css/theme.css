@@ -197,7 +197,8 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .pill--pending  { background: var(--n50); color: var(--mid); }
 .pill--rejected { background: var(--ink); color: #fff; }
 
-/* Check outcomes (pass / warn / fix / review / reject): text-only, mono, one signal each. */
+/* Check outcomes (pass / n/a / warn / fix / review / reject): text-only, mono, one signal each.
+   N/A is a grey pill, so "not checked" never reads like "checked and fine" (#92). */
 .outcome { font: 400 13px/16px var(--font-mono); text-transform: uppercase; letter-spacing: var(--track-mono); color: var(--mid); }
 .outcome--pass { color: var(--olive); }
 .outcome--warn { color: var(--graphite); }
@@ -206,6 +207,7 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .outcome--reject { color: var(--ink); }
 .outcome--checked { color: var(--graphite); }
 .outcome--waiting, .outcome--none { color: var(--muted); }
+.outcome--na { display: inline-block; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--n50); color: var(--mid); }
 
 /* --- Cards ----------------------------------------------------------------- */
 
@@ -414,7 +416,7 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .rail__step--reject .rail__node { background: var(--ink); border-color: var(--ink); border-radius: 3px; }
 .rail__step--checked .rail__node { background: var(--surface); border-color: var(--ink); }
 .rail__step--decided .rail__node { background: var(--ink); border-color: var(--ink); }
-.rail__step--none .rail__node { border-style: dashed; }
+.rail__step--none .rail__node, .rail__step--na .rail__node { border-style: dashed; }
 .rail__step--decision { --node: 18px; }
 .rail__step--decision .rail__node { margin-top: 1px; }
 

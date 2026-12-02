@@ -414,7 +414,7 @@ def vendor_stages(vendor, submission):
     """
     rejected = vendor.status in (Vendor.Status.REJECTED, Vendor.Status.AUTO_CLOSED)
     has_documents = vendor.documents.filter(held=False).exists()
-    labels = {"pass": gettext("Passed"), "warn": gettext("Passed"), "fix": gettext("Fix"),
+    labels = {"pass": gettext("Passed"), "na": gettext("Not applicable"), "warn": gettext("Passed"), "fix": gettext("Fix"),
               "checked": gettext("Checked"), "waiting": gettext("Waiting"), "none": "—"}
     steps = []
     for view in engine.stage_views(submission):
@@ -429,6 +429,8 @@ def vendor_stages(vendor, submission):
             node, note = "checked", gettext("Checked.")
         elif outcome == Outcome.FIX:
             node, note = "fix", ""
+        elif outcome == Outcome.NA:
+            node, note = "na", ""  # nothing at this stage applied (#92); a pass beside an n/a shows Passed
         else:
             node, note = outcome, gettext("Passed.")
         fix_messages = [] if rejected or node == "checked" else [

@@ -177,8 +177,8 @@ def run(vendor, version_kind=Submission.Kind.INITIAL, **overrides):
     return submission.check_results.get(code="RISK_DETAILS_CHANGED")
 
 
-def test_first_version_passes(vendor):
-    assert run(vendor).outcome == Outcome.PASS
+def test_first_version_has_nothing_to_compare(vendor):
+    assert run(vendor).outcome == Outcome.NA
 
 
 def test_unchanged_details_pass(vendor):

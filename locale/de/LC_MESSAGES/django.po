@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 19:32+0530\n"
+"POT-Creation-Date: 2026-12-02 21:22+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: German\n"
@@ -1051,70 +1051,70 @@ msgstr "Status ansehen"
 msgid "Confirm or decline"
 msgstr "Bestätigen oder ablehnen"
 
-#: .\onboarding\models.py:81 .\onboarding\rules\packs.py:112
+#: .\onboarding\models.py:82 .\onboarding\rules\packs.py:112
 #: .\templates\vendor\form.html:106
 msgid "PAN card"
 msgstr "PAN-Karte"
 
-#: .\onboarding\models.py:82
+#: .\onboarding\models.py:83
 msgid "GST certificate or declaration"
 msgstr "GST-Zertifikat oder -Erklärung"
 
-#: .\onboarding\models.py:83 .\onboarding\rules\packs.py:114
+#: .\onboarding\models.py:84 .\onboarding\rules\packs.py:114
 #: .\templates\vendor\form.html:108
 msgid "Cancelled cheque or bank letter"
 msgstr "Entwerteter Scheck oder Bankbestätigung"
 
-#: .\onboarding\models.py:84 .\onboarding\rules\packs.py:115
+#: .\onboarding\models.py:85 .\onboarding\rules\packs.py:115
 msgid "MSME certificate"
 msgstr "MSME-Zertifikat"
 
-#: .\onboarding\models.py:85 .\onboarding\rules\packs.py:116
+#: .\onboarding\models.py:86 .\onboarding\rules\packs.py:116
 msgid "Insurance certificate"
 msgstr "Versicherungsnachweis"
 
-#: .\onboarding\models.py:86 .\onboarding\rules\packs.py:130
+#: .\onboarding\models.py:87 .\onboarding\rules\packs.py:130
 #: .\templates\vendor\form.html:112
 msgid "Tax residency certificate"
 msgstr "Ansässigkeitsbescheinigung"
 
-#: .\onboarding\models.py:87
+#: .\onboarding\models.py:88
 msgid "Unrecognised file"
 msgstr "Nicht erkannte Datei"
 
-#: .\onboarding\models.py:162 .\templates\vendor\form.html:45
+#: .\onboarding\models.py:163 .\templates\vendor\form.html:45
 msgid "Company"
 msgstr "Unternehmen"
 
-#: .\onboarding\models.py:163
+#: .\onboarding\models.py:164
 msgid "LLP / partnership"
 msgstr "LLP / Personengesellschaft"
 
-#: .\onboarding\models.py:164
+#: .\onboarding\models.py:165
 msgid "Sole proprietor"
 msgstr "Einzelunternehmen"
 
-#: .\onboarding\models.py:165
+#: .\onboarding\models.py:166
 msgid "Individual"
 msgstr "Privatperson"
 
-#: .\onboarding\models.py:166 .\onboarding\models.py:173
+#: .\onboarding\models.py:167 .\onboarding\models.py:174
 msgid "Other"
 msgstr "Sonstiges"
 
-#: .\onboarding\models.py:169
+#: .\onboarding\models.py:170
 msgid "IFSC"
 msgstr "IFSC"
 
-#: .\onboarding\models.py:170
+#: .\onboarding\models.py:171
 msgid "SWIFT / BIC"
 msgstr "SWIFT / BIC"
 
-#: .\onboarding\models.py:171
+#: .\onboarding\models.py:172
 msgid "Routing number"
 msgstr "Routing-Nummer"
 
-#: .\onboarding\models.py:172
+#: .\onboarding\models.py:173
 msgid "Sort code"
 msgstr "Sort Code"
 
@@ -1247,28 +1247,38 @@ msgstr "Nationale Steuernummer"
 
 #: .\onboarding\rules\checks\stage0.py:51
 #, python-format
-msgid "We couldn't tell what these files are: %(names)s. Choose their types on your status page, or send them again with the type in the file name (%(prefixes)s), for example PAN_acme.pdf."
-msgstr "Wir konnten diese Dateien nicht zuordnen: %(names)s. Wählen Sie ihre Art auf Ihrer Statusseite, oder senden Sie sie erneut mit der Art im Dateinamen (%(prefixes)s), zum Beispiel PAN_acme.pdf."
+msgid ""
+"We couldn't tell what these files are: %(names)s. Choose their types on your "
+"status page, or send them again with the type in the file name "
+"(%(prefixes)s), for example PAN_acme.pdf."
+msgstr ""
+"Wir konnten diese Dateien nicht zuordnen: %(names)s. Wählen Sie ihre Art auf "
+"Ihrer Statusseite, oder senden Sie sie erneut mit der Art im Dateinamen "
+"(%(prefixes)s), zum Beispiel PAN_acme.pdf."
 
-#: .\onboarding\rules\checks\stage0.py:75
+#: .\onboarding\rules\checks\stage0.py:76
 #, python-format
 msgid "%(name)s is empty"
 msgstr "%(name)s ist leer"
 
-#: .\onboarding\rules\checks\stage0.py:77
+#: .\onboarding\rules\checks\stage0.py:78
 #, python-format
 msgid "%(name)s is larger than %(limit)s MB"
 msgstr "%(name)s ist größer als %(limit)s MB"
 
-#: .\onboarding\rules\checks\stage0.py:80
+#: .\onboarding\rules\checks\stage0.py:81
 #, python-format
 msgid "%(name)s isn't a PDF, JPEG or PNG file"
 msgstr "%(name)s ist keine PDF-, JPEG- oder PNG-Datei"
 
-#: .\onboarding\rules\checks\stage0.py:91
+#: .\onboarding\rules\checks\stage0.py:92
 #, python-format
-msgid "We can't use these files: %(problems)s. Send each one again as a PDF, JPEG or PNG."
-msgstr "Diese Dateien können wir nicht verwenden: %(problems)s. Senden Sie jede erneut als PDF, JPEG oder PNG."
+msgid ""
+"We can't use these files: %(problems)s. Send each one again as a PDF, JPEG "
+"or PNG."
+msgstr ""
+"Diese Dateien können wir nicht verwenden: %(problems)s. Senden Sie jede "
+"erneut als PDF, JPEG oder PNG."
 
 #: .\onboarding\rules\checks\stage1.py:23
 #, python-format
@@ -1281,20 +1291,31 @@ msgid "Send by replying to our email: %(items)s."
 msgstr "Senden Sie als Antwort auf unsere E-Mail: %(items)s."
 
 #: .\onboarding\rules\checks\stage2.py:28
-msgid "Your PAN should be 10 characters: 5 letters, 4 digits, 1 letter (like ABCDE1234F)."
-msgstr "Ihre PAN muss 10 Zeichen haben: 5 Buchstaben, 4 Ziffern, 1 Buchstabe (wie ABCDE1234F)."
+msgid ""
+"Your PAN should be 10 characters: 5 letters, 4 digits, 1 letter (like "
+"ABCDE1234F)."
+msgstr ""
+"Ihre PAN muss 10 Zeichen haben: 5 Buchstaben, 4 Ziffern, 1 Buchstabe (wie "
+"ABCDE1234F)."
 
 #: .\onboarding\rules\checks\stage2.py:43
 msgid "Your GSTIN should be 15 characters, like 27ABCDE1234F1Z5."
 msgstr "Ihre GSTIN muss 15 Zeichen haben, wie 27ABCDE1234F1Z5."
 
 #: .\onboarding\rules\checks\stage2.py:49
-msgid "Your GSTIN's last character doesn't match the rest. Check it against your GST certificate."
-msgstr "Das letzte Zeichen Ihrer GSTIN passt nicht zum Rest. Vergleichen Sie sie mit Ihrem GST-Zertifikat."
+msgid ""
+"Your GSTIN's last character doesn't match the rest. Check it against your "
+"GST certificate."
+msgstr ""
+"Das letzte Zeichen Ihrer GSTIN passt nicht zum Rest. Vergleichen Sie sie mit "
+"Ihrem GST-Zertifikat."
 
 #: .\onboarding\rules\checks\stage2.py:65
-msgid "Your tax ID should use English letters and digits only (4 to 30 characters)."
-msgstr "Ihre Steuernummer darf nur lateinische Buchstaben (A–Z) und Ziffern enthalten (4 bis 30 Zeichen)."
+msgid ""
+"Your tax ID should use English letters and digits only (4 to 30 characters)."
+msgstr ""
+"Ihre Steuernummer darf nur lateinische Buchstaben (A–Z) und Ziffern "
+"enthalten (4 bis 30 Zeichen)."
 
 #: .\onboarding\rules\checks\stage2.py:80
 #, python-format
@@ -1304,16 +1325,26 @@ msgstr "Geben Sie für dieses Land die Bankkennung an: %(allowed)s."
 #: .\onboarding\rules\checks\stage2.py:89
 #, python-format
 msgid "Your %(type)s doesn't look right. It should look like %(example)s."
-msgstr "Ihre Angabe (%(type)s) sieht nicht richtig aus. Sie sollte so aussehen: %(example)s."
+msgstr ""
+"Ihre Angabe (%(type)s) sieht nicht richtig aus. Sie sollte so aussehen: "
+"%(example)s."
 
 #: .\onboarding\rules\checks\stage2.py:107
 #, python-format
-msgid "We couldn't find IFSC %(value)s in the RBI's list of bank branches. Check it on your cheque or bank letter."
-msgstr "Wir konnten die IFSC %(value)s nicht in der Liste der Bankfilialen der RBI finden. Prüfen Sie sie auf Ihrem Scheck oder Ihrer Bankbestätigung."
+msgid ""
+"We couldn't find IFSC %(value)s in the RBI's list of bank branches. Check it "
+"on your cheque or bank letter."
+msgstr ""
+"Wir konnten die IFSC %(value)s nicht in der Liste der Bankfilialen der RBI "
+"finden. Prüfen Sie sie auf Ihrem Scheck oder Ihrer Bankbestätigung."
 
 #: .\onboarding\rules\checks\stage2.py:127
-msgid "Accounts in this country use an IBAN. Check yours: it starts with the country code and 2 check digits."
-msgstr "Konten in diesem Land haben eine IBAN. Prüfen Sie Ihre: Sie beginnt mit dem Ländercode und 2 Prüfziffern."
+msgid ""
+"Accounts in this country use an IBAN. Check yours: it starts with the "
+"country code and 2 check digits."
+msgstr ""
+"Konten in diesem Land haben eine IBAN. Prüfen Sie Ihre: Sie beginnt mit dem "
+"Ländercode und 2 Prüfziffern."
 
 #: .\onboarding\rules\checks\stage2.py:136
 msgid "Indian account numbers are 9 to 18 digits."
@@ -1321,34 +1352,55 @@ msgstr "Indische Kontonummern haben 9 bis 18 Ziffern."
 
 #: .\onboarding\rules\checks\stage2.py:142
 msgid "Your account number should use English letters and digits only."
-msgstr "Ihre Kontonummer darf nur lateinische Buchstaben (A–Z) und Ziffern enthalten."
+msgstr ""
+"Ihre Kontonummer darf nur lateinische Buchstaben (A–Z) und Ziffern enthalten."
 
 #: .\onboarding\rules\checks\stage2.py:155
-msgid "The two account number entries don't match. Type it again in both boxes."
-msgstr "Die beiden Eingaben der Kontonummer stimmen nicht überein. Geben Sie sie in beiden Feldern erneut ein."
+msgid ""
+"The two account number entries don't match. Type it again in both boxes."
+msgstr ""
+"Die beiden Eingaben der Kontonummer stimmen nicht überein. Geben Sie sie in "
+"beiden Feldern erneut ein."
 
 #: .\onboarding\rules\checks\stage2.py:167
 msgid "The contact email isn't a valid address."
 msgstr "Die Kontakt-E-Mail ist keine gültige Adresse."
 
 #: .\onboarding\rules\checks\stage2.py:179
-msgid "Give the phone number in international format, starting with + and the country code (like +91 98765 43210)."
-msgstr "Geben Sie die Telefonnummer im internationalen Format an, beginnend mit + und der Ländervorwahl (wie +91 98765 43210)."
+msgid ""
+"Give the phone number in international format, starting with + and the "
+"country code (like +91 98765 43210)."
+msgstr ""
+"Geben Sie die Telefonnummer im internationalen Format an, beginnend mit + "
+"und der Ländervorwahl (wie +91 98765 43210)."
 
-#: .\onboarding\rules\checks\stage3.py:55
+#: .\onboarding\rules\checks\stage3.py:56
 #, python-format
-msgid "Your GSTIN is registered in %(gst_state)s (code %(gst_code)s), but your address is in %(state)s (code %(code)s). Check the GSTIN and the state."
-msgstr "Ihre GSTIN ist in %(gst_state)s registriert (Code %(gst_code)s), Ihre Adresse liegt aber in %(state)s (Code %(code)s). Prüfen Sie die GSTIN und den Bundesstaat."
+msgid ""
+"Your GSTIN is registered in %(gst_state)s (code %(gst_code)s), but your "
+"address is in %(state)s (code %(code)s). Check the GSTIN and the state."
+msgstr ""
+"Ihre GSTIN ist in %(gst_state)s registriert (Code %(gst_code)s), Ihre "
+"Adresse liegt aber in %(state)s (Code %(code)s). Prüfen Sie die GSTIN und "
+"den Bundesstaat."
 
-#: .\onboarding\rules\checks\stage3.py:74
+#: .\onboarding\rules\checks\stage3.py:75
 #, python-format
-msgid "For the entity type “%(entity)s”, the 4th letter of the PAN is %(expected)s, but yours is %(actual)s. Check the PAN and the entity type."
-msgstr "Bei der Rechtsform „%(entity)s“ ist der 4. Buchstabe der PAN %(expected)s, Ihrer ist aber %(actual)s. Prüfen Sie die PAN und die Rechtsform."
+msgid ""
+"For the entity type “%(entity)s”, the 4th letter of the PAN is %(expected)s, "
+"but yours is %(actual)s. Check the PAN and the entity type."
+msgstr ""
+"Bei der Rechtsform „%(entity)s“ ist der 4. Buchstabe der PAN %(expected)s, "
+"Ihrer ist aber %(actual)s. Prüfen Sie die PAN und die Rechtsform."
 
-#: .\onboarding\rules\checks\stage3.py:170
+#: .\onboarding\rules\checks\stage3.py:171
 #, python-format
-msgid "Your bank details point to %(found)s, but you chose %(declared)s as the bank's country. Check both."
-msgstr "Ihre Bankdaten verweisen auf %(found)s, Sie haben aber %(declared)s als Land der Bank gewählt. Prüfen Sie beides."
+msgid ""
+"Your bank details point to %(found)s, but you chose %(declared)s as the "
+"bank's country. Check both."
+msgstr ""
+"Ihre Bankdaten verweisen auf %(found)s, Sie haben aber %(declared)s als Land "
+"der Bank gewählt. Prüfen Sie beides."
 
 #: .\onboarding\rules\checks\stage4.py:35
 #, python-format
@@ -1357,33 +1409,54 @@ msgstr "Geben Sie das Ablaufdatum an: %(doc)s."
 
 #: .\onboarding\rules\checks\stage4.py:39
 #, python-format
-msgid "Your %(doc)s expired on %(date)s. Send a current one and update the date."
-msgstr "Ihr Dokument (%(doc)s) ist am %(date)s abgelaufen. Senden Sie ein aktuelles und ändern Sie das Datum."
+msgid ""
+"Your %(doc)s expired on %(date)s. Send a current one and update the date."
+msgstr ""
+"Ihr Dokument (%(doc)s) ist am %(date)s abgelaufen. Senden Sie ein aktuelles "
+"und ändern Sie das Datum."
 
 #: .\onboarding\rules\checks\stage4.py:44
 #, python-format
 msgid "Your %(doc)s expires on %(date)s. We'll remind you to renew it."
-msgstr "Ihr Dokument (%(doc)s) läuft am %(date)s ab. Wir erinnern Sie an die Erneuerung."
+msgstr ""
+"Ihr Dokument (%(doc)s) läuft am %(date)s ab. Wir erinnern Sie an die "
+"Erneuerung."
 
-#: .\onboarding\rules\checks\stage4.py:76
+#: .\onboarding\rules\checks\stage4.py:78
 #, python-format
-msgid "We received the same file (%(name)s) as your %(first)s and your %(others)s. Send your %(others)s as its own file."
-msgstr "Wir haben dieselbe Datei (%(name)s) als %(first)s und als %(others)s erhalten. Senden Sie %(others)s als eigene Datei."
+msgid ""
+"We received the same file (%(name)s) as your %(first)s and your %(others)s. "
+"Send your %(others)s as its own file."
+msgstr ""
+"Wir haben dieselbe Datei (%(name)s) als %(first)s und als %(others)s "
+"erhalten. Senden Sie %(others)s als eigene Datei."
 
-#: .\onboarding\rules\checks\stage4.py:232
+#: .\onboarding\rules\checks\stage4.py:222
 #, python-format
-msgid "You sent %(name)s as your %(declared)s, but it is your %(doc)s, so we filed it as that."
-msgstr "Sie haben %(name)s als Ihr Dokument „%(declared)s“ gesendet, es ist aber Ihr Dokument „%(doc)s“; wir haben es entsprechend abgelegt."
+msgid ""
+"You sent %(name)s as your %(declared)s, but it is your %(doc)s, so we filed "
+"it as that."
+msgstr ""
+"Sie haben %(name)s als Ihr Dokument „%(declared)s“ gesendet, es ist aber Ihr "
+"Dokument „%(doc)s“; wir haben es entsprechend abgelegt."
 
-#: .\onboarding\rules\checks\stage4.py:238
+#: .\onboarding\rules\checks\stage4.py:228
 #, python-format
-msgid "%(name)s reads as your %(other)s, not your %(doc)s. Choose its type on your status page, or send your %(doc)s."
-msgstr "%(name)s ist Ihr Dokument „%(other)s“, nicht „%(doc)s“. Wählen Sie die Art auf Ihrer Statusseite, oder senden Sie Ihr Dokument „%(doc)s“."
+msgid ""
+"%(name)s reads as your %(other)s, not your %(doc)s. Choose its type on your "
+"status page, or send your %(doc)s."
+msgstr ""
+"%(name)s ist Ihr Dokument „%(other)s“, nicht „%(doc)s“. Wählen Sie die Art "
+"auf Ihrer Statusseite, oder senden Sie Ihr Dokument „%(doc)s“."
 
-#: .\onboarding\rules\checks\stage4.py:243
+#: .\onboarding\rules\checks\stage4.py:233
 #, python-format
-msgid "We couldn't recognise %(name)s as your %(doc)s. Send a clear copy of your %(doc)s."
-msgstr "Wir konnten %(name)s nicht als Ihr Dokument „%(doc)s“ erkennen. Senden Sie eine gut lesbare Kopie Ihres Dokuments „%(doc)s“."
+msgid ""
+"We couldn't recognise %(name)s as your %(doc)s. Send a clear copy of your "
+"%(doc)s."
+msgstr ""
+"Wir konnten %(name)s nicht als Ihr Dokument „%(doc)s“ erkennen. Senden Sie "
+"eine gut lesbare Kopie Ihres Dokuments „%(doc)s“."
 
 #: .\onboarding\rules\packs.py:108
 msgid "10 characters, as printed on the PAN card."
@@ -1454,8 +1527,11 @@ msgid "Document renewal"
 msgstr "Dokumentenerneuerung"
 
 #: .\onboarding\vendor_forms.py:19
-msgid "Use English letters and digits, exactly as on your tax and bank records."
-msgstr "Verwenden Sie lateinische Buchstaben (A–Z) und Ziffern, genau wie in Ihren Steuer- und Bankunterlagen."
+msgid ""
+"Use English letters and digits, exactly as on your tax and bank records."
+msgstr ""
+"Verwenden Sie lateinische Buchstaben (A–Z) und Ziffern, genau wie in Ihren "
+"Steuer- und Bankunterlagen."
 
 #: .\onboarding\vendor_forms.py:34
 msgid "As registered. Use English letters."
@@ -1483,8 +1559,12 @@ msgid "Not registered for GST"
 msgstr "Nicht für GST registriert"
 
 #: .\onboarding\vendor_forms.py:60
-msgid "I declare that this business is not registered for GST, and will send the signed declaration as the GST document."
-msgstr "Ich erkläre, dass dieses Unternehmen nicht für GST registriert ist, und sende die unterschriebene Erklärung als GST-Dokument."
+msgid ""
+"I declare that this business is not registered for GST, and will send the "
+"signed declaration as the GST document."
+msgstr ""
+"Ich erkläre, dass dieses Unternehmen nicht für GST registriert ist, und "
+"sende die unterschriebene Erklärung als GST-Dokument."
 
 #: .\onboarding\vendor_forms.py:69
 msgid "Exactly as the bank shows it."
@@ -1500,7 +1580,9 @@ msgstr "Kontonummer oder IBAN"
 
 #: .\onboarding\vendor_forms.py:77
 msgid "Type it again rather than pasting, so a typo shows up."
-msgstr "Tippen Sie sie erneut ein, statt sie einzufügen, damit ein Tippfehler auffällt."
+msgstr ""
+"Tippen Sie sie erneut ein, statt sie einzufügen, damit ein Tippfehler "
+"auffällt."
 
 #: .\onboarding\vendor_forms.py:83
 msgid "IFSC in India; SWIFT/BIC, routing number or sort code elsewhere."
@@ -1547,8 +1629,11 @@ msgid "Why?"
 msgstr "Warum?"
 
 #: .\onboarding\vendor_forms.py:261
-msgid "One or two sentences, for example: we moved our account to another bank."
-msgstr "Ein oder zwei Sätze, zum Beispiel: Wir haben unser Konto zu einer anderen Bank verlegt."
+msgid ""
+"One or two sentences, for example: we moved our account to another bank."
+msgstr ""
+"Ein oder zwei Sätze, zum Beispiel: Wir haben unser Konto zu einer anderen "
+"Bank verlegt."
 
 #: .\onboarding\vendor_forms.py:262 .\onboarding\vendor_forms.py:268
 msgid "Tell us why, in a sentence or two."
@@ -1580,7 +1665,9 @@ msgstr "Neueinreichung erhalten."
 
 #: .\onboarding\views.py:330
 msgid "Granted. The whole form is open: change what you need, then submit."
-msgstr "Freigegeben. Das ganze Formular ist offen: Ändern Sie, was nötig ist, und senden Sie es dann ab."
+msgstr ""
+"Freigegeben. Das ganze Formular ist offen: Ändern Sie, was nötig ist, und "
+"senden Sie es dann ab."
 
 #: .\onboarding\views.py:364
 msgid "New expiry date saved."
@@ -1603,8 +1690,12 @@ msgid "Details in. Waiting for your documents."
 msgstr "Angaben erhalten. Wir warten auf Ihre Dokumente."
 
 #: .\onboarding\views.py:392
-msgid "A few things need fixing. They're listed below, and we've emailed you a link to fix them."
-msgstr "Einige Punkte müssen korrigiert werden. Sie stehen unten, und wir haben Ihnen einen Link zur Korrektur gemailt."
+msgid ""
+"A few things need fixing. They're listed below, and we've emailed you a link "
+"to fix them."
+msgstr ""
+"Einige Punkte müssen korrigiert werden. Sie stehen unten, und wir haben "
+"Ihnen einen Link zur Korrektur gemailt."
 
 #: .\onboarding\views.py:393
 msgid "Our team is checking a few details. Nothing is needed from you."
@@ -1616,15 +1707,21 @@ msgstr "Genehmigt. Alle Prüfungen bestanden."
 
 #: .\onboarding\views.py:395
 msgid "We can't onboard this vendor. We've emailed you."
-msgstr "Wir können diesen Lieferanten nicht aufnehmen. Wir haben Ihnen eine E-Mail geschickt."
+msgstr ""
+"Wir können diesen Lieferanten nicht aufnehmen. Wir haben Ihnen eine E-Mail "
+"geschickt."
 
 #: .\onboarding\views.py:396
 msgid "Closed: we didn't hear back in time."
 msgstr "Geschlossen: Wir haben nicht rechtzeitig von Ihnen gehört."
 
 #: .\onboarding\views.py:399
-msgid "Approved. A document is due for renewal: enter its new expiry date and reply to our email with the new file."
-msgstr "Genehmigt. Ein Dokument muss erneuert werden: Geben Sie das neue Ablaufdatum ein und senden Sie die neue Datei als Antwort auf unsere E-Mail."
+msgid ""
+"Approved. A document is due for renewal: enter its new expiry date and reply "
+"to our email with the new file."
+msgstr ""
+"Genehmigt. Ein Dokument muss erneuert werden: Geben Sie das neue Ablaufdatum "
+"ein und senden Sie die neue Datei als Antwort auf unsere E-Mail."
 
 #: .\onboarding\views.py:403
 msgid "Intake"
@@ -1655,6 +1752,10 @@ msgid "Passed"
 msgstr "Bestanden"
 
 #: .\onboarding\views.py:417
+msgid "Not applicable"
+msgstr "Nicht zutreffend"
+
+#: .\onboarding\views.py:417
 msgid "Fix"
 msgstr "Korrigieren"
 
@@ -1662,7 +1763,7 @@ msgstr "Korrigieren"
 msgid "Checked"
 msgstr "Geprüft"
 
-#: .\onboarding\views.py:418 .\onboarding\views.py:445
+#: .\onboarding\views.py:418 .\onboarding\views.py:447
 #: .\templates\vendor\status.html:43
 msgid "Waiting"
 msgstr "Wartet"
@@ -1687,49 +1788,57 @@ msgstr "Wartet."
 msgid "Checked."
 msgstr "Geprüft."
 
-#: .\onboarding\views.py:433
+#: .\onboarding\views.py:435
 msgid "Passed."
 msgstr "Bestanden."
 
-#: .\onboarding\views.py:443
+#: .\onboarding\views.py:445
 msgid "Decision"
 msgstr "Entscheidung"
 
-#: .\onboarding\views.py:446
+#: .\onboarding\views.py:448
 msgid "Decided once your details and documents are in."
 msgstr "Wird entschieden, sobald Ihre Angaben und Dokumente da sind."
 
-#: .\onboarding\views.py:460
+#: .\onboarding\views.py:462
 msgid "We couldn't check for new email just now. Try again in a minute."
-msgstr "Wir konnten gerade nicht nach neuen E-Mails sehen. Versuchen Sie es in einer Minute erneut."
+msgstr ""
+"Wir konnten gerade nicht nach neuen E-Mails sehen. Versuchen Sie es in einer "
+"Minute erneut."
 
-#: .\onboarding\views.py:465
+#: .\onboarding\views.py:467
 msgid "New email received."
 msgstr "Neue E-Mail erhalten."
 
-#: .\onboarding\views.py:523
+#: .\onboarding\views.py:525
 msgid "That question is already answered or has expired."
 msgstr "Diese Frage ist schon beantwortet oder abgelaufen."
 
-#: .\onboarding\views.py:527
+#: .\onboarding\views.py:529
 #, python-format
 msgid "Thanks. The files from %(sender)s are now with your documents."
 msgstr "Danke. Die Dateien von %(sender)s gehören jetzt zu Ihren Dokumenten."
 
-#: .\onboarding\views.py:530
+#: .\onboarding\views.py:532
 #, python-format
-msgid "Thanks for telling us. We won't use the files from %(sender)s, and our team will check your onboarding."
-msgstr "Danke für den Hinweis. Wir verwenden die Dateien von %(sender)s nicht, und unser Team prüft Ihr Onboarding."
+msgid ""
+"Thanks for telling us. We won't use the files from %(sender)s, and our team "
+"will check your onboarding."
+msgstr ""
+"Danke für den Hinweis. Wir verwenden die Dateien von %(sender)s nicht, und "
+"unser Team prüft Ihr Onboarding."
 
-#: .\onboarding\views.py:566
+#: .\onboarding\views.py:568
 msgid "Your onboarding is finished, so documents can't change now."
-msgstr "Ihr Onboarding ist abgeschlossen, daher können Dokumente nicht mehr geändert werden."
+msgstr ""
+"Ihr Onboarding ist abgeschlossen, daher können Dokumente nicht mehr geändert "
+"werden."
 
-#: .\onboarding\views.py:569
+#: .\onboarding\views.py:571
 msgid "No document type changed."
 msgstr "Keine Dokumentart geändert."
 
-#: .\onboarding\views.py:571
+#: .\onboarding\views.py:573
 msgid "Document types saved."
 msgstr "Dokumentarten gespeichert."
 
@@ -1770,13 +1879,27 @@ msgstr "%(name)s ist genehmigt"
 
 #: .\templates\email\approval.html:8
 #, python-format
-msgid "Every check passed on your renewed document. You stay set up as a vendor under reference <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
-msgstr "Alle Prüfungen für Ihr erneuertes Dokument wurden bestanden. Sie bleiben als Lieferant unter der Referenz <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> registriert."
+msgid ""
+"Every check passed on your renewed document. You stay set up as a vendor "
+"under reference <span style=\"font-family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
+msgstr ""
+"Alle Prüfungen für Ihr erneuertes Dokument wurden bestanden. Sie bleiben als "
+"Lieferant unter der Referenz <span style=\"font-family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> "
+"registriert."
 
 #: .\templates\email\approval.html:9
 #, python-format
-msgid "Every check passed. You're set up as a vendor under reference <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
-msgstr "Alle Prüfungen bestanden. Sie sind als Lieferant unter der Referenz <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> registriert."
+msgid ""
+"Every check passed. You're set up as a vendor under reference <span "
+"style=\"font-family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
+msgstr ""
+"Alle Prüfungen bestanden. Sie sind als Lieferant unter der Referenz <span "
+"style=\"font-family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> "
+"registriert."
 
 #: .\templates\email\approval.html:11 .\templates\email\approval.txt:6
 msgid "Worth knowing:"
@@ -1791,13 +1914,20 @@ msgstr[1] "Der Link unten zeigt alle Prüfungen. Er gilt %(days)s Tage."
 
 #: .\templates\email\approval.txt:4
 #, python-format
-msgid "Every check passed on your renewed document. You stay set up as a vendor under reference %(reference)s."
-msgstr "Alle Prüfungen für Ihr erneuertes Dokument wurden bestanden. Sie bleiben als Lieferant unter der Referenz %(reference)s registriert."
+msgid ""
+"Every check passed on your renewed document. You stay set up as a vendor "
+"under reference %(reference)s."
+msgstr ""
+"Alle Prüfungen für Ihr erneuertes Dokument wurden bestanden. Sie bleiben als "
+"Lieferant unter der Referenz %(reference)s registriert."
 
 #: .\templates\email\approval.txt:4
 #, python-format
-msgid "Every check passed. You're set up as a vendor under reference %(reference)s."
-msgstr "Alle Prüfungen bestanden. Sie sind als Lieferant unter der Referenz %(reference)s registriert."
+msgid ""
+"Every check passed. You're set up as a vendor under reference %(reference)s."
+msgstr ""
+"Alle Prüfungen bestanden. Sie sind als Lieferant unter der Referenz "
+"%(reference)s registriert."
 
 #: .\templates\email\approval_subject.txt:1
 #, python-format
@@ -1820,21 +1950,49 @@ msgstr "Wir haben das Onboarding für %(name)s geschlossen"
 
 #: .\templates\email\auto_closed.html:8
 #, python-format
-msgid "We didn't hear from you for %(n)s day, so onboarding <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> is now closed."
-msgid_plural "We didn't hear from you for %(n)s days, so onboarding <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> is now closed."
-msgstr[0] "Wir haben %(n)s Tag lang nichts von Ihnen gehört, daher ist das Onboarding <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> jetzt geschlossen."
-msgstr[1] "Wir haben %(n)s Tage lang nichts von Ihnen gehört, daher ist das Onboarding <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> jetzt geschlossen."
+msgid ""
+"We didn't hear from you for %(n)s day, so onboarding <span style=\"font-"
+"family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> is "
+"now closed."
+msgid_plural ""
+"We didn't hear from you for %(n)s days, so onboarding <span style=\"font-"
+"family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> is "
+"now closed."
+msgstr[0] ""
+"Wir haben %(n)s Tag lang nichts von Ihnen gehört, daher ist das Onboarding "
+"<span style=\"font-family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> "
+"jetzt geschlossen."
+msgstr[1] ""
+"Wir haben %(n)s Tage lang nichts von Ihnen gehört, daher ist das Onboarding "
+"<span style=\"font-family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> "
+"jetzt geschlossen."
 
 #: .\templates\email\auto_closed.html:9 .\templates\email\auto_closed.txt:6
-msgid "If you still want to become a vendor, contact the person who invited you. They can start a new onboarding."
-msgstr "Wenn Sie weiterhin Lieferant werden möchten, wenden Sie sich an die Person, die Sie eingeladen hat. Sie kann ein neues Onboarding starten."
+msgid ""
+"If you still want to become a vendor, contact the person who invited you. "
+"They can start a new onboarding."
+msgstr ""
+"Wenn Sie weiterhin Lieferant werden möchten, wenden Sie sich an die Person, "
+"die Sie eingeladen hat. Sie kann ein neues Onboarding starten."
 
 #: .\templates\email\auto_closed.txt:4
 #, python-format
-msgid "We didn't hear from you for %(n)s day, so onboarding %(reference)s is now closed."
-msgid_plural "We didn't hear from you for %(n)s days, so onboarding %(reference)s is now closed."
-msgstr[0] "Wir haben %(n)s Tag lang nichts von Ihnen gehört, daher ist das Onboarding %(reference)s jetzt geschlossen."
-msgstr[1] "Wir haben %(n)s Tage lang nichts von Ihnen gehört, daher ist das Onboarding %(reference)s jetzt geschlossen."
+msgid ""
+"We didn't hear from you for %(n)s day, so onboarding %(reference)s is now "
+"closed."
+msgid_plural ""
+"We didn't hear from you for %(n)s days, so onboarding %(reference)s is now "
+"closed."
+msgstr[0] ""
+"Wir haben %(n)s Tag lang nichts von Ihnen gehört, daher ist das Onboarding "
+"%(reference)s jetzt geschlossen."
+msgstr[1] ""
+"Wir haben %(n)s Tage lang nichts von Ihnen gehört, daher ist das Onboarding "
+"%(reference)s jetzt geschlossen."
 
 #: .\templates\email\auto_closed_subject.txt:1
 #: .\templates\email\rejection_subject.txt:1
@@ -1871,8 +2029,12 @@ msgstr "Danke. Wir haben die Angaben für %(name)s."
 
 #: .\templates\email\form_received.html:9 .\templates\email\form_received.txt:6
 #: .\templates\email\reminder.html:22 .\templates\email\reminder.txt:16
-msgid "Reply to this email with these files attached. Put each file's type in its name:"
-msgstr "Antworten Sie auf diese E-Mail mit diesen Dateien im Anhang. Schreiben Sie die Art jeder Datei in ihren Namen:"
+msgid ""
+"Reply to this email with these files attached. Put each file's type in its "
+"name:"
+msgstr ""
+"Antworten Sie auf diese E-Mail mit diesen Dateien im Anhang. Schreiben Sie "
+"die Art jeder Datei in ihren Namen:"
 
 #: .\templates\email\form_received.html:11
 #: .\templates\email\form_received.txt:7 .\templates\email\reminder.html:24
@@ -1911,20 +2073,32 @@ msgstr "%(name)s in zwei Schritten als Lieferant anmelden"
 
 #: .\templates\email\invite.html:8
 #, python-format
-msgid "Your reference is <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
-msgstr "Ihre Referenz ist <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
+msgid ""
+"Your reference is <span style=\"font-family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
+msgstr ""
+"Ihre Referenz ist <span style=\"font-family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>."
 
 #: .\templates\email\invite.html:9 .\templates\email\invite.txt:6
 msgid "1. Fill in the form: company, tax and bank details."
 msgstr "1. Füllen Sie das Formular aus: Unternehmens-, Steuer- und Bankdaten."
 
 #: .\templates\email\invite.html:10 .\templates\email\invite.txt:7
-msgid "2. Reply to this email with your documents attached. Put each file's type in its name:"
-msgstr "2. Antworten Sie auf diese E-Mail mit Ihren Dokumenten im Anhang. Schreiben Sie die Art jeder Datei in ihren Namen:"
+msgid ""
+"2. Reply to this email with your documents attached. Put each file's type in "
+"its name:"
+msgstr ""
+"2. Antworten Sie auf diese E-Mail mit Ihren Dokumenten im Anhang. Schreiben "
+"Sie die Art jeder Datei in ihren Namen:"
 
 #: .\templates\email\invite.html:12 .\templates\email\invite.txt:8
-msgid "Registered in India: PAN, GST and BANK (a cancelled cheque or bank letter). MSME and INSURANCE are optional."
-msgstr "In Indien registriert: PAN, GST und BANK (ein entwerteter Scheck oder eine Bankbestätigung). MSME und INSURANCE sind optional."
+msgid ""
+"Registered in India: PAN, GST and BANK (a cancelled cheque or bank letter). "
+"MSME and INSURANCE are optional."
+msgstr ""
+"In Indien registriert: PAN, GST und BANK (ein entwerteter Scheck oder eine "
+"Bankbestätigung). MSME und INSURANCE sind optional."
 
 #: .\templates\email\invite.html:13 .\templates\email\invite.txt:9
 msgid "Elsewhere: TRC (tax residency certificate) and BANK."
@@ -1936,8 +2110,12 @@ msgstr "Zum Beispiel: PAN_acme.pdf"
 
 #: .\templates\email\invite.html:16 .\templates\email\invite.txt:12
 #: .\templates\vendor\form.html:31
-msgid "We suggest you reply with your documents first, then fill in the form. We'll fill in what we can read from them."
-msgstr "Wir empfehlen, zuerst mit Ihren Dokumenten zu antworten und dann das Formular auszufüllen. Was wir daraus lesen können, tragen wir für Sie ein."
+msgid ""
+"We suggest you reply with your documents first, then fill in the form. We'll "
+"fill in what we can read from them."
+msgstr ""
+"Wir empfehlen, zuerst mit Ihren Dokumenten zu antworten und dann das "
+"Formular auszufüllen. Was wir daraus lesen können, tragen wir für Sie ein."
 
 #: .\templates\email\invite.html:17 .\templates\email\invite.txt:14
 msgid "Follow each check as it runs:"
@@ -1947,8 +2125,10 @@ msgstr "Verfolgen Sie jede Prüfung, während sie läuft:"
 #, python-format
 msgid "Both links work for %(days)s day. The form link works once."
 msgid_plural "Both links work for %(days)s days. The form link works once."
-msgstr[0] "Beide Links gelten %(days)s Tag. Der Formularlink funktioniert einmal."
-msgstr[1] "Beide Links gelten %(days)s Tage. Der Formularlink funktioniert einmal."
+msgstr[0] ""
+"Beide Links gelten %(days)s Tag. Der Formularlink funktioniert einmal."
+msgstr[1] ""
+"Beide Links gelten %(days)s Tage. Der Formularlink funktioniert einmal."
 
 #: .\templates\email\invite.txt:4
 #, python-format
@@ -1998,7 +2178,8 @@ msgstr[1] "Er gilt %(days)s Tage. Frühere Links öffnen sich nicht mehr."
 
 #: .\templates\email\new_link.html:9 .\templates\email\new_link.txt:6
 msgid "If you didn't ask for it, you can ignore this email."
-msgstr "Wenn Sie ihn nicht angefordert haben, können Sie diese E-Mail ignorieren."
+msgstr ""
+"Wenn Sie ihn nicht angefordert haben, können Sie diese E-Mail ignorieren."
 
 #: .\templates\email\new_link_subject.txt:1
 #, python-format
@@ -2018,12 +2199,22 @@ msgstr "Einige Punkte zu korrigieren"
 
 #: .\templates\email\pending.html:9 .\templates\email\pending.txt:4
 #, python-format
-msgid "We checked the details for %(name)s. These need fixing before we can finish:"
-msgstr "Wir haben die Angaben für %(name)s geprüft. Diese Punkte müssen korrigiert werden, bevor wir abschließen können:"
+msgid ""
+"We checked the details for %(name)s. These need fixing before we can finish:"
+msgstr ""
+"Wir haben die Angaben für %(name)s geprüft. Diese Punkte müssen korrigiert "
+"werden, bevor wir abschließen können:"
 
 #: .\templates\email\pending.html:11 .\templates\email\pending.txt:7
-msgid "The link below opens only the fields we flagged. Every check runs again once everything on this list is in: the corrected fields and any files. To change anything else, open it and choose Request a full resubmission."
-msgstr "Der Link unten öffnet nur die Felder, die wir markiert haben. Alle Prüfungen laufen erneut, sobald alles auf dieser Liste da ist: die korrigierten Felder und alle Dateien. Um etwas anderes zu ändern, öffnen Sie ihn und wählen Sie „Vollständige Neueinreichung anfordern“."
+msgid ""
+"The link below opens only the fields we flagged. Every check runs again once "
+"everything on this list is in: the corrected fields and any files. To change "
+"anything else, open it and choose Request a full resubmission."
+msgstr ""
+"Der Link unten öffnet nur die Felder, die wir markiert haben. Alle Prüfungen "
+"laufen erneut, sobald alles auf dieser Liste da ist: die korrigierten Felder "
+"und alle Dateien. Um etwas anderes zu ändern, öffnen Sie ihn und wählen Sie "
+"„Vollständige Neueinreichung anfordern“."
 
 #: .\templates\email\pending.html:12 .\templates\email\pending.txt:8
 #, python-format
@@ -2050,37 +2241,66 @@ msgstr "Wir können %(name)s nicht aufnehmen"
 
 #: .\templates\email\rejection.html:8
 #, python-format
-msgid "We checked your details and documents for reference <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> and can't approve this onboarding. The onboarding is now closed."
-msgstr "Wir haben Ihre Angaben und Dokumente zur Referenz <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> geprüft und können dieses Onboarding nicht genehmigen. Das Onboarding ist jetzt geschlossen."
+msgid ""
+"We checked your details and documents for reference <span style=\"font-"
+"family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> and "
+"can't approve this onboarding. The onboarding is now closed."
+msgstr ""
+"Wir haben Ihre Angaben und Dokumente zur Referenz <span style=\"font-"
+"family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> "
+"geprüft und können dieses Onboarding nicht genehmigen. Das Onboarding ist "
+"jetzt geschlossen."
 
 #: .\templates\email\rejection.html:9 .\templates\email\rejection.txt:6
-msgid "Reason: your application doesn't meet our vendor onboarding requirements."
-msgstr "Grund: Ihre Bewerbung erfüllt unsere Anforderungen für das Lieferanten-Onboarding nicht."
+msgid ""
+"Reason: your application doesn't meet our vendor onboarding requirements."
+msgstr ""
+"Grund: Ihre Bewerbung erfüllt unsere Anforderungen für das Lieferanten-"
+"Onboarding nicht."
 
 #: .\templates\email\rejection.html:10 .\templates\email\rejection.txt:8
-msgid "Every application goes through the same checks, and we don't share which ones an application didn't meet."
-msgstr "Jede Anfrage durchläuft dieselben Prüfungen, und wir teilen nicht mit, welche eine Anfrage nicht erfüllt hat."
+msgid ""
+"Every application goes through the same checks, and we don't share which "
+"ones an application didn't meet."
+msgstr ""
+"Jede Anfrage durchläuft dieselben Prüfungen, und wir teilen nicht mit, "
+"welche eine Anfrage nicht erfüllt hat."
 
 #: .\templates\email\rejection.html:11 .\templates\email\rejection.txt:10
 msgid "If you think this is a mistake, contact the person who invited you."
-msgstr "Wenn Sie glauben, dass dies ein Fehler ist, wenden Sie sich an die Person, die Sie eingeladen hat."
+msgstr ""
+"Wenn Sie glauben, dass dies ein Fehler ist, wenden Sie sich an die Person, "
+"die Sie eingeladen hat."
 
 #: .\templates\email\rejection.html:12 .\templates\email\rejection.txt:12
 #, python-format
-msgid "The link below shows your onboarding's status. It works for %(days)s day."
-msgid_plural "The link below shows your onboarding's status. It works for %(days)s days."
-msgstr[0] "Der Link unten zeigt den Stand Ihres Onboardings. Er gilt %(days)s Tag."
-msgstr[1] "Der Link unten zeigt den Stand Ihres Onboardings. Er gilt %(days)s Tage."
+msgid ""
+"The link below shows your onboarding's status. It works for %(days)s day."
+msgid_plural ""
+"The link below shows your onboarding's status. It works for %(days)s days."
+msgstr[0] ""
+"Der Link unten zeigt den Stand Ihres Onboardings. Er gilt %(days)s Tag."
+msgstr[1] ""
+"Der Link unten zeigt den Stand Ihres Onboardings. Er gilt %(days)s Tage."
 
 #: .\templates\email\rejection.txt:4
 #, python-format
-msgid "We checked your details and documents for reference %(reference)s and can't approve this onboarding. The onboarding is now closed."
-msgstr "Wir haben Ihre Angaben und Dokumente zur Referenz %(reference)s geprüft und können dieses Onboarding nicht genehmigen. Das Onboarding ist jetzt geschlossen."
+msgid ""
+"We checked your details and documents for reference %(reference)s and can't "
+"approve this onboarding. The onboarding is now closed."
+msgstr ""
+"Wir haben Ihre Angaben und Dokumente zur Referenz %(reference)s geprüft und "
+"können dieses Onboarding nicht genehmigen. Das Onboarding ist jetzt "
+"geschlossen."
 
 #: .\templates\email\reminder.html:7
 #, python-format
 msgid "We'll close this onboarding if we don't hear from you by %(date)s."
-msgstr "Wir schließen dieses Onboarding, wenn wir bis zum %(date)s nichts von Ihnen hören."
+msgstr ""
+"Wir schließen dieses Onboarding, wenn wir bis zum %(date)s nichts von Ihnen "
+"hören."
 
 #: .\templates\email\reminder.html:8 .\templates\email\reminder.txt:3
 msgid "Last reminder"
@@ -2092,8 +2312,11 @@ msgstr "Wir warten noch auf Sie"
 
 #: .\templates\email\reminder.html:10 .\templates\email\reminder.txt:4
 #, python-format
-msgid "We'll close this onboarding on %(date)s unless we hear from you before then."
-msgstr "Wenn wir bis dahin nichts von Ihnen hören, schließen wir dieses Onboarding am %(date)s."
+msgid ""
+"We'll close this onboarding on %(date)s unless we hear from you before then."
+msgstr ""
+"Wenn wir bis dahin nichts von Ihnen hören, schließen wir dieses Onboarding "
+"am %(date)s."
 
 #: .\templates\email\reminder.html:11 .\templates\email\reminder.txt:6
 #, python-format
@@ -2104,27 +2327,45 @@ msgstr[1] "Wir haben seit %(n)s Tagen nichts von Ihnen zu %(name)s gehört."
 
 #: .\templates\email\reminder.html:13 .\templates\email\reminder.txt:8
 #, python-format
-msgid "Your documents are in: %(fields)s field is filled in from them and waiting. Open the form, check it and submit."
-msgid_plural "Your documents are in: %(fields)s fields are filled in from them and waiting. Open the form, check them and submit."
-msgstr[0] "Ihre Dokumente sind da: %(fields)s Feld ist daraus ausgefüllt und wartet. Öffnen Sie das Formular, prüfen Sie es und senden Sie es ab."
-msgstr[1] "Ihre Dokumente sind da: %(fields)s Felder sind daraus ausgefüllt und warten. Öffnen Sie das Formular, prüfen Sie sie und senden Sie es ab."
+msgid ""
+"Your documents are in: %(fields)s field is filled in from them and waiting. "
+"Open the form, check it and submit."
+msgid_plural ""
+"Your documents are in: %(fields)s fields are filled in from them and "
+"waiting. Open the form, check them and submit."
+msgstr[0] ""
+"Ihre Dokumente sind da: %(fields)s Feld ist daraus ausgefüllt und wartet. "
+"Öffnen Sie das Formular, prüfen Sie es und senden Sie es ab."
+msgstr[1] ""
+"Ihre Dokumente sind da: %(fields)s Felder sind daraus ausgefüllt und warten. "
+"Öffnen Sie das Formular, prüfen Sie sie und senden Sie es ab."
 
 #: .\templates\email\reminder.html:13 .\templates\email\reminder.txt:9
-msgid "Fill in the onboarding form with the link below, then reply to this email with your documents attached."
-msgstr "Füllen Sie das Onboarding-Formular über den Link unten aus und antworten Sie dann auf diese E-Mail mit Ihren Dokumenten im Anhang."
+msgid ""
+"Fill in the onboarding form with the link below, then reply to this email "
+"with your documents attached."
+msgstr ""
+"Füllen Sie das Onboarding-Formular über den Link unten aus und antworten Sie "
+"dann auf diese E-Mail mit Ihren Dokumenten im Anhang."
 
 #: .\templates\email\reminder.html:16 .\templates\email\reminder.txt:11
 msgid "Still to come:"
 msgstr "Noch ausstehend:"
 
 #: .\templates\email\reminder.html:20 .\templates\email\reminder.txt:14
-msgid "The link below opens the fields we flagged. Send any files as a reply to this email, with each file's type in its name."
-msgstr "Der Link unten öffnet die Felder, die wir markiert haben. Senden Sie Dateien als Antwort auf diese E-Mail, mit der Art jeder Datei im Namen."
+msgid ""
+"The link below opens the fields we flagged. Send any files as a reply to "
+"this email, with each file's type in its name."
+msgstr ""
+"Der Link unten öffnet die Felder, die wir markiert haben. Senden Sie Dateien "
+"als Antwort auf diese E-Mail, mit der Art jeder Datei im Namen."
 
 #: .\templates\email\reminder.html:28 .\templates\email\reminder.txt:19
 #, python-format
 msgid "If we don't hear from you by %(date)s, we'll close this onboarding."
-msgstr "Wenn wir bis zum %(date)s nichts von Ihnen hören, schließen wir dieses Onboarding."
+msgstr ""
+"Wenn wir bis zum %(date)s nichts von Ihnen hören, schließen wir dieses "
+"Onboarding."
 
 #: .\templates\email\reminder.html:29 .\templates\email\reminder.txt:20
 #, python-format
@@ -2136,7 +2377,9 @@ msgstr[1] "Die Links gelten %(days)s Tage."
 #: .\templates\email\reminder_subject.txt:1
 #, python-format
 msgid "%(reference)s · Last reminder: we'll close this onboarding on %(date)s"
-msgstr "%(reference)s · Letzte Erinnerung: Wir schließen dieses Onboarding am %(date)s"
+msgstr ""
+"%(reference)s · Letzte Erinnerung: Wir schließen dieses Onboarding am "
+"%(date)s"
 
 #: .\templates\email\reminder_subject.txt:1
 #, python-format
@@ -2155,7 +2398,8 @@ msgstr "%(reference)s · Erinnerung: Wir warten auf Ihre Dokumente"
 
 #: .\templates\email\renewal.html:6
 msgid "Enter the new expiry date and reply with the new file."
-msgstr "Geben Sie das neue Ablaufdatum ein und antworten Sie mit der neuen Datei."
+msgstr ""
+"Geben Sie das neue Ablaufdatum ein und antworten Sie mit der neuen Datei."
 
 #: .\templates\email\renewal.html:7 .\templates\email\renewal.txt:3
 msgid "Time to renew"
@@ -2182,12 +2426,21 @@ msgid "Enter the new expiry date with the link below."
 msgstr "Geben Sie das neue Ablaufdatum über den Link unten ein."
 
 #: .\templates\email\renewal.html:14
-msgid "Reply to this email with the new file attached. Put its type in the file name, for example INSURANCE_acme.pdf."
-msgstr "Antworten Sie auf diese E-Mail mit der neuen Datei im Anhang. Schreiben Sie ihre Art in den Dateinamen, zum Beispiel INSURANCE_acme.pdf."
+msgid ""
+"Reply to this email with the new file attached. Put its type in the file "
+"name, for example INSURANCE_acme.pdf."
+msgstr ""
+"Antworten Sie auf diese E-Mail mit der neuen Datei im Anhang. Schreiben Sie "
+"ihre Art in den Dateinamen, zum Beispiel INSURANCE_acme.pdf."
 
 #: .\templates\email\renewal.html:16 .\templates\email\renewal.txt:11
-msgid "Every check runs again once both are in. If nothing arrives by the expiry date, we'll ask you to fix it before your onboarding is complete again."
-msgstr "Alle Prüfungen laufen erneut, sobald beides da ist. Wenn bis zum Ablaufdatum nichts eintrifft, bitten wir Sie um eine Korrektur, bevor Ihr Onboarding wieder abgeschlossen ist."
+msgid ""
+"Every check runs again once both are in. If nothing arrives by the expiry "
+"date, we'll ask you to fix it before your onboarding is complete again."
+msgstr ""
+"Alle Prüfungen laufen erneut, sobald beides da ist. Wenn bis zum Ablaufdatum "
+"nichts eintrifft, bitten wir Sie um eine Korrektur, bevor Ihr Onboarding "
+"wieder abgeschlossen ist."
 
 #: .\templates\email\renewal.html:17 .\templates\email\renewal.txt:12
 #, python-format
@@ -2201,8 +2454,12 @@ msgid "1. Enter the new expiry date with the link below."
 msgstr "1. Geben Sie das neue Ablaufdatum über den Link unten ein."
 
 #: .\templates\email\renewal.txt:9
-msgid "2. Reply to this email with the new file attached. Put its type in the file name, for example INSURANCE_acme.pdf."
-msgstr "2. Antworten Sie auf diese E-Mail mit der neuen Datei im Anhang. Schreiben Sie ihre Art in den Dateinamen, zum Beispiel INSURANCE_acme.pdf."
+msgid ""
+"2. Reply to this email with the new file attached. Put its type in the file "
+"name, for example INSURANCE_acme.pdf."
+msgstr ""
+"2. Antworten Sie auf diese E-Mail mit der neuen Datei im Anhang. Schreiben "
+"Sie ihre Art in den Dateinamen, zum Beispiel INSURANCE_acme.pdf."
 
 #: .\templates\email\renewal_subject.txt:1
 #, python-format
@@ -2226,26 +2483,48 @@ msgstr "Haben Sie diese Dokumente gesendet?"
 
 #: .\templates\email\sender_confirm.html:8
 #, python-format
-msgid "An email with your reference <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> came from <strong style=\"font-weight:500;color:#171717;\">%(sender)s</strong>, not from this address. We're holding its files and haven't checked them:"
-msgstr "Eine E-Mail mit Ihrer Referenz <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> kam von <strong style=\"font-weight:500;color:#171717;\">%(sender)s</strong>, nicht von dieser Adresse. Wir halten ihre Dateien zurück und haben sie nicht geprüft:"
+msgid ""
+"An email with your reference <span style=\"font-family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> "
+"came from <strong style=\"font-weight:500;color:#171717;\">%(sender)s</"
+"strong>, not from this address. We're holding its files and haven't checked "
+"them:"
+msgstr ""
+"Eine E-Mail mit Ihrer Referenz <span style=\"font-family:'Geist Mono',ui-"
+"monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> kam "
+"von <strong style=\"font-weight:500;color:#171717;\">%(sender)s</strong>, "
+"nicht von dieser Adresse. Wir halten ihre Dateien zurück und haben sie nicht "
+"geprüft:"
 
 #: .\templates\email\sender_confirm.html:10
 #: .\templates\email\sender_confirm.txt:7
-msgid "Open your status page to confirm the sender or to tell us you don't know them. Confirm only if you know who sent them."
-msgstr "Öffnen Sie Ihre Statusseite, um den Absender zu bestätigen oder uns mitzuteilen, dass Sie ihn nicht kennen. Bestätigen Sie nur, wenn Sie wissen, wer sie gesendet hat."
+msgid ""
+"Open your status page to confirm the sender or to tell us you don't know "
+"them. Confirm only if you know who sent them."
+msgstr ""
+"Öffnen Sie Ihre Statusseite, um den Absender zu bestätigen oder uns "
+"mitzuteilen, dass Sie ihn nicht kennen. Bestätigen Sie nur, wenn Sie wissen, "
+"wer sie gesendet hat."
 
 #: .\templates\email\sender_confirm.html:11
 #: .\templates\email\sender_confirm.txt:9
 #, python-format
 msgid "Without an answer in %(days)s day, our team checks your onboarding."
-msgid_plural "Without an answer in %(days)s days, our team checks your onboarding."
-msgstr[0] "Ohne Antwort innerhalb von %(days)s Tag prüft unser Team Ihr Onboarding."
-msgstr[1] "Ohne Antwort innerhalb von %(days)s Tagen prüft unser Team Ihr Onboarding."
+msgid_plural ""
+"Without an answer in %(days)s days, our team checks your onboarding."
+msgstr[0] ""
+"Ohne Antwort innerhalb von %(days)s Tag prüft unser Team Ihr Onboarding."
+msgstr[1] ""
+"Ohne Antwort innerhalb von %(days)s Tagen prüft unser Team Ihr Onboarding."
 
 #: .\templates\email\sender_confirm.txt:4
 #, python-format
-msgid "An email with your reference %(reference)s came from %(sender)s, not from this address. We're holding its files and haven't checked them:"
-msgstr "Eine E-Mail mit Ihrer Referenz %(reference)s kam von %(sender)s, nicht von dieser Adresse. Wir halten ihre Dateien zurück und haben sie nicht geprüft:"
+msgid ""
+"An email with your reference %(reference)s came from %(sender)s, not from "
+"this address. We're holding its files and haven't checked them:"
+msgstr ""
+"Eine E-Mail mit Ihrer Referenz %(reference)s kam von %(sender)s, nicht von "
+"dieser Adresse. Wir halten ihre Dateien zurück und haben sie nicht geprüft:"
 
 #: .\templates\email\sender_confirm_subject.txt:1
 #, python-format
@@ -2267,23 +2546,40 @@ msgstr "%(reference)s · Korrektur"
 
 #: .\templates\vendor\correction.html:16
 #, python-format
-msgid "1 thing needs fixing. Every check runs again on your whole submission when you send it."
-msgid_plural "%(n)s things need fixing. Every check runs again on your whole submission when you send it."
-msgstr[0] "1 Punkt muss korrigiert werden. Wenn Sie absenden, laufen alle Prüfungen erneut für Ihre gesamte Einreichung."
-msgstr[1] "%(n)s Punkte müssen korrigiert werden. Wenn Sie absenden, laufen alle Prüfungen erneut für Ihre gesamte Einreichung."
+msgid ""
+"1 thing needs fixing. Every check runs again on your whole submission when "
+"you send it."
+msgid_plural ""
+"%(n)s things need fixing. Every check runs again on your whole submission "
+"when you send it."
+msgstr[0] ""
+"1 Punkt muss korrigiert werden. Wenn Sie absenden, laufen alle Prüfungen "
+"erneut für Ihre gesamte Einreichung."
+msgstr[1] ""
+"%(n)s Punkte müssen korrigiert werden. Wenn Sie absenden, laufen alle "
+"Prüfungen erneut für Ihre gesamte Einreichung."
 
 #: .\templates\vendor\correction.html:24
 msgid "Nothing changed yet. Edit the flagged fields, then submit."
-msgstr "Noch nichts geändert. Bearbeiten Sie die markierten Felder und senden Sie dann ab."
+msgstr ""
+"Noch nichts geändert. Bearbeiten Sie die markierten Felder und senden Sie "
+"dann ab."
 
 #: .\templates\vendor\correction.html:26 .\templates\vendor\form.html:37
 #: .\templates\vendor\renewal.html:19 .\templates\vendor\resubmit.html:19
 msgid "Some answers need another look. They're marked below."
-msgstr "Einige Antworten müssen noch einmal angesehen werden. Sie sind unten markiert."
+msgstr ""
+"Einige Antworten müssen noch einmal angesehen werden. Sie sind unten "
+"markiert."
 
 #: .\templates\vendor\correction.html:31
-msgid "Send documents by replying to our email. Put each file's type in its name, for example GST_acme.pdf. The checks run again as soon as they arrive."
-msgstr "Senden Sie Dokumente als Antwort auf unsere E-Mail. Schreiben Sie die Art jeder Datei in ihren Namen, zum Beispiel GST_acme.pdf. Die Prüfungen laufen erneut, sobald sie eintreffen."
+msgid ""
+"Send documents by replying to our email. Put each file's type in its name, "
+"for example GST_acme.pdf. The checks run again as soon as they arrive."
+msgstr ""
+"Senden Sie Dokumente als Antwort auf unsere E-Mail. Schreiben Sie die Art "
+"jeder Datei in ihren Namen, zum Beispiel GST_acme.pdf. Die Prüfungen laufen "
+"erneut, sobald sie eintreffen."
 
 #: .\templates\vendor\correction.html:39
 #, python-format
@@ -2302,8 +2598,13 @@ msgid "Request a full resubmission"
 msgstr "Vollständige Neueinreichung anfordern"
 
 #: .\templates\vendor\correction.html:53
-msgid "Need to change something we didn't flag? Request a full resubmission: tell us what and why, and the whole form opens."
-msgstr "Möchten Sie etwas ändern, das wir nicht markiert haben? Fordern Sie eine vollständige Neueinreichung an: Sagen Sie uns, was und warum, und das ganze Formular öffnet sich."
+msgid ""
+"Need to change something we didn't flag? Request a full resubmission: tell "
+"us what and why, and the whole form opens."
+msgstr ""
+"Möchten Sie etwas ändern, das wir nicht markiert haben? Fordern Sie eine "
+"vollständige Neueinreichung an: Sagen Sie uns, was und warum, und das ganze "
+"Formular öffnet sich."
 
 #: .\templates\vendor\form.html:11
 msgid "Onboarding form"
@@ -2320,8 +2621,14 @@ msgid "Update the details for %(name)s"
 msgstr "Angaben für %(name)s aktualisieren"
 
 #: .\templates\vendor\form.html:19
-msgid "Every field is open and filled in with what you sent. Change what you need; every check runs again on the whole submission. A change to the bank account, PAN or GSTIN is checked by our team."
-msgstr "Alle Felder sind offen und mit Ihren bisherigen Angaben ausgefüllt. Ändern Sie, was nötig ist; alle Prüfungen laufen erneut für die gesamte Einreichung. Eine Änderung von Bankkonto, PAN oder GSTIN prüft unser Team."
+msgid ""
+"Every field is open and filled in with what you sent. Change what you need; "
+"every check runs again on the whole submission. A change to the bank "
+"account, PAN or GSTIN is checked by our team."
+msgstr ""
+"Alle Felder sind offen und mit Ihren bisherigen Angaben ausgefüllt. Ändern "
+"Sie, was nötig ist; alle Prüfungen laufen erneut für die gesamte "
+"Einreichung. Eine Änderung von Bankkonto, PAN oder GSTIN prüft unser Team."
 
 #: .\templates\vendor\form.html:21
 #, python-format
@@ -2334,23 +2641,42 @@ msgid "Tell us about %(name)s"
 msgstr "Erzählen Sie uns von %(name)s"
 
 #: .\templates\vendor\form.html:23
-msgid "5 sections, about 5 minutes. After you submit, reply to our email with your documents attached. Every check then shows on your status page."
-msgstr "5 Abschnitte, etwa 5 Minuten. Antworten Sie nach dem Absenden auf unsere E-Mail mit Ihren Dokumenten im Anhang. Jede Prüfung erscheint dann auf Ihrer Statusseite."
+msgid ""
+"5 sections, about 5 minutes. After you submit, reply to our email with your "
+"documents attached. Every check then shows on your status page."
+msgstr ""
+"5 Abschnitte, etwa 5 Minuten. Antworten Sie nach dem Absenden auf unsere E-"
+"Mail mit Ihren Dokumenten im Anhang. Jede Prüfung erscheint dann auf Ihrer "
+"Statusseite."
 
 #: .\templates\vendor\form.html:29
 #, python-format
-msgid "We filled in %(fields)s field from your documents. Check every value before you submit; you can change any of them."
-msgid_plural "We filled in %(fields)s fields from your documents. Check every value before you submit; you can change any of them."
-msgstr[0] "Wir haben %(fields)s Feld aus Ihren Dokumenten ausgefüllt. Prüfen Sie jeden Wert vor dem Absenden; Sie können alles ändern."
-msgstr[1] "Wir haben %(fields)s Felder aus Ihren Dokumenten ausgefüllt. Prüfen Sie jeden Wert vor dem Absenden; Sie können alles ändern."
+msgid ""
+"We filled in %(fields)s field from your documents. Check every value before "
+"you submit; you can change any of them."
+msgid_plural ""
+"We filled in %(fields)s fields from your documents. Check every value before "
+"you submit; you can change any of them."
+msgstr[0] ""
+"Wir haben %(fields)s Feld aus Ihren Dokumenten ausgefüllt. Prüfen Sie jeden "
+"Wert vor dem Absenden; Sie können alles ändern."
+msgstr[1] ""
+"Wir haben %(fields)s Felder aus Ihren Dokumenten ausgefüllt. Prüfen Sie "
+"jeden Wert vor dem Absenden; Sie können alles ändern."
 
 #: .\templates\vendor\form.html:33
-msgid "Enter names, tax IDs and bank details in English letters, exactly as they appear on your tax and bank records."
-msgstr "Geben Sie Namen, Steuernummern und Bankdaten in lateinischen Buchstaben (A–Z) ein, genau wie in Ihren Steuer- und Bankunterlagen."
+msgid ""
+"Enter names, tax IDs and bank details in English letters, exactly as they "
+"appear on your tax and bank records."
+msgstr ""
+"Geben Sie Namen, Steuernummern und Bankdaten in lateinischen Buchstaben (A–"
+"Z) ein, genau wie in Ihren Steuer- und Bankunterlagen."
 
 #: .\templates\vendor\form.html:70
 msgid "The address we invited. It can't be changed."
-msgstr "Die Adresse, an die wir die Einladung geschickt haben. Sie kann nicht geändert werden."
+msgstr ""
+"Die Adresse, an die wir die Einladung geschickt haben. Sie kann nicht "
+"geändert werden."
 
 #: .\templates\vendor\form.html:75
 msgid "Tax"
@@ -2361,12 +2687,22 @@ msgid "Bank"
 msgstr "Bank"
 
 #: .\templates\vendor\form.html:104
-msgid "To send a new or missing file, reply to our email with it attached. Put the file's type in its name, for example GST_acme.pdf."
-msgstr "Um eine neue oder fehlende Datei zu senden, antworten Sie auf unsere E-Mail mit der Datei im Anhang. Schreiben Sie die Art der Datei in ihren Namen, zum Beispiel GST_acme.pdf."
+msgid ""
+"To send a new or missing file, reply to our email with it attached. Put the "
+"file's type in its name, for example GST_acme.pdf."
+msgstr ""
+"Um eine neue oder fehlende Datei zu senden, antworten Sie auf unsere E-Mail "
+"mit der Datei im Anhang. Schreiben Sie die Art der Datei in ihren Namen, zum "
+"Beispiel GST_acme.pdf."
 
 #: .\templates\vendor\form.html:104
-msgid "Send the files by replying to our email, after you submit. Put each file's type in its name, for example PAN_acme.pdf or acme-PAN.pdf."
-msgstr "Senden Sie die Dateien nach dem Absenden als Antwort auf unsere E-Mail. Schreiben Sie die Art jeder Datei in ihren Namen, zum Beispiel PAN_acme.pdf oder acme-PAN.pdf."
+msgid ""
+"Send the files by replying to our email, after you submit. Put each file's "
+"type in its name, for example PAN_acme.pdf or acme-PAN.pdf."
+msgstr ""
+"Senden Sie die Dateien nach dem Absenden als Antwort auf unsere E-Mail. "
+"Schreiben Sie die Art jeder Datei in ihren Namen, zum Beispiel PAN_acme.pdf "
+"oder acme-PAN.pdf."
 
 #: .\templates\vendor\form.html:120
 msgid "Submit resubmission"
@@ -2386,8 +2722,12 @@ msgid "%(reference)s · Step 1 of 2 done"
 msgstr "%(reference)s · Schritt 1 von 2 erledigt"
 
 #: .\templates\vendor\form_done.html:13
-msgid "Next, reply to our email with your documents attached. The checks start as soon as they arrive."
-msgstr "Antworten Sie als Nächstes auf unsere E-Mail mit Ihren Dokumenten im Anhang. Die Prüfungen beginnen, sobald sie eintreffen."
+msgid ""
+"Next, reply to our email with your documents attached. The checks start as "
+"soon as they arrive."
+msgstr ""
+"Antworten Sie als Nächstes auf unsere E-Mail mit Ihren Dokumenten im Anhang. "
+"Die Prüfungen beginnen, sobald sie eintreffen."
 
 #: .\templates\vendor\form_done.html:17
 #, python-format
@@ -2397,22 +2737,34 @@ msgstr[0] "%(n)s Dokument zu senden"
 msgstr[1] "%(n)s Dokumente zu senden"
 
 #: .\templates\vendor\form_done.html:23
-msgid "Put each file's type in its name, for example PAN_acme.pdf or acme-PAN.pdf, and keep the reference in the subject."
-msgstr "Schreiben Sie die Art jeder Datei in ihren Namen, zum Beispiel PAN_acme.pdf oder acme-PAN.pdf, und behalten Sie die Referenz im Betreff."
+msgid ""
+"Put each file's type in its name, for example PAN_acme.pdf or acme-PAN.pdf, "
+"and keep the reference in the subject."
+msgstr ""
+"Schreiben Sie die Art jeder Datei in ihren Namen, zum Beispiel PAN_acme.pdf "
+"oder acme-PAN.pdf, und behalten Sie die Referenz im Betreff."
 
 #: .\templates\vendor\form_done.html:27
 #, python-format
-msgid "We've emailed %(masked_email)s a confirmation. Reply to it with the files."
-msgstr "Wir haben %(masked_email)s eine Bestätigung gemailt. Antworten Sie darauf mit den Dateien."
+msgid ""
+"We've emailed %(masked_email)s a confirmation. Reply to it with the files."
+msgstr ""
+"Wir haben %(masked_email)s eine Bestätigung gemailt. Antworten Sie darauf "
+"mit den Dateien."
 
 #: .\templates\vendor\form_done.html:29
 #, python-format
-msgid "We couldn't send the confirmation to %(masked_email)s. Reply to the invite email with the files instead."
-msgstr "Wir konnten die Bestätigung nicht an %(masked_email)s senden. Antworten Sie stattdessen mit den Dateien auf die Einladungs-E-Mail."
+msgid ""
+"We couldn't send the confirmation to %(masked_email)s. Reply to the invite "
+"email with the files instead."
+msgstr ""
+"Wir konnten die Bestätigung nicht an %(masked_email)s senden. Antworten Sie "
+"stattdessen mit den Dateien auf die Einladungs-E-Mail."
 
 #: .\templates\vendor\form_done.html:34
 msgid "Bookmark it: the page shows each check as it runs."
-msgstr "Setzen Sie ein Lesezeichen: Die Seite zeigt jede Prüfung, während sie läuft."
+msgstr ""
+"Setzen Sie ein Lesezeichen: Die Seite zeigt jede Prüfung, während sie läuft."
 
 #: .\templates\vendor\link_expired.html:10
 #: .\templates\vendor\link_expired.html:15
@@ -2429,8 +2781,12 @@ msgid "This link has done its job"
 msgstr "Dieser Link hat seinen Zweck erfüllt"
 
 #: .\templates\vendor\link_expired.html:18
-msgid "Each form link works for one submission, and yours is in. We can email you a link to follow its progress."
-msgstr "Jeder Formularlink gilt für eine Einreichung, und Ihre ist da. Wir können Ihnen einen Link mailen, mit dem Sie den Fortschritt verfolgen."
+msgid ""
+"Each form link works for one submission, and yours is in. We can email you a "
+"link to follow its progress."
+msgstr ""
+"Jeder Formularlink gilt für eine Einreichung, und Ihre ist da. Wir können "
+"Ihnen einen Link mailen, mit dem Sie den Fortschritt verfolgen."
 
 #: .\templates\vendor\link_expired.html:20
 msgid "This link has expired"
@@ -2441,18 +2797,29 @@ msgstr "Dieser Link ist abgelaufen"
 msgid "Links work for %(days)s day, so an old one can't be opened."
 msgid_plural "Links work for %(days)s days, so an old one can't be opened."
 msgstr[0] "Links gelten %(days)s Tag, daher lässt sich ein alter nicht öffnen."
-msgstr[1] "Links gelten %(days)s Tage, daher lässt sich ein alter nicht öffnen."
+msgstr[1] ""
+"Links gelten %(days)s Tage, daher lässt sich ein alter nicht öffnen."
 
 #: .\templates\vendor\link_expired.html:27
 msgid "We couldn't send the email. Try again in a few minutes."
-msgstr "Wir konnten die E-Mail nicht senden. Versuchen Sie es in ein paar Minuten erneut."
+msgstr ""
+"Wir konnten die E-Mail nicht senden. Versuchen Sie es in ein paar Minuten "
+"erneut."
 
 #: .\templates\vendor\link_expired.html:33
 #, python-format
-msgid "We'll email a new link to %(masked_email)s, the address we invited. It works for %(days)s day."
-msgid_plural "We'll email a new link to %(masked_email)s, the address we invited. It works for %(days)s days."
-msgstr[0] "Wir mailen einen neuen Link an %(masked_email)s, die eingeladene Adresse. Er gilt %(days)s Tag."
-msgstr[1] "Wir mailen einen neuen Link an %(masked_email)s, die eingeladene Adresse. Er gilt %(days)s Tage."
+msgid ""
+"We'll email a new link to %(masked_email)s, the address we invited. It works "
+"for %(days)s day."
+msgid_plural ""
+"We'll email a new link to %(masked_email)s, the address we invited. It works "
+"for %(days)s days."
+msgstr[0] ""
+"Wir mailen einen neuen Link an %(masked_email)s, die eingeladene Adresse. Er "
+"gilt %(days)s Tag."
+msgstr[1] ""
+"Wir mailen einen neuen Link an %(masked_email)s, die eingeladene Adresse. Er "
+"gilt %(days)s Tage."
 
 #: .\templates\vendor\link_expired.html:34
 msgid "Email me a new link"
@@ -2472,12 +2839,20 @@ msgid "It may be incomplete or meant for a different page."
 msgstr "Er ist vielleicht unvollständig oder für eine andere Seite bestimmt."
 
 #: .\templates\vendor\link_invalid.html:16
-msgid "Open the latest email we sent you and use the link in it. Copy the whole link if you paste it."
-msgstr "Öffnen Sie die neueste E-Mail von uns und verwenden Sie den Link darin. Kopieren Sie den ganzen Link, wenn Sie ihn einfügen."
+msgid ""
+"Open the latest email we sent you and use the link in it. Copy the whole "
+"link if you paste it."
+msgstr ""
+"Öffnen Sie die neueste E-Mail von uns und verwenden Sie den Link darin. "
+"Kopieren Sie den ganzen Link, wenn Sie ihn einfügen."
 
 #: .\templates\vendor\link_invalid.html:17
-msgid "Still stuck? Reply to that email and keep the reference (VND-…) in the subject."
-msgstr "Kommen Sie nicht weiter? Antworten Sie auf diese E-Mail und behalten Sie die Referenz (VND-…) im Betreff."
+msgid ""
+"Still stuck? Reply to that email and keep the reference (VND-…) in the "
+"subject."
+msgstr ""
+"Kommen Sie nicht weiter? Antworten Sie auf diese E-Mail und behalten Sie die "
+"Referenz (VND-…) im Betreff."
 
 #: .\templates\vendor\link_sent.html:6 .\templates\vendor\link_sent.html:12
 msgid "Check your inbox"
@@ -2489,10 +2864,14 @@ msgstr "Neuer Link"
 
 #: .\templates\vendor\link_sent.html:13
 #, python-format
-msgid "A new link is on its way to %(masked_email)s. It works for %(days)s day."
-msgid_plural "A new link is on its way to %(masked_email)s. It works for %(days)s days."
-msgstr[0] "Ein neuer Link ist unterwegs an %(masked_email)s. Er gilt %(days)s Tag."
-msgstr[1] "Ein neuer Link ist unterwegs an %(masked_email)s. Er gilt %(days)s Tage."
+msgid ""
+"A new link is on its way to %(masked_email)s. It works for %(days)s day."
+msgid_plural ""
+"A new link is on its way to %(masked_email)s. It works for %(days)s days."
+msgstr[0] ""
+"Ein neuer Link ist unterwegs an %(masked_email)s. Er gilt %(days)s Tag."
+msgstr[1] ""
+"Ein neuer Link ist unterwegs an %(masked_email)s. Er gilt %(days)s Tage."
 
 #: .\templates\vendor\link_sent.html:16
 #, python-format
@@ -2500,8 +2879,12 @@ msgid "Look for an email with %(reference)s in the subject."
 msgstr "Suchen Sie nach einer E-Mail mit %(reference)s im Betreff."
 
 #: .\templates\vendor\link_sent.html:17
-msgid "Nothing after 10 minutes? Check your spam folder, then come back and ask again."
-msgstr "Nach 10 Minuten nichts da? Sehen Sie im Spam-Ordner nach, kommen Sie dann zurück und fragen Sie erneut."
+msgid ""
+"Nothing after 10 minutes? Check your spam folder, then come back and ask "
+"again."
+msgstr ""
+"Nach 10 Minuten nichts da? Sehen Sie im Spam-Ordner nach, kommen Sie dann "
+"zurück und fragen Sie erneut."
 
 #: .\templates\vendor\renewal.html:8 .\templates\vendor\renewal.html:14
 msgid "Renew your documents"
@@ -2513,8 +2896,12 @@ msgid "%(reference)s · Renewal"
 msgstr "%(reference)s · Erneuerung"
 
 #: .\templates\vendor\renewal.html:15
-msgid "Enter the new expiry date, then reply to our email with the new file. Every check runs again once both are in."
-msgstr "Geben Sie das neue Ablaufdatum ein und antworten Sie dann auf unsere E-Mail mit der neuen Datei. Alle Prüfungen laufen erneut, sobald beides da ist."
+msgid ""
+"Enter the new expiry date, then reply to our email with the new file. Every "
+"check runs again once both are in."
+msgstr ""
+"Geben Sie das neue Ablaufdatum ein und antworten Sie dann auf unsere E-Mail "
+"mit der neuen Datei. Alle Prüfungen laufen erneut, sobald beides da ist."
 
 #: .\templates\vendor\renewal.html:25
 #, python-format
@@ -2530,16 +2917,26 @@ msgstr "Ihr hinterlegtes Dokument (%(doc)s) läuft am %(date)s ab."
 
 #: .\templates\vendor\renewal.html:32
 #, python-format
-msgid "Send each new file as a reply to our email, with %(reference)s in the subject and its type in the file name, for example INSURANCE_acme.pdf."
-msgstr "Senden Sie jede neue Datei als Antwort auf unsere E-Mail, mit %(reference)s im Betreff und ihrer Art im Dateinamen, zum Beispiel INSURANCE_acme.pdf."
+msgid ""
+"Send each new file as a reply to our email, with %(reference)s in the "
+"subject and its type in the file name, for example INSURANCE_acme.pdf."
+msgstr ""
+"Senden Sie jede neue Datei als Antwort auf unsere E-Mail, mit %(reference)s "
+"im Betreff und ihrer Art im Dateinamen, zum Beispiel INSURANCE_acme.pdf."
 
 #: .\templates\vendor\renewal.html:35
 msgid "Save the new dates"
 msgstr "Neue Daten speichern"
 
 #: .\templates\vendor\resubmit.html:15
-msgid "Tell us what you need to change and why. It's granted straight away and the whole form opens. A change to the bank account, PAN or GSTIN is checked by our team before we finish."
-msgstr "Sagen Sie uns, was Sie ändern müssen und warum. Das wird sofort gewährt, und das ganze Formular öffnet sich. Eine Änderung von Bankkonto, PAN oder GSTIN prüft unser Team, bevor wir abschließen."
+msgid ""
+"Tell us what you need to change and why. It's granted straight away and the "
+"whole form opens. A change to the bank account, PAN or GSTIN is checked by "
+"our team before we finish."
+msgstr ""
+"Sagen Sie uns, was Sie ändern müssen und warum. Das wird sofort gewährt, und "
+"das ganze Formular öffnet sich. Eine Änderung von Bankkonto, PAN oder GSTIN "
+"prüft unser Team, bevor wir abschließen."
 
 #: .\templates\vendor\resubmit.html:35
 msgid "Open the full form"
@@ -2590,10 +2987,20 @@ msgstr "Erhalten: %(time)s"
 
 #: .\templates\vendor\status.html:47
 #, python-format
-msgid "%(fields)s form field is filled in from your documents and waiting. Open the form from your invite email to check it and submit."
-msgid_plural "%(fields)s form fields are filled in from your documents and waiting. Open the form from your invite email to check them and submit."
-msgstr[0] "%(fields)s Formularfeld ist aus Ihren Dokumenten ausgefüllt und wartet. Öffnen Sie das Formular aus Ihrer Einladungs-E-Mail, um es zu prüfen und abzusenden."
-msgstr[1] "%(fields)s Formularfelder sind aus Ihren Dokumenten ausgefüllt und warten. Öffnen Sie das Formular aus Ihrer Einladungs-E-Mail, um sie zu prüfen und abzusenden."
+msgid ""
+"%(fields)s form field is filled in from your documents and waiting. Open the "
+"form from your invite email to check it and submit."
+msgid_plural ""
+"%(fields)s form fields are filled in from your documents and waiting. Open "
+"the form from your invite email to check them and submit."
+msgstr[0] ""
+"%(fields)s Formularfeld ist aus Ihren Dokumenten ausgefüllt und wartet. "
+"Öffnen Sie das Formular aus Ihrer Einladungs-E-Mail, um es zu prüfen und "
+"abzusenden."
+msgstr[1] ""
+"%(fields)s Formularfelder sind aus Ihren Dokumenten ausgefüllt und warten. "
+"Öffnen Sie das Formular aus Ihrer Einladungs-E-Mail, um sie zu prüfen und "
+"abzusenden."
 
 #: .\templates\vendor\status.html:48
 msgid "We run every check once everything on this list is in."
@@ -2610,8 +3017,14 @@ msgstr "Hat %(sender)s diese für Sie gesendet?"
 
 #: .\templates\vendor\status.html:57
 #, python-format
-msgid "An email with your reference came from %(sender)s, not from %(email)s. We're holding its files and haven't checked them. Confirm only if you know this sender."
-msgstr "Eine E-Mail mit Ihrer Referenz kam von %(sender)s, nicht von %(email)s. Wir halten ihre Dateien zurück und haben sie nicht geprüft. Bestätigen Sie nur, wenn Sie diesen Absender kennen."
+msgid ""
+"An email with your reference came from %(sender)s, not from %(email)s. We're "
+"holding its files and haven't checked them. Confirm only if you know this "
+"sender."
+msgstr ""
+"Eine E-Mail mit Ihrer Referenz kam von %(sender)s, nicht von %(email)s. Wir "
+"halten ihre Dateien zurück und haben sie nicht geprüft. Bestätigen Sie nur, "
+"wenn Sie diesen Absender kennen."
 
 #: .\templates\vendor\status.html:63
 msgid "Yes, they're ours"
@@ -2624,7 +3037,8 @@ msgstr "Nein, ich kenne diesen Absender nicht"
 #: .\templates\vendor\status.html:66
 #, python-format
 msgid "Answer by %(time)s. Without an answer, our team checks the onboarding."
-msgstr "Antworten Sie bis %(time)s. Ohne Antwort prüft unser Team das Onboarding."
+msgstr ""
+"Antworten Sie bis %(time)s. Ohne Antwort prüft unser Team das Onboarding."
 
 #: .\templates\vendor\status.html:73
 msgid "Progress"
@@ -2651,7 +3065,8 @@ msgstr[1] "%(n)s Dokumente erhalten"
 msgid "We couldn't tell what 1 file is. Choose its type below."
 msgid_plural "We couldn't tell what %(n)s files are. Choose their types below."
 msgstr[0] "Wir konnten 1 Datei nicht zuordnen. Wählen Sie unten ihre Art."
-msgstr[1] "Wir konnten %(n)s Dateien nicht zuordnen. Wählen Sie unten ihre Art."
+msgstr[1] ""
+"Wir konnten %(n)s Dateien nicht zuordnen. Wählen Sie unten ihre Art."
 
 #: .\templates\vendor\status.html:91
 #, python-format
@@ -2671,5 +3086,10 @@ msgid "A saved type counts as that document received."
 msgstr "Eine gespeicherte Art zählt als Eingang dieses Dokuments."
 
 #: .\templates\vendor\status.html:115
-msgid "Reply to our email with your documents attached. Put each file's type in its name, for example PAN_acme.pdf or acme-GST.pdf."
-msgstr "Antworten Sie auf unsere E-Mail mit Ihren Dokumenten im Anhang. Schreiben Sie die Art jeder Datei in ihren Namen, zum Beispiel PAN_acme.pdf oder acme-GST.pdf."
+msgid ""
+"Reply to our email with your documents attached. Put each file's type in its "
+"name, for example PAN_acme.pdf or acme-GST.pdf."
+msgstr ""
+"Antworten Sie auf unsere E-Mail mit Ihren Dokumenten im Anhang. Schreiben "
+"Sie die Art jeder Datei in ihren Namen, zum Beispiel PAN_acme.pdf oder acme-"
+"GST.pdf."
