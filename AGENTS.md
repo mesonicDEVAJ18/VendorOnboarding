@@ -19,7 +19,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 - Where the two overlap (for example, status colours), the design study decides how things **look** and the design document decides what **happens**.
 - If this file and the PDFs disagree, the PDFs win. Fix this file.
 - Don't change a documented decision on your own. Raise it with the user, and update this file once they agree.
-- [`docs/deviations.txt`](docs/deviations.txt) lists every place the build departs from the PDFs, with who decided it. Add an entry whenever that happens again.
+- `design.pdf` describes the system with every open issue done, including every decision made during the build (Appendix B logs them; Appendix A covers where the UI departs from the design study). When the build departs from it, or a decision changes, update [`docs/source/build.py`](docs/source/build.py) and regenerate the PDF (see [`docs/source/README.md`](docs/source/README.md)).
 
 ## Repo map
 
@@ -28,6 +28,7 @@ AGENTS.md                    This file
 README.md                    Project summary
 Zamp Case Study.md           The brief and what to submit
 docs/design.pdf              System design (source of truth for behaviour)
+docs/source/                 build.py + diagrams.py: the source of design.pdf
 docs/Zamp_Design_Study.pdf   UI/UX source of truth
 pyproject.toml, uv.lock      Dependencies (uv) and pytest config
 manage.py                    Django entry point
