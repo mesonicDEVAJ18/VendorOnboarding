@@ -65,6 +65,19 @@ def renewing(vendor) -> bool:
     return vendor.status == Vendor.Status.APPROVED and vendor.renewals.filter(status=Renewal.Status.OPEN).exists()
 
 
+def complete_renewals(vendor) -> list[Renewal]:
+    """Open renewals whose new date and new file are both in (issue 7.3).
+
+    Normally a renewal run starts only then, so every open renewal is complete. A sender
+    hold declined or unanswered during a renewal runs every check at once; renewals still
+    missing their date or file stay open, keep the date on record, and the daily job goes
+    on with them after the review.
+    """
+    received = {item.key for item in _renewal_list(vendor) if item.received}
+    return [r for r in open_renewals(vendor)
+            if f"renewal.{r.doc_type}" in received and f"documents.{r.doc_type}" in received]
+
+
 def expected_changes(vendor) -> list[Item]:
     if vendor.status in (Vendor.Status.INVITED, Vendor.Status.SUBMITTED) and not vendor.decisions.exists():
         return _before_first_run(vendor)

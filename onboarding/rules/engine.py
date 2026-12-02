@@ -150,8 +150,23 @@ def build_context(submission: Submission) -> Context:
         held=[d for d in docs if d.held],
         now=clock.now(),
         documents_in=any(not d.held for d in docs),
-        holds=list(vendor.sender_holds.order_by("created_at", "pk")),
+        holds=holds_for(submission),
     )
+
+
+def holds_for(submission: Submission) -> list:
+    """The sender holds a run weighs (4.4): every hold, or after an approval only those made since.
+
+    Once a vendor is approved (a reviewer may have approved past a declined sender), later
+    runs (renewals, a lapse and its corrections, 7.3) count only holds made since the latest
+    approval before this run.
+    """
+    vendor = submission.vendor
+    holds = vendor.sender_holds.order_by("created_at", "pk")
+    approved = vendor.decisions.filter(status=Decision.Status.APPROVED, created_at__lte=submission.created_at)         .order_by("-created_at", "-pk").values_list("created_at", flat=True).first()
+    if approved is not None:
+        holds = holds.filter(created_at__gt=approved)
+    return list(holds)
 
 
 # --- Decision ---------------------------------------------------------------------------

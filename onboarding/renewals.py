@@ -192,9 +192,9 @@ def enter_dates(vendor, dates: dict[str, date], *, token):
         return pipeline.renewal_input(vendor, trigger="renewal_date")
 
 
-def close_with(submission):
-    """The renewal run took every open renewal (call inside the run's ``atomic()``)."""
-    for renewal in expected.open_renewals(submission.vendor):
+def close_with(submission, renewals=None):
+    """The renewal run took these renewals, by default every complete one (call inside the run's ``atomic()``)."""
+    for renewal in expected.complete_renewals(submission.vendor) if renewals is None else renewals:
         before = snapshot(renewal, ["submission"])
         renewal.submission = submission
         renewal.save(update_fields=["submission"])

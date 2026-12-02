@@ -132,10 +132,11 @@ def sender_flagged(vendor, *, trigger, actor) -> Submission | None:
 
     It skips the expected-changes gate: a person must look whatever else is outstanding,
     and INTAKE_SENDER sends the run to review. Before the form and the vendor's own
-    documents are in there is nothing to run; the first run then picks it up. Call
-    inside ``atomic()`` with the vendor row locked. Returns the run's version or None.
+    documents are in there is nothing to run; the first run then picks it up. During a
+    renewal (7.3) it is a renewal run; renewals still missing their date or file stay open.
+    Call inside ``atomic()`` with the vendor row locked. Returns the run's version or None.
     """
-    if vendor.status in access.FINAL_STATUSES:
+    if vendor.status in access.FINAL_STATUSES and not expected.renewing(vendor):
         return None
     latest = latest_submission(vendor)
     if latest is None or not vendor.documents.filter(held=False).exists():
@@ -285,14 +286,15 @@ def _renewal_version(vendor, latest, unlinked) -> Submission:
 
     values = {name: getattr(latest, name) for name in SUBMISSION_FIELDS}
     pack = pack_for(latest.country)
-    for renewal in expected.open_renewals(vendor):
+    complete = expected.complete_renewals(vendor)  # all of them, unless a sender hold forced the run (7.3)
+    for renewal in complete:
         rule = pack.document_rule(renewal.doc_type)
         if rule and rule.expiry_field and renewal.new_expiry:
             values[rule.expiry_field] = renewal.new_expiry
     doc_types = {d.doc_type for d in unlinked} | _retyped_since(vendor, latest)
     changed = changed_fields(latest, values) + [f"documents.{t}" for t in sorted(doc_types)]
     submission = new_version(vendor, kind=Submission.Kind.RENEWAL, values=values, actor="vendor", changed=changed)
-    renewals.close_with(submission)
+    renewals.close_with(submission, complete)
     return submission
 
 

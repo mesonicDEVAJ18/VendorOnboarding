@@ -1,4 +1,7 @@
-"""Issue 5.4: expiry renewals for approved vendors, with a moved clock and the fake Gmail."""
+"""Issue 5.4: expiry renewals for approved vendors, with a moved clock and the fake Gmail.
+
+Issue 7.3: files from an unknown sender are held during a renewal too.
+"""
 
 import re
 from datetime import timedelta
@@ -6,8 +9,9 @@ from datetime import timedelta
 import pytest
 from django.utils import formats
 
-from onboarding import access, daily, expected, intake, invites, pipeline, renewals, samples
-from onboarding.models import AuditEvent, CheckResult, Decision, EmailLog, Outcome, Renewal, Submission, Vendor
+from onboarding import access, daily, expected, holds, intake, invites, pipeline, renewals, review, samples
+from onboarding.models import (AuditEvent, CheckResult, Decision, EmailLog, Outcome, Renewal, SenderHold, Submission,
+                               Vendor)
 
 S = Vendor.Status
 SITE = "https://onboarding.example"
@@ -255,3 +259,136 @@ def test_a_spent_renewal_link_asks_for_a_new_one_only_while_renewing(approved, s
     watch(act)  # expired: action needed
     token.refresh_from_db()
     assert new_link_purpose(token) == access.Purpose.STATUS
+
+
+# --- Unknown senders during a renewal (issue 7.3) ------------------------------------------
+
+STRANGER = "helper@agency.example"
+
+
+def held_renewal(approved, site, clock, act, mail, **kwargs):
+    """An approved vendor with a renewal open and the new file held from an unknown sender."""
+    vendor = approved(**{"days": 20, **kwargs})
+    watch(act)
+    mail(vendor, "INSURANCE_2027.pdf", sender=STRANGER)
+    return vendor, SenderHold.objects.get(vendor=vendor)
+
+
+def test_a_file_from_an_unknown_sender_during_a_renewal_is_held(approved, site, clock, act, mail, client):
+    vendor, hold = held_renewal(approved, site, clock, act, mail)
+    assert hold.status == SenderHold.Status.PENDING and hold.sender == STRANGER
+    assert vendor.documents.get(filename="INSURANCE_2027.pdf").held
+    assert vendor.status == S.APPROVED and vendor.submissions.count() == 1
+    [confirm] = [m for m in site.outbox(to=vendor.invited_email) if STRANGER in m.text]
+    assert EmailLog.objects.filter(vendor=vendor, kind=EmailLog.Kind.SENDER_CONFIRM).count() == 1
+    assert not site.outbox(to=STRANGER)
+    # The held file doesn't count as the renewal's file, and the status page asks about it.
+    assert "documents.INSURANCE" in {item.key for item in expected.outstanding(vendor)}
+    page = client.get(link(confirm, "status")).content.decode()
+    assert STRANGER in page and f"holds/{hold.pk}/" in page
+
+
+def test_a_confirmed_sender_completes_the_renewal(approved, site, clock, act, mail, client):
+    vendor, hold = held_renewal(approved, site, clock, act, mail)
+    new_date = clock.now().date() + timedelta(days=380)
+    act(client.post, link(notices(site, vendor)[-1], "renew"), {"expiry_INSURANCE": new_date.isoformat()})
+    assert vendor.submissions.count() == 1  # the file is still held
+    act(holds.confirm, vendor, hold.pk)
+
+    vendor.refresh_from_db()
+    run = vendor.submissions.order_by("-version").first()
+    assert run.kind == Submission.Kind.RENEWAL and run.insurance_expiry == new_date
+    assert run.check_results.get(code="INTAKE_SENDER").outcome == Outcome.PASS
+    assert vendor.status == S.APPROVED and Renewal.objects.get().status == Renewal.Status.DONE
+    assert vendor.documents.get(filename="INSURANCE_2027.pdf").submission == run
+
+
+@pytest.mark.parametrize("answer", ["declined", "expired"])
+def test_a_declined_or_unanswered_sender_sends_the_renewal_run_to_review(
+        answer, approved, site, clock, act, mail, reviewer):
+    vendor, hold = held_renewal(approved, site, clock, act, mail)
+    if answer == "declined":
+        act(holds.decline, vendor, hold.pk)
+    else:
+        clock.advance(timedelta(days=5))
+        act(holds.expire_overdue)
+
+    vendor.refresh_from_db()
+    assert vendor.status == S.UNDER_REVIEW
+    run = vendor.submissions.order_by("-version").first()
+    assert run.kind == Submission.Kind.RENEWAL and run.version == 2
+    assert run.check_results.get(code="INTAKE_SENDER").outcome == Outcome.REVIEW
+    assert EmailLog.objects.filter(kind=EmailLog.Kind.TEAM_ALERT, vendor=vendor).exists()
+    # Neither the date nor a usable file came in: the renewal stays open with the date on record.
+    renewal = Renewal.objects.get()
+    assert renewal.status == Renewal.Status.OPEN and renewal.submission is None
+    assert run.insurance_expiry == vendor.submissions.get(version=1).insurance_expiry
+    assert vendor.documents.get(filename="INSURANCE_2027.pdf").held
+
+    # The reviewer approves; the daily job carries on with the open renewal.
+    clock.advance(timedelta(hours=1))
+    act(review.decide, vendor, status=Decision.Status.APPROVED, notes="Agency is known to us.", actor=reviewer)
+    vendor.refresh_from_db()
+    assert vendor.status == S.APPROVED and expected.renewing(vendor)
+    clock.advance(timedelta(days=13 if answer == "declined" else 8))  # 7 days to go
+    assert watch(act)["notices"] == 1
+    clock.advance(timedelta(days=7))
+    assert watch(act)["expired"] == 1
+    vendor.refresh_from_db()
+    assert vendor.status == S.ACTION_NEEDED
+
+
+def test_a_lapse_with_a_hold_still_pending_keeps_the_files_held(approved, site, clock, act, mail):
+    vendor, hold = held_renewal(approved, site, clock, act, mail, days=3)
+    clock.advance(timedelta(days=3))  # the expiry date, three days into the hold
+    assert watch(act)["expired"] == 1
+
+    vendor.refresh_from_db()
+    assert vendor.status == S.ACTION_NEEDED
+    run = vendor.submissions.order_by("-version").first()
+    assert run.kind == Submission.Kind.RENEWAL and run.changed_fields == []
+    assert run.check_results.get(code="DOC_EXPIRY").outcome == Outcome.FIX
+    assert run.check_results.get(code="INTAKE_SENDER").outcome == Outcome.PASS  # waiting, not flagged
+    hold.refresh_from_db()
+    assert hold.status == SenderHold.Status.PENDING
+    assert vendor.documents.get(filename="INSURANCE_2027.pdf").held
+    assert Renewal.objects.get().status == Renewal.Status.LAPSED
+
+    # Confirmed later, the file is released like any other.
+    act(holds.confirm, vendor, hold.pk)
+    assert not vendor.documents.get(filename="INSURANCE_2027.pdf").held
+
+
+def test_a_sender_declined_during_onboarding_does_not_follow_the_vendor_into_renewals(
+        team_admin, reviewer, site, clock, act, mail, client):
+    vendor, _ = act(invites.invite, name="Acme Technologies", email="ops@acme.example", language="en", actor=team_admin)
+    token = access.issue(vendor, access.Purpose.FORM).token
+    expiry = clock.now().date() + timedelta(days=60)
+    act(pipeline.submit_form, vendor, {**samples.india_company(insurance_expiry=expiry),
+                                       "contact_email": vendor.invited_email}, token=token)
+    mail(vendor, "PAN_acme.pdf", sender=STRANGER)
+    act(holds.decline, vendor, SenderHold.objects.get().pk)
+    mail(vendor, *DOCUMENTS)
+    assert vendor.status == S.UNDER_REVIEW
+    clock.advance(timedelta(hours=1))
+    act(review.decide, vendor, status=Decision.Status.APPROVED, notes="Spoke to Acme.", actor=reviewer)
+    vendor.refresh_from_db()
+    assert vendor.status == S.APPROVED
+
+    clock.advance(timedelta(days=40))  # 20 days to go
+    watch(act)
+    act(client.post, link(notices(site, vendor)[-1], "renew"),
+        {"expiry_INSURANCE": (clock.now().date() + timedelta(days=380)).isoformat()})
+    mail(vendor, "INSURANCE_2027.pdf")
+    run = vendor.submissions.order_by("-version").first()
+    assert run.kind == Submission.Kind.RENEWAL
+    assert run.check_results.get(code="INTAKE_SENDER").outcome == Outcome.PASS
+    assert vendor.status == S.APPROVED
+
+
+def test_an_approved_vendor_with_no_renewal_open_holds_nothing(approved, site, clock, act, mail):
+    vendor = approved(days=200)
+    mail(vendor, "INSURANCE_early.pdf", sender=STRANGER)
+    assert not SenderHold.objects.exists()
+    assert not EmailLog.objects.filter(kind=EmailLog.Kind.SENDER_CONFIRM).exists()
+    assert vendor.documents.get(filename="INSURANCE_early.pdf").held

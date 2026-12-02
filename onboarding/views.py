@@ -480,7 +480,7 @@ def vendor_status(request):
 
 def _pending_holds(vendor):
     """Sender holds waiting for the vendor's answer (4.4), each with its held files."""
-    if vendor.status in access.FINAL_STATUSES:
+    if vendor.status in access.FINAL_STATUSES and not expected.renewing(vendor):
         return []
     found = holds.pending(vendor)
     for hold in found:

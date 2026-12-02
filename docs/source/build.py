@@ -330,7 +330,7 @@ LOG = [
     ("Bank, PAN or GSTIN changed from any earlier version → review", "§2, §6"),
     ("Duplicates: number + bank; latest version only; tax ID within the same country", "§2, §6"),
     ("More than 3 resubmissions counts corrections and full resubmissions only", "§6"),
-    ("Unknown sender: Yes / No buttons; declined or 5 days → review; a declined hold runs every check at once; holds also apply during renewals", "§8"),
+    ("Unknown sender: Yes / No buttons; declined or 5 days → review; a declined hold runs every check at once; holds also apply during renewals, counted only since the last approval", "§8"),
     ("Review alerts go to active reviewers (admins as fallback), only on entering review", "§8"),
     ("Every reviewer decision needs a note; the override flag marks approving past risk flags", "§8, §10"),
     ("Rejection email: one fixed reason and a status link", "§2, §8"),
@@ -532,7 +532,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
     "Duplicates (bank account, PAN, GSTIN or national tax ID on another approved or in-progress vendor) are rejected without review. The rejection email gives one fixed generic reason, the same for every rejection and translated, plus a status link; nothing in it varies by check, note or evidence.",
     "Review flags alert the reviewers by email. The reviewer sees every check of the run (flagged first), the evidence, what was read from the documents and a side-by-side diff between versions. Every decision needs a note; approving past risk flags is marked as an override, rejecting is not.",
     "Documents from an address other than the invited one are held and a confirmation email goes to the invited address. The vendor answers Yes or No on the status page. Yes releases the files; No, or no answer within 5 days (checked at every inbox read), runs every check at once and sends the run to review.",
-    "During a renewal, files from an unknown sender are held the same way. A decline or no answer sends the renewal run to review. If the renewal lapses while a hold is pending, the lapse run uses the details on record and the held files stay held.",
+    "During a renewal, files from an unknown sender are held the same way. A decline or no answer runs every check at once as a renewal run, which goes to review; a renewal still missing its date or file stays open, so notices and the lapse carry on after the review. Once a vendor is approved, later runs count only holds made since that approval, so a sender a reviewer already accepted doesn't send every renewal to review. If the renewal lapses while a hold is pending, the lapse run uses the details on record and the held files stay held.",
 ])}
 {flow_section(5, "After approval", D_AFTER, [
     "Pending vendors (invited, submitted or action needed) get one reminder after 5 days of silence, a final warning on day 12 that names the closing date, and are auto-closed on day 14. Each nudge carries fresh links and only what is still outstanding; each is sent once per silence and retried the next day if sending failed. Under review is the team's turn and is never reminded or closed.",

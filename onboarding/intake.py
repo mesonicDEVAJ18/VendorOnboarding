@@ -7,6 +7,8 @@ through the Gmail service and processes every inbound message not yet processed:
 2. Compare the sender with the invited address. Documents from anyone else are
    **held**: stored, never processed until the invited address confirms
    (``onboarding.holds``, issue 4.4; a confirmation email goes to the invited address).
+   This applies during an approved vendor's renewal too (7.3); a finished onboarding
+   with no renewal open holds nothing new.
 3. Name each attachment's type from a word in its file name (``PAN_acme.pdf``, ``acme-pan.pdf``);
    anything else is ``UNKNOWN`` and stage 0 asks for it again.
 4. Download each attachment once to hash it. Store the Gmail message and
@@ -32,7 +34,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 
-from . import access, clock, holds, pipeline
+from . import access, clock, expected, holds, pipeline
 from .audit import record, snapshot
 from .gmail import GmailError, get_gmail_service
 from .models import Document, DocumentType, EmailLog, Vendor
@@ -206,6 +208,7 @@ def process_message(service, log: EmailLog, inbound) -> bool:
         usable = [d for d in documents if not d.held]
         if usable:
             pipeline.documents_received(vendor, usable)
-        elif documents and vendor.status not in access.FINAL_STATUSES:
+        elif documents and (vendor.status not in access.FINAL_STATUSES or expected.renewing(vendor)):
+            # Onboarding, or an approved vendor's renewal (7.3): ask the invited address.
             holds.hold(vendor, locked, documents, inbound.from_address)
     return True
