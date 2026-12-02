@@ -15,6 +15,7 @@ from .models import (
     EmailLog,
     ReferenceList,
     ResubmissionRequest,
+    RunRecord,
     SenderHold,
     StagedCorrection,
     Submission,
@@ -122,6 +123,13 @@ class CheckResultAdmin(ReadOnlyAdmin):
     list_display = ("submission", "stage", "code", "outcome", "duration_us")
     list_filter = ("stage", "outcome")
     search_fields = ("code", "submission__vendor__reference")
+
+
+@admin.register(RunRecord)
+class RunRecordAdmin(ReadOnlyAdmin):
+    list_display = ("submission", "trigger", "status", "rules_version", "created_at")
+    list_filter = ("trigger", "status")
+    search_fields = ("submission__vendor__reference", "rules_version")
 
 
 @admin.register(Decision)

@@ -8,7 +8,8 @@ Stage step-through (issue 2.10, redesigned in #62): one verification run as the 
 Without JS, every stage and Prev/Next is a ?stage=N link. static/js/step_through.js switches in place, adds Play/Pause
 and arrow keys, and keeps the URL in step; under prefers-reduced-motion Play shows the final state at once.
 Team view: internal notes and evidence are shown here, never to the vendor.
-Context from team_views.step_through: steps, panels, selected, prev_href, next_href, decision, runs, changes, counts.
+Context from team_views.step_through: steps, panels, selected, prev_href, next_href, decision, runs, changes, counts,
+previous_version, facts (runs.run_facts: trigger, emails, staged, hold, rules version, rule, deciding), coverage.
 {% endcomment %}
 
 {% block page_title %}{{ vendor.reference }} · Verification run {{ submission.version }}{% endblock %}
@@ -23,6 +24,12 @@ Context from team_views.step_through: steps, panels, selected, prev_href, next_h
     </div>
     <dl class="pairs small">
       <dt>Result</dt><dd>{% if decision %}{% status_pill decision.status %}{% else %}<span class="secondary">Waiting for documents</span>{% endif %}</dd>
+      {% if facts %}
+      <dt>Started by</dt><dd>{{ facts.trigger }}{% for e in facts.emails %}<div class="small"><a href="{% url 'vendor_detail' vendor.reference %}#email-{{ e.pk }}">{{ e.subject|default:"(no subject)" }}</a> <span class="secondary">· {{ e.sender }} · <span class="mono">{{ e.created_at|date:"j M, H:i" }}</span></span></div>{% endfor %}{% if facts.staged %}<div class="small secondary">{{ facts.staged|length }} correction{{ facts.staged|length|pluralize }} sent {% for c in facts.staged %}<span class="mono">{{ c.created_at|date:"j M, H:i" }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}{% if facts.hold %}<div class="small secondary">Documents from {{ facts.hold.sender }} · hold {{ facts.hold.get_status_display|lower }}</div>{% endif %}</dd>
+      <dt>Rules version</dt><dd class="mono">{{ facts.rules_version }}</dd>
+      {% else %}
+      <dt>Started by</dt><dd class="secondary">Not recorded (a run from before #95)</dd>
+      {% endif %}
       <dt>Checks</dt><dd class="mono">{{ check_count }}{% for outcome, n in outcome_counts.items %}{% if n %} · {{ n }} {{ outcome|outcome_label }}{% endif %}{% endfor %}</dd>
       <dt>Time</dt><dd class="mono">{{ total_us }} µs</dd>
     </dl>
@@ -55,7 +62,7 @@ Context from team_views.step_through: steps, panels, selected, prev_href, next_h
   <div class="stepper__detail stack-24">
     {% if changes %}
     <div class="card stack-16">
-      <span class="label">Changed since run {{ submission.version|add:"-1" }}</span>
+      <span class="label">Changed since run {{ previous_version }}</span>
       <dl class="pairs">
         {% for change in changes %}
         <dt>{{ change.field }}</dt>
@@ -72,7 +79,7 @@ Context from team_views.step_through: steps, panels, selected, prev_href, next_h
         <span class="outcome outcome--{{ panel.node }}">{{ panel.label }}</span>
       </div>
       <h2 class="h3" id="panel-{{ panel.index }}">{{ panel.name }}</h2>
-      <p class="mono small secondary">{{ panel.note }}</p>
+      <p class="mono small secondary">{{ panel.note }}{% if panel.counts %}<br>{{ panel.counts }}{% endif %}</p>
       {% if panel.checks %}
       <ul class="list step__checks">
         {% for c in panel.checks %}
@@ -101,12 +108,31 @@ Context from team_views.step_through: steps, panels, selected, prev_href, next_h
       <dl class="pairs small">
         <dt>Decided by</dt><dd>{% if decision.decided_by %}{{ decision.decided_by }}{% if decision.is_override %} · override{% endif %}{% else %}System{% endif %}</dd>
         <dt>When</dt><dd class="mono">{{ decision.created_at|date:"j M Y, H:i" }}</dd>
-        <dt>Rule</dt><dd>Reject, then review, then fix, else approved. Warnings pass.</dd>
         {% if decision.notes %}<dt>Notes</dt><dd>{{ decision.notes }}</dd>{% endif %}
       </dl>
       {% else %}
       <p class="secondary">The status is decided once both the form and the documents are in.</p>
       {% endif %}
+      <div class="stack-8">
+        <span class="label">How the run was decided</span>
+        <p class="small secondary">Reject, then review, then fix, else approved; warn and n/a count as a pass.</p>
+        {% if facts %}
+        <p>{{ facts.rule }}</p>
+        {% if facts.deciding %}<p class="small">Set by {% for code in facts.deciding %}<a class="mono" href="{% url 'check_catalogue' %}#{{ code }}">{{ code }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+        {% if decision.decided_by %}<p class="small secondary">A reviewer then decided this run by hand.</p>{% endif %}
+        {% endif %}
+      </div>
+      <div class="stack-8">
+        <span class="label">Coverage</span>
+        <table class="table small coverage">
+          <thead><tr><th scope="col">Stage</th>{% for name in outcome_names %}<th scope="col" class="mono">{{ name }}</th>{% endfor %}<th scope="col" class="mono">all</th></tr></thead>
+          <tbody>
+            {% for row in coverage %}
+            <tr><th scope="row"><span class="mono">{{ row.counter }}</span> {{ row.name }}{% if row.all_na %} <span class="chip">All n/a</span>{% endif %}</th>{% for n in row.counts %}<td class="mono">{{ n|default:"" }}</td>{% endfor %}<td class="mono">{{ row.total }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </article>
   </div>
 </section>

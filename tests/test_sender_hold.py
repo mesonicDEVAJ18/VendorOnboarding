@@ -134,6 +134,9 @@ def test_decline_sends_the_onboarding_to_review(submitted, mail, client, status_
     assert result.outcome == Outcome.REVIEW and result.vendor_message == ""
     assert result.evidence["senders"] == [STRANGER] and result.evidence["held"] == ["GST_acme.pdf"]
     assert "declined" in result.internal_note
+    # The run records the hold it answers (#95).
+    record = result.submission.run
+    assert (record.trigger, record.source, record.actor) == ("sender_declined", {"hold": SenderHold.objects.get().pk}, "vendor")
     assert Document.objects.get(filename="GST_acme.pdf").held  # never processed
     assert AuditEvent.objects.get(action="sender.declined").actor_type == "vendor"
     # The vendor's page never says why.
@@ -166,6 +169,7 @@ def test_no_reply_within_five_days_expires_to_review(submitted, mail, clock):
     result = CheckResult.objects.filter(code="INTAKE_SENDER", submission__vendor=submitted).latest("id")
     assert result.outcome == Outcome.REVIEW and "didn't reply in time" in result.internal_note
     assert AuditEvent.objects.get(action="sender.expired").actor_type == "system"
+    assert (result.submission.run.trigger, result.submission.run.source) == ("sender_expired", {"hold": hold.pk})
 
 
 def test_an_answered_or_expired_hold_cannot_be_answered_again(submitted, mail, client, clock,

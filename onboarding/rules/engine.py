@@ -38,13 +38,14 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.utils import translation
 
 from .. import clock, reference
 from ..audit import record
-from ..models import CheckResult, Decision, Document, DocumentType, Outcome, Stage, Submission, Vendor
+from ..models import CheckResult, Decision, Document, DocumentType, Outcome, RunRecord, Stage, Submission, Vendor
 from .packs import RulePack, pack_for, tax_value
 
 # --- Results ----------------------------------------------------------------------------
@@ -272,6 +273,32 @@ def decide(outcomes) -> str:
     return S.APPROVED
 
 
+# The line of the status rule that applied (#95), and the outcome that sets each status.
+RULES = {
+    S.REJECTED: "Rejected: at least one check returned reject.",
+    S.UNDER_REVIEW: "Under review: no check rejected, at least one returned review.",
+    S.ACTION_NEEDED: "Action needed: no reject or review, at least one fix.",
+    S.APPROVED: "Approved: no check returned reject, review or fix (warn and n/a count as a pass).",
+}
+WAITING_RULE = "No status yet: the checks that read documents wait for the first documents email."
+DECIDING = {S.REJECTED: Outcome.REJECT, S.UNDER_REVIEW: Outcome.REVIEW, S.ACTION_NEEDED: Outcome.FIX}
+
+
+def deciding(results, status) -> list[str]:
+    """The check codes that set ``status``: every check with the deciding outcome; none for an approval."""
+    outcome = DECIDING.get(status)
+    return [r.code for r in results if outcome and r.outcome == outcome]
+
+
+def coverage(results) -> dict[str, dict[str, int]]:
+    """{stage: {outcome: count}} for every stage that ran, outcomes with a count only (#95)."""
+    counts: dict[str, dict[str, int]] = {}
+    for r in results:
+        stage = counts.setdefault(str(r.stage), {})
+        stage[r.outcome] = stage.get(r.outcome, 0) + 1
+    return counts
+
+
 # What happens once a status is decided, after the commit (emails, archive). Later
 # issues register theirs: approved (2.7), action needed (3.1), rejected (4.2), review (4.3).
 HANDLERS: dict[str, list] = {status: [] for status in S.values}
@@ -302,12 +329,13 @@ class RunResult:
         return self.decision is None
 
 
-def run(submission: Submission, *, trigger: str, actor="system") -> RunResult:
+def run(submission: Submission, *, trigger: str, actor="system", source: dict | None = None) -> RunResult:
     """Run every check on ``submission`` and decide the status.
 
-    Call inside or outside a transaction; the results, the decision, the vendor's
-    status and their audit events commit together, and side effects (emails) run
-    after the commit.
+    Call inside or outside a transaction; the results, the decision, the run record (what
+    triggered it, ``source``: the emails, staged corrections or sender hold it answers; the
+    rules version; the checks that set the status), the vendor's status and their audit
+    events commit together, and side effects (emails) run after the commit.
     """
     with transaction.atomic():
         vendor = Vendor.objects.select_for_update().get(pk=submission.vendor_id)
@@ -330,19 +358,25 @@ def run(submission: Submission, *, trigger: str, actor="system") -> RunResult:
             summarise(submission, ctx, results)  # the archive summary of every document in use (11.6)
         counts = {o: sum(r.outcome == o for r in results) for o in Outcome.values}
         decision = None
+        status = "" if waiting_for_documents else decide(r.outcome for r in results)
+        codes = deciding(results, status)
+        RunRecord.objects.create(
+            submission=submission, trigger=trigger, actor=getattr(actor, "email", None) or str(actor),
+            source=source or {}, rules_version=settings.RULES_VERSION, status=status,
+            rule=RULES.get(status, WAITING_RULE), deciding=codes, coverage=coverage(results),
+        )
         if waiting_for_documents:
             _set_status(vendor, Vendor.Status.SUBMITTED, actor)
         else:
-            status = decide(r.outcome for r in results)
             decision = Decision.objects.create(vendor=vendor, submission=submission, status=status)
             record("decision.made", actor="system", target=decision, after={
-                "status": status, "version": submission.version, "counts": counts,
+                "status": status, "version": submission.version, "counts": counts, "deciding": codes,
             })
             _set_status(vendor, status, actor)
             transaction.on_commit(lambda: after_decision(vendor, decision))
         record("pipeline.ran", actor=actor, target=submission, after={
-            "trigger": trigger, "version": submission.version, "counts": counts,
-            "waiting_for_documents": waiting_for_documents,
+            "trigger": trigger, "version": submission.version, "counts": counts, "source": source or {},
+            "rules_version": settings.RULES_VERSION, "waiting_for_documents": waiting_for_documents,
             "waiting": [c.code for c in waiting],
             "duration_us": sum(r.duration_us for r in results),
         })

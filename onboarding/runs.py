@@ -1,7 +1,9 @@
 """A verification run as the team sees it (epic #90): every check with its rule, what it read,
 its outcome and its evidence with readable labels. Team pages only (invariant 5)."""
 
-from .models import DocumentReading, ReferenceList
+from django.core.exceptions import ObjectDoesNotExist
+
+from .models import DocumentReading, EmailLog, Outcome, ReferenceList, SenderHold, StagedCorrection
 from .rules import engine
 from .rules.evidence import label, shown
 
@@ -109,3 +111,86 @@ def check_view(result) -> dict:
         "comparisons": rows, "left_heading": left, "right_heading": right, "other": evidence_pairs(rest),
         "inputs": inputs_rows(result.inputs),
     }
+
+
+# --- The run (#95): why it started, what changed, how the status was decided ----------------
+
+TRIGGERS = {
+    "form": "Form submitted",
+    "documents": "Documents email",
+    "document_types": "Document types picked on the status page",
+    "correction": "Correction submitted",
+    "full_resubmission": "Full resubmission submitted",
+    "sender_declined": "Unknown sender declined by the invited address",
+    "sender_expired": "Unknown sender not confirmed in time",
+    "renewal_date": "Renewal date entered",
+    "expiry": "Document expired with its renewal open",
+}
+
+
+def trigger_label(trigger: str) -> str:
+    return TRIGGERS.get(trigger, trigger.replace("_", " ").capitalize())
+
+
+def record_of(submission):
+    """The run's RunRecord, or None for a run from before #95 (or one that hasn't run)."""
+    try:
+        return submission.run
+    except ObjectDoesNotExist:
+        return None
+
+
+def run_facts(submission) -> dict | None:
+    """Why the run started (linked to its emails, corrections or sender hold), the rules version,
+    the status rule that applied and the checks that set it. None when it wasn't recorded."""
+    record = record_of(submission)
+    if record is None:
+        return None
+    source = record.source or {}
+    emails = list(EmailLog.objects.filter(pk__in=source.get("emails", [])).order_by("created_at", "pk"))
+    staged = list(StagedCorrection.objects.filter(pk__in=source.get("staged", [])).order_by("created_at", "pk"))
+    hold = SenderHold.objects.filter(pk=source["hold"]).first() if source.get("hold") else None
+    return {
+        "record": record, "trigger": trigger_label(record.trigger), "actor": record.actor,
+        "emails": emails, "staged": staged, "hold": hold, "rules_version": record.rules_version,
+        "rule": record.rule, "deciding": record.deciding,
+    }
+
+
+def coverage_rows(submission) -> list[dict]:
+    """Counts per outcome per stage (#95), so a stage where every check was n/a stands out."""
+    results = list(submission.check_results.values_list("stage", "outcome"))
+    rows = []
+    for stage in engine.STAGE_ORDER:
+        mine = [o for s, o in results if s == stage]
+        counts = [sum(o == outcome for o in mine) for outcome in Outcome.values]
+        rows.append({"counter": f"{stage.value + 1}/{len(engine.STAGE_ORDER)}", "name": stage.label,
+                     "counts": counts, "total": len(mine), "all_na": bool(mine) and all(o == Outcome.NA for o in mine)})
+    return rows
+
+
+def previous_run(submission):
+    return submission.vendor.submissions.filter(version__lt=submission.version).order_by("-version").first()
+
+
+def changes(submission) -> list[dict]:
+    """What changed since the previous run: each field (labelled) before → after, and each document received."""
+    previous = previous_run(submission)
+    rows = []
+    for name in submission.changed_fields:
+        if name.startswith("documents."):
+            rows.append({"field": label(name.split(".", 1)[1]), "before": "", "after": "received"})
+        elif previous is not None:
+            rows.append({"field": label(name), "before": shown(_field(previous, name)),
+                         "after": shown(_field(submission, name))})
+    return rows
+
+
+def _field(submission, name):
+    if name.startswith("tax_ids."):
+        from .rules.packs import tax_value  # noqa: PLC0415
+
+        return tax_value(submission, name.removeprefix("tax_ids.")) or None
+    if name == "tax_ids":
+        return ", ".join(f"{t.get('type')} {t.get('value')}" for t in submission.tax_ids or []) or None
+    return getattr(submission, name, None)

@@ -147,19 +147,6 @@ def record_pack(request, reference):
 # --- Stage step-through (issue 2.10) -------------------------------------------------------
 
 
-def version_changes(submission) -> list[dict]:
-    """What changed from the previous version: field, before, after (documents as names)."""
-    previous = submission.vendor.submissions.filter(version__lt=submission.version).order_by("-version").first()
-    changes = []
-    for name in submission.changed_fields:
-        if name.startswith("documents."):
-            changes.append({"field": f"{name.split('.', 1)[1]} document", "before": "", "after": "received"})
-        elif previous is not None:
-            changes.append({"field": name.replace("_", " "), "before": getattr(previous, name, ""),
-                            "after": getattr(submission, name, "")})
-    return changes
-
-
 @team_required
 def step_through(request, reference, version):
     """One verification run on a vertical rail (#62): six stages then the decision.
@@ -187,14 +174,17 @@ def step_through(request, reference, version):
         elif node == "waiting":
             note = "Waiting for documents"
         else:
-            note = f"{len(checks)} check{'s' if len(checks) != 1 else ''} · {duration} µs"
+            na = sum(c["outcome"] == Outcome.NA for c in checks)
+            note = f"{len(checks)} check{'s' if len(checks) != 1 else ''}" + (f" · {na} n/a" if na else "") + f" · {duration} µs"
             if pending:
                 note += f" · {pending} waiting for documents"
         label = {"none": "—", "waiting": "Waiting", "na": "N/A"}.get(node, node.capitalize())
         steps.append({"index": index, "counter": view.counter, "name": view.stage.label, "node": node,
                       "label": label, "note": note, "href": f"{base}?stage={index}"})
         panels.append({"index": index, "counter": f"{view.counter} {view.stage.label.upper()}", "name": view.stage.label,
-                       "node": node, "label": label, "note": note, "checks": checks, "pending": pending})
+                       "node": node, "label": label, "note": note, "checks": checks, "pending": pending,
+                       "counts": " · ".join(f"{n} {'n/a' if o == Outcome.NA else o}" for o in Outcome.values
+                                            if (n := sum(c["outcome"] == o for c in checks)))})
     steps.append({
         "index": rail.DECISION, "counter": "", "name": "Decision", "node": "decided" if decision else "waiting",
         "status": decision.status if decision else None, "label": "Waiting",
@@ -226,7 +216,11 @@ def step_through(request, reference, version):
         "check_count": len(results),
         "outcome_counts": {o: sum(c["outcome"] == o for c in results) for o in Outcome.values},
         "total_us": sum(c["duration_us"] for c in results),
-        "changes": version_changes(submission) if submission.version > 1 else [],
+        "changes": runs.changes(submission),
+        "previous_version": previous.version if (previous := runs.previous_run(submission)) else None,
+        "facts": runs.run_facts(submission),
+        "coverage": runs.coverage_rows(submission),
+        "outcome_names": ["n/a" if o == Outcome.NA else o for o in Outcome.values],
     })
 
 
@@ -454,7 +448,7 @@ def _render_review(request, vendor, form=None, status=200):
         "submission": submission,
         "since": review.in_review_since(vendor) if under_review else None,
         "flags": [runs.check_view(r) for r in review.flags(flagged)],
-        "changes": version_changes(submission) if previous else [],
+        "changes": runs.changes(submission) if previous else [],
         "previous_version": previous.version if previous else None,
         "edited": edited_prefills(submission),
         "history": vendor.decisions.select_related("decided_by", "submission").order_by("-created_at", "-pk"),

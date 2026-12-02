@@ -181,6 +181,7 @@ def test_the_new_date_and_file_run_every_check_and_renew(approved, site, clock, 
     assert run.version == 2 and run.kind == Submission.Kind.RENEWAL
     assert run.insurance_expiry == new_date
     assert run.changed_fields == ["insurance_expiry", "documents.INSURANCE"]
+    assert run.run.trigger == "documents" and run.run.source["emails"]  # the file came last (#95)
     assert run.check_results.count() == CheckResult.objects.filter(submission__version=1, submission__vendor=vendor).count()
     assert run.check_results.get(code="DOC_EXPIRY").outcome == Outcome.PASS
     assert vendor.status == S.APPROVED and run.decisions.get().status == Decision.Status.APPROVED
@@ -230,6 +231,7 @@ def test_an_expired_document_with_no_renewal_needs_action(approved, site, clock,
     assert vendor.status == S.ACTION_NEEDED
     run = vendor.submissions.order_by("-version").first()
     assert run.kind == Submission.Kind.RENEWAL and run.changed_fields == []
+    assert (run.run.trigger, run.run.actor, run.run.source) == ("expiry", "system", {})
     expiry = run.check_results.get(code="DOC_EXPIRY")
     assert expiry.outcome == Outcome.FIX and "documents.INSURANCE" in expiry.fields
     assert Renewal.objects.get().status == Renewal.Status.LAPSED

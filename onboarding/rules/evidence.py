@@ -17,6 +17,7 @@ LABELS = {
     "pan": "PAN",
     "gstin": "GSTIN",
     "tax_id": "National tax ID",
+    "tax_ids": "Tax IDs",
     "pan_in_gstin": "PAN inside the GSTIN",
     "pan_letter": "PAN letter",
     "name_letter": "Name's first letter",

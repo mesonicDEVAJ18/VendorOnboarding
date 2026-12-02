@@ -234,6 +234,33 @@ GMAIL_INBOX_QUERY = (
 )
 
 
+# --- Rules version (#95) ----------------------------------------------------
+# The code commit every verification run records, so a run traces to the rules that produced it.
+# Render sets RENDER_GIT_COMMIT; locally it is the checked-out commit (+"-dirty" with uncommitted
+# changes). The Docker image has no .git, so without the env var it is "unknown".
+
+
+def _rules_version() -> str:
+    commit = os.environ.get("RENDER_GIT_COMMIT", "").strip()
+    if commit:
+        return commit[:12]
+    import subprocess  # noqa: PLC0415
+
+    try:
+        def git(*args):
+            return subprocess.run(["git", *args], cwd=BASE_DIR, capture_output=True, text=True, timeout=5,
+                                  check=True).stdout.strip()
+
+        head = git("rev-parse", "--short=12", "HEAD")
+        dirty = git("status", "--porcelain", "--untracked-files=no")
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    return f"{head}-dirty" if dirty else head
+
+
+RULES_VERSION = _rules_version()
+
+
 # --- Production hardening ---------------------------------------------------
 
 if not DEBUG:

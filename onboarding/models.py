@@ -288,6 +288,31 @@ class Decision(AppendOnlyModel):
         return f"{self.vendor.reference}: {self.get_status_display()}"
 
 
+class RunRecord(AppendOnlyModel):
+    """How one verification run came about and was decided (#95), written with its results.
+
+    A submission version is stored before it runs (version 1 waits for the documents), and
+    versions are append-only, so the run's own facts live here, one row per run.
+    """
+
+    submission = models.OneToOneField(Submission, on_delete=models.PROTECT, related_name="run")
+    trigger = models.CharField(max_length=32, help_text="What started it: form, documents, correction, …")
+    actor = models.CharField(max_length=254, help_text="system, vendor or a team member's email.")
+    # {"emails": [EmailLog pk], "staged": [StagedCorrection pk], "hold": SenderHold pk}: what it answered.
+    source = models.JSONField(default=dict, blank=True)
+    rules_version = models.CharField(max_length=64, help_text="The code commit the run used.")
+    status = models.CharField(max_length=16, blank=True, help_text="The status decided; empty while waiting.")
+    rule = models.CharField(max_length=200, help_text="The line of the status rule that applied.")
+    deciding = models.JSONField(default=list, blank=True, help_text="The check codes that set the status.")
+    coverage = models.JSONField(default=dict, blank=True, help_text="{stage: {outcome: count}}.")
+
+    class Meta:
+        ordering = ["submission"]
+
+    def __str__(self):
+        return f"{self.submission} · {self.trigger}"
+
+
 # --- Email and documents --------------------------------------------------------
 
 

@@ -158,7 +158,7 @@ def documents_received(vendor, documents) -> Submission | None:
         return _advance(vendor, trigger="documents", actor="vendor")
 
 
-def sender_flagged(vendor, *, trigger, actor) -> Submission | None:
+def sender_flagged(vendor, *, trigger, actor, hold=None) -> Submission | None:
     """A sender hold was declined or expired (issue 4.4): a risk signal, so every check runs now.
 
     It skips the expected-changes gate: a person must look whatever else is outstanding,
@@ -175,7 +175,7 @@ def sender_flagged(vendor, *, trigger, actor) -> Submission | None:
             "trigger": trigger, "waiting": ["form"] if latest is None else ["documents"],
         })
         return None
-    return _run(vendor, latest, trigger=trigger, actor=actor)
+    return _run(vendor, latest, trigger=trigger, actor=actor, source={"hold": hold.pk} if hold else None)
 
 
 class DocumentsClosed(Exception):
@@ -282,8 +282,12 @@ def _advance(vendor, *, trigger, actor) -> Submission | None:
     return _run(vendor, latest, trigger=trigger, actor=actor)
 
 
-def _run(vendor, latest, *, trigger, actor) -> Submission:
-    """One verification run on everything received since the last one."""
+def _run(vendor, latest, *, trigger, actor, source=None) -> Submission:
+    """One verification run on everything received since the last one.
+
+    The run records what it answers (#95): ``source`` (a sender hold), plus the emails that
+    brought its documents and the corrections it takes."""
+    source = dict(source or {})
     unlinked = list(vendor.documents.filter(submission__isnull=True, held=False))
     if not latest.check_results.exists():
         submission = latest  # version 1, which waited for the first documents
@@ -306,9 +310,19 @@ def _run(vendor, latest, *, trigger, actor) -> Submission:
             item.save(update_fields=["submission"])
             if item.grant_id:
                 _close_grant(item.grant, submission)
+        if staged:
+            source["staged"] = [item.pk for item in staged]
     Document.objects.filter(pk__in=[d.pk for d in unlinked]).update(submission=submission)
-    engine.run(submission, trigger=trigger, actor=actor)
+    if emails := _emails(submission):
+        source["emails"] = emails
+    engine.run(submission, trigger=trigger, actor=actor, source=source)
     return submission
+
+
+def _emails(submission) -> list[int]:
+    """The inbound emails that brought this run's documents (EmailLog pks, oldest first)."""
+    return list(submission.documents.filter(email__isnull=False).order_by("email_id")
+                .values_list("email_id", flat=True).distinct())
 
 
 def _renewal_version(vendor, latest, unlinked) -> Submission:
@@ -344,7 +358,7 @@ def expiry_run(vendor) -> Submission:
     changed = [f"documents.{t}" for t in sorted({d.doc_type for d in unlinked})]
     submission = new_version(vendor, kind=Submission.Kind.RENEWAL, values=values, actor="system", changed=changed)
     Document.objects.filter(pk__in=[d.pk for d in unlinked]).update(submission=submission)
-    engine.run(submission, trigger="expiry", actor="system")
+    engine.run(submission, trigger="expiry", actor="system", source={"emails": _emails(submission)} if unlinked else None)
     return submission
 
 

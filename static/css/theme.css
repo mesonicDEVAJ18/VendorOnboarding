@@ -458,7 +458,9 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .check-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
 .check-head > div { display: grid; gap: 2px; }
 /* The check catalogue (#93): entries are linked by code (/checks/#CODE), clear of the fixed nav. */
-.catalogue__check { scroll-margin-top: calc(var(--nav-h) + 24px); }
+.catalogue__check, [id^="email-"] { scroll-margin-top: calc(var(--nav-h) + 24px); }
+/* Coverage (#95): counts per outcome per stage; numbers right-aligned. */
+.coverage td { text-align: right; }
 /* What a check read (#94): a native disclosure under the check, closed by default. */
 .check-read > summary { cursor: pointer; list-style: none; }
 .check-read > summary::-webkit-details-marker { display: none; }

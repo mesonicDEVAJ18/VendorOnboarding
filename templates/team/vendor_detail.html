@@ -164,7 +164,7 @@ resubmission requests (3.3), documents (hashes only), emails and the audit trail
       {% if emails %}
       <ul class="list small">
         {% for e in emails %}
-        <li class="row" style="justify-content:space-between">
+        <li class="row" id="email-{{ e.pk }}" style="justify-content:space-between">
           <span><span class="mono">{{ e.direction|upper }} · {{ e.kind }}</span> · {{ e.subject|default:"—" }}</span>
           <span class="mono{% if e.status == 'failed' %} red-ink{% else %} secondary{% endif %}">{{ e.status }} · {{ e.created_at|date:"j M, H:i" }}</span>
         </li>

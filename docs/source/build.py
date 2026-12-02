@@ -250,10 +250,11 @@ RULES = [
 MODEL = [
     ("User", "Email login + role (admin or reviewer); no Django groups"),
     ("Vendor", "Reference (e.g. VND-0042), invited email, language, status (invited, submitted, action needed, under review, approved, rejected, auto-closed)"),
-    ("Submission", "One verification run: vendor, version, kind (initial / correction / full resubmission / documents / renewal), all field values, each field's source, expiry dates, changed fields, what triggered it, rules version"),
+    ("Submission", "One verification run: vendor, version, kind (initial / correction / full resubmission / documents / renewal), all field values, each field's source, expiry dates, changed fields"),
+    ("RunRecord", "One per verification run, written with its results (a version is stored before it runs, so the run's own facts live here): what triggered it and the emails, corrections or sender hold it answers, the rules version (code commit), the status rule that applied and the checks that set it, counts per outcome per stage"),
     ("StagedCorrection", "A correction waiting for the rest of the fix list; joins the next run"),
     ("CheckResult", "Submission, stage, check code, outcome (pass / n/a / warn / fix / review / reject), vendor message, internal note, inputs read, list or text-source version, evidence, flagged fields, duration"),
-    ("Decision", "Submission, status, decided by (system or reviewer), required note, override flag (set when a reviewer approves past risk flags), the checks that set the status"),
+    ("Decision", "Submission, status, decided by (system or reviewer), required note, override flag (set when a reviewer approves past risk flags)"),
     ("Document", "Type, file name, file format, held flag, Gmail message + attachment IDs, SHA-256, size, archived at, last verified in Gmail / missing since"),
     ("DocumentReading", "One per document, written at intake (a file is read once): source (text layer / OCR), reader and version, read status and reason, PDF metadata, the type read (and the file name's type when re-typed), identifiers and fields read. Never the image or full text"),
     ("ArchiveEntry", "The archive summary of one document for one run: file details, what the vendor declared it proves, what was read from it, each field read next to the declared value (match / mismatch / not found), checks across documents and other vendors. Append-only"),

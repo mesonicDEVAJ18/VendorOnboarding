@@ -98,7 +98,7 @@ def decline(vendor, hold_id: int):
         vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
         held = _open(vendor, hold_id)
         _close(held, H.DECLINED, actor="vendor")
-        run = pipeline.sender_flagged(vendor, trigger="sender_declined", actor="vendor")
+        run = pipeline.sender_flagged(vendor, trigger="sender_declined", actor="vendor", hold=held)
     return held, run
 
 
@@ -115,7 +115,7 @@ def expire_overdue(*, vendor=None) -> list[SenderHold]:
             if held.status != H.PENDING:
                 continue
             _close(held, H.EXPIRED, actor="system")
-            pipeline.sender_flagged(locked, trigger="sender_expired", actor="system")
+            pipeline.sender_flagged(locked, trigger="sender_expired", actor="system", hold=held)
         expired.append(held)
     return expired
 
