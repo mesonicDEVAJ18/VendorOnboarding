@@ -7,8 +7,10 @@ from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Q
 from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -16,12 +18,16 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
+from accounts import passwords
+from accounts import team as team_members
 from accounts.access import admin_required, team_required
+from accounts.forms import AddMemberForm, ChangeMemberForm
 
-from . import analytics, archive, clock, expected, intake, invites, pipeline, rail, review, tracker
+from . import access, analytics, archive, clock, expected, intake, invites, pipeline, rail, review, tracker
+from . import views as vendor_views
 from .audit import record
 from .forms import InviteForm, ReviewForm
-from .models import AuditEvent, Decision, EmailLog, Submission, Vendor
+from .models import AccessToken, AuditEvent, Decision, EmailLog, Submission, Vendor
 from .rules import engine
 
 RECENT_INVITES = 8
@@ -493,3 +499,143 @@ def review_decide(request, reference):
     messages.success(request, f"{vendor.reference} {vendor.name}: {before} → {decision.get_status_display()}. "
                               f"The {email} email goes to {vendor.invited_email}, then the record is archived.")
     return redirect("review_queue")
+
+
+# --- Team page (issue 7.5): team members and vendor links, admins only -----------------------
+
+LINK_PAGE_SIZE = 20
+LINK_STATES = [("", "Any state"), ("live", "Live"), ("used", "Used"), ("expired", "Expired")]
+
+
+class LinkFilter(forms.Form):
+    vendor = forms.CharField(required=False, label="Vendor",
+                             widget=forms.TextInput(attrs={"placeholder": "VND-0042 or email"}))
+    state = forms.ChoiceField(required=False, choices=LINK_STATES, label="State")
+    purpose = forms.ChoiceField(required=False, label="Purpose",
+                                choices=[("", "Any purpose"), *AccessToken.Purpose.choices])
+
+
+def _used_links():
+    return Q(purpose__in=access.SINGLE_USE, used_at__isnull=False)
+
+
+def _filtered_links(request):
+    filters = LinkFilter(request.GET or None)
+    links = AccessToken.objects.select_related("vendor")
+    if filters.is_valid():
+        data = filters.cleaned_data
+        if term := data["vendor"].strip():
+            links = links.filter(Q(vendor__reference__iexact=term) | Q(vendor__invited_email__icontains=term)
+                                 | Q(vendor__name__icontains=term))
+        if data["purpose"]:
+            links = links.filter(purpose=data["purpose"])
+        now = clock.now()
+        if data["state"] == "live":
+            links = links.filter(expires_at__gt=now).exclude(_used_links())
+        elif data["state"] == "used":
+            links = links.filter(_used_links())
+        elif data["state"] == "expired":
+            links = links.filter(expires_at__lte=now).exclude(_used_links())
+    return filters, links.order_by("-created_at", "-pk")
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def team_page(request):
+    """Team members (add, edit, set-password links) and every vendor link (expire, email a new one)."""
+    form = AddMemberForm(request.POST or None, request_user=request.user)
+    if request.method == "POST" and form.is_valid():
+        member = team_members.add_member(form, actor=request.user)
+        messages.success(request, f"Added {member.email} as {member.get_role_display().lower()}. Set-password link "
+                                  f"emailed; it works for {passwords.link_lifetime_days()} days.")
+        return redirect("team")
+    members = list(get_user_model().objects.order_by("-is_active", "email"))
+    for member in members:
+        member.manageable = team_members.can_manage(request.user, member)
+    filters, links = _filtered_links(request)
+    page = Paginator(links, LINK_PAGE_SIZE).get_page(request.GET.get("page"))
+    for token in page.object_list:
+        token.state = access.state(token)
+    query = request.GET.copy()
+    query.pop("page", None)
+    return render(request, "team/team.html", {
+        "form": form,
+        "members": members,
+        "active_count": sum(m.is_active for m in members),
+        "filters": filters,
+        "page": page,
+        "query": query.urlencode(),
+        "live_count": AccessToken.objects.filter(expires_at__gt=clock.now()).exclude(_used_links()).count(),
+        "password_days": passwords.link_lifetime_days(),
+    })
+
+
+def _manageable_member(request, pk):
+    member = get_object_or_404(get_user_model(), pk=pk)
+    if not team_members.can_manage(request.user, member):
+        raise PermissionDenied("Break-glass superusers are managed from the command line.")
+    return member
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def team_member(request, pk):
+    member = _manageable_member(request, pk)
+    form = ChangeMemberForm(request.POST or None, instance=member, request_user=request.user)
+    if request.method == "POST" and form.is_valid():
+        if form.has_changed():
+            team_members.change_member(form, actor=request.user)
+            messages.success(request, f"Saved {member.email}.")
+        return redirect("team")
+    return render(request, "team/member.html", {"member": member, "form": form})
+
+
+@admin_required
+@require_POST
+def team_member_link(request, pk):
+    member = _manageable_member(request, pk)
+    log = team_members.send_link(member, actor=request.user)
+    if log is None:
+        messages.warning(request, f"{member.email} is switched off. Switch them on first.")
+    elif log.status == EmailLog.Status.SENT:
+        messages.success(request, f"Set-password link emailed to {member.email}. It works for "
+                                  f"{passwords.link_lifetime_days()} days.")
+    else:
+        messages.error(request, f"Couldn't email {member.email}. Try again shortly.")
+    return redirect("team")
+
+
+@admin_required
+@require_POST
+def team_link_expire(request, pk):
+    token = get_object_or_404(AccessToken.objects.select_related("vendor"), pk=pk)
+    if access.expire(token, actor=request.user):
+        messages.success(request, f"{token.get_purpose_display()} link for {token.vendor.reference} expired. "
+                                  "It no longer opens.")
+    else:
+        messages.info(request, f"That {token.get_purpose_display().lower()} link for {token.vendor.reference} "
+                               "was already used or expired.")
+    return redirect(_safe_next(request) or "team")
+
+
+@admin_required
+@require_POST
+def team_link_send(request, pk):
+    """Email a fresh link in place of this one, to the invited address only (as the vendor's own
+    "Email me a new link", without its throttle). The purpose follows the vendor's state."""
+    token = get_object_or_404(AccessToken.objects.select_related("vendor"), pk=pk)
+    vendor = token.vendor
+    purpose = vendor_views.new_link_purpose(token)
+    log = vendor_views.send_new_link(vendor, purpose, actor=request.user)
+    sent = log.status == EmailLog.Status.SENT
+    with transaction.atomic():
+        record("access_token.resent", actor=request.user, target=token, after={
+            "purpose": purpose, "sent": sent, "email_log": log.pk,
+        })
+    label = access.Purpose(purpose).label.lower()
+    if sent:
+        messages.success(request, f"New {label} link emailed to {vendor.invited_email} ({vendor.reference}). "
+                                  f"It works for {settings.VENDOR_LINK_TTL.days} days.")
+    else:
+        messages.error(request, f"Couldn't email {vendor.invited_email}. Try again shortly.")
+    return redirect(_safe_next(request) or "team")

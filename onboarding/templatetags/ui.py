@@ -59,12 +59,14 @@ def pill_label(status) -> str:
 # --- Global header / footer navigation ------------------------------------------------
 # Each team link tries its own page first, then a stand-in in the Django admin (the
 # onboarding tracker) until that page is built. No route at all → shown as "soon".
+# A third item, "admin", shows the link to admins only (Team, issue 7.5).
 
 TEAM_NAV = [
     ("Tracker", ("tracker", "admin:index")),
     ("Review queue", ("review_queue",)),
     ("Analytics", ("analytics",)),
     ("Audit trail", ("audit_trail", "admin:onboarding_auditevent_changelist")),
+    ("Team", ("team",), "admin"),
 ]
 
 
@@ -85,10 +87,15 @@ def first_url(*names) -> str:
 
 @register.simple_tag(takes_context=True)
 def team_nav(context) -> list[dict]:
-    """Team nav items: label, href ("" if not built yet), active (longest matching path prefix)."""
+    """Team nav items: label, href ("" if not built yet), active (longest matching path prefix).
+
+    Admin-only items (Team) are left out for reviewers.
+    """
     request = context.get("request")
     path = getattr(request, "path", "") or ""
-    items = [{"label": label, "href": _reverse_first(names), "active": False} for label, names in TEAM_NAV]
+    is_admin = getattr(context.get("user"), "is_admin_role", False)
+    items = [{"label": label, "href": _reverse_first(names), "active": False}
+             for label, names, *only in TEAM_NAV if not only or is_admin]
     matches = [item for item in items if item["href"] and path.startswith(item["href"])]
     if matches:
         max(matches, key=lambda item: len(item["href"]))["active"] = True

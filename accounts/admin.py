@@ -1,4 +1,7 @@
-"""Team members in the admin (issue 1.2). Roles are the only permission control.
+"""Team members in the admin (issue 1.2), the raw data view. Roles are the only permission control.
+
+Admins normally manage members on the team UI's Team page (issue 7.5, accounts.team), which
+shares this form and its guards.
 
 Django's Groups admin is removed, and the member form never shows groups,
 per-user permissions, staff or superuser flags: what a member can do comes
@@ -8,55 +11,16 @@ Admins add members (who get a set-password email), change roles and
 deactivate members. Nobody is deleted, so the audit trail keeps every name.
 """
 
-from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth.models import Group
 
 from onboarding.admin import AuditedAdmin
 
-from . import passwords
+from . import passwords, team
+from .forms import TeamMemberForm
 from .models import User
 
 admin.site.unregister(Group)
-
-
-class TeamMemberForm(forms.ModelForm):
-    """Guards: nobody changes their own role or switches themselves off, and the
-    team always keeps at least one active admin."""
-
-    class Meta:
-        model = User
-        fields = ("email", "first_name", "last_name", "role", "is_active")
-
-    def __init__(self, *args, request_user=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.request_user = request_user
-
-    def clean_email(self):
-        email = User.objects.normalize_email(self.cleaned_data["email"])
-        if User.objects.filter(email=email).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("A team member already uses this email.")
-        return email
-
-    def clean(self):
-        cleaned = super().clean()
-        member = self.instance
-        if member.pk is None:
-            return cleaned
-        role = cleaned.get("role", member.role)
-        active = cleaned.get("is_active", member.is_active)
-        if self.request_user is not None and member.pk == self.request_user.pk:
-            if role != member.role:
-                self.add_error("role", "You can't change your own role. Ask another admin.")
-            if not active:
-                self.add_error("is_active", "You can't deactivate yourself. Ask another admin.")
-        was_admin = member.is_active and member.role == User.Role.ADMIN
-        stays_admin = active and role == User.Role.ADMIN
-        if was_admin and not stays_admin:
-            others = User.objects.filter(role=User.Role.ADMIN, is_active=True).exclude(pk=member.pk)
-            if not others.exists():
-                raise forms.ValidationError("The team needs at least one active admin.")
-        return cleaned
 
 
 @admin.register(User)
@@ -117,11 +81,10 @@ class TeamMemberAdmin(AuditedAdmin):
     def send_password_links(self, request, queryset):
         sent, failed, skipped = [], [], []
         for member in queryset:
-            if not member.is_active or (member.is_superuser and not request.user.is_superuser):
+            log = team.send_link(member, actor=request.user)
+            if log is None:
                 skipped.append(member.email)
                 continue
-            reason = passwords.RESET if member.has_usable_password() else passwords.INVITE
-            log = passwords.send_password_link(member, reason=reason, actor=request.user)
             (sent if log.status == log.Status.SENT else failed).append(member.email)
         if sent:
             self.message_user(request, f"Link emailed to {', '.join(sent)}.", messages.SUCCESS)

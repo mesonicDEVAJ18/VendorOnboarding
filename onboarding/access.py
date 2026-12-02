@@ -190,6 +190,28 @@ def consume(token: AccessToken, *, actor="vendor") -> AccessToken:
     return token
 
 
+def state(token: AccessToken) -> str:
+    """live, used or expired (a superseded or revoked link counts as expired)."""
+    if token.purpose in SINGLE_USE and token.used_at is not None:
+        return "used"
+    return "expired" if token.expires_at <= clock.now() else "live"
+
+
+def expire(token: AccessToken, *, actor) -> bool:
+    """Stop a live link now (an admin on the Team page, issue 7.5). False if it wasn't live."""
+    with transaction.atomic():
+        locked = AccessToken.objects.select_for_update().get(pk=token.pk)
+        if state(locked) != "live":
+            return False
+        before = snapshot(locked, ["expires_at"])
+        locked.expires_at = clock.now()
+        locked.save(update_fields=["expires_at"])
+        record("access_token.revoked", actor=actor, target=locked, before=before,
+               after={**snapshot(locked, ["expires_at"]), "purpose": locked.purpose})
+    token.expires_at = locked.expires_at
+    return True
+
+
 # --- Views -----------------------------------------------------------------------------
 
 

@@ -1,4 +1,7 @@
-"""Issue 1.2: admins manage team members; set-password and forgot-password emails."""
+"""Issue 1.2: admins manage team members; set-password and forgot-password emails.
+
+Issue 7.5: members are managed on the team UI's Team page (/team/); the Django admin stays the raw data view.
+"""
 
 import re
 from datetime import timedelta
@@ -34,7 +37,7 @@ def link_in(message) -> str:
 def add_member(client, captured, **data):
     payload = {"email": "new@example.com", "first_name": "Neha", "last_name": "Rao", "role": "reviewer", **data}
     with captured(execute=True):
-        return client.post("/admin/accounts/user/add/", payload)
+        return client.post(reverse("team"), payload)
 
 
 def change_member(client, member, **data):
@@ -42,7 +45,7 @@ def change_member(client, member, **data):
                "is_active": "on" if member.is_active else "", **data}
     if payload["is_active"] in (False, ""):
         payload.pop("is_active")
-    return client.post(f"/admin/accounts/user/{member.pk}/change/", payload)
+    return client.post(reverse("team_member", args=[member.pk]), payload)
 
 
 # --- Adding a member -----------------------------------------------------------------
@@ -63,7 +66,7 @@ def test_admin_adds_member_who_gets_a_set_password_email(
     assert "Asha added you to Vendor Onboarding as reviewer" in message.text
     assert EmailLog.objects.get(kind=EmailLog.Kind.ACCOUNT).recipients == ["new@example.com"]
 
-    created = AuditEvent.objects.get(action="admin.user.created")
+    created = AuditEvent.objects.get(action="team.member_added")
     assert created.actor_user == team_admin and created.after["email"] == "new@example.com"
     assert "password" not in created.after
     sent = AuditEvent.objects.get(action="team.password_link_sent")
@@ -120,6 +123,10 @@ def test_duplicate_email_is_refused_whatever_its_case(
 
 
 def test_reviewer_cannot_add_or_change_members(reviewer_client, team_admin):
+    assert reviewer_client.get(reverse("team")).status_code == 403
+    assert reviewer_client.post(reverse("team"), {"email": "x@example.com", "role": "admin"}).status_code == 403
+    assert reviewer_client.get(reverse("team_member", args=[team_admin.pk])).status_code == 403
+    assert reviewer_client.post(reverse("team_member_link", args=[team_admin.pk])).status_code == 403
     assert reviewer_client.get("/admin/accounts/user/add/").status_code == 403
     assert reviewer_client.get(f"/admin/accounts/user/{team_admin.pk}/change/").status_code == 403
 
@@ -131,7 +138,7 @@ def test_admin_changes_another_members_role(team_admin_client, reviewer):
     response = change_member(team_admin_client, reviewer, role="admin")
     assert response.status_code == 302
     assert User.objects.get(pk=reviewer.pk).role == "admin"
-    event = AuditEvent.objects.get(action="admin.user.changed")
+    event = AuditEvent.objects.get(action="team.member_changed")
     assert (event.before, event.after) == ({"role": "reviewer"}, {"role": "admin"})
 
 
@@ -167,19 +174,74 @@ def test_team_always_keeps_an_active_admin(client, team_admin):
 
 
 def test_members_are_never_deleted(team_admin_client, reviewer):
+    assert "Delete" not in team_admin_client.get(reverse("team")).content.decode()
     assert team_admin_client.get(f"/admin/accounts/user/{reviewer.pk}/delete/").status_code == 403
     html = team_admin_client.get("/admin/accounts/user/").content.decode()
     assert "delete_selected" not in html
 
 
-def test_admin_cannot_edit_a_superuser(team_admin_client):
+def test_admin_cannot_edit_a_superuser(team_admin_client, site):
     root = User.objects.create_superuser("root@example.com", PASSWORD)
-    response = team_admin_client.post(f"/admin/accounts/user/{root.pk}/change/", {"role": "reviewer"})
+    response = team_admin_client.post(reverse("team_member", args=[root.pk]), {"role": "reviewer"})
     assert response.status_code == 403
-    assert User.objects.get(pk=root.pk).role == "admin"
+    assert team_admin_client.post(reverse("team_member_link", args=[root.pk])).status_code == 403
+    assert team_admin_client.post(f"/admin/accounts/user/{root.pk}/change/", {"role": "reviewer"}).status_code == 403
+    assert User.objects.get(pk=root.pk).role == "admin" and not site.outbox()
 
 
-# --- Resend action -------------------------------------------------------------------
+# --- Set-password links from the Team page -------------------------------------------
+
+
+def test_team_page_emails_a_set_password_link(team_admin_client, team_admin, reviewer, site):
+    response = team_admin_client.post(reverse("team_member_link", args=[reviewer.pk]), follow=True)
+    assert "Set-password link emailed to rev@example.com" in response.content.decode()
+    [message] = site.outbox()
+    assert message.to == ["rev@example.com"] and message.subject == "Reset your Vendor Onboarding password"
+    event = AuditEvent.objects.get(action="team.password_link_sent")
+    assert event.actor_user == team_admin and event.after["reason"] == "reset"
+
+
+def test_team_page_sends_no_link_to_a_member_who_is_off(team_admin_client, site):
+    gone = User.objects.create_user("gone@example.com", PASSWORD, is_active=False)
+    response = team_admin_client.post(reverse("team_member_link", args=[gone.pk]), follow=True)
+    assert "gone@example.com is switched off" in response.content.decode()
+    assert not site.outbox()
+
+
+def test_team_page_reports_a_gmail_failure(team_admin_client, reviewer, site):
+    site.fail.add("send")
+    response = team_admin_client.post(reverse("team_member_link", args=[reviewer.pk]), follow=True)
+    assert "Couldn&#x27;t email rev@example.com" in response.content.decode()
+
+
+def test_saving_an_unchanged_member_records_nothing(team_admin_client, reviewer):
+    assert change_member(team_admin_client, reviewer).status_code == 302
+    assert not AuditEvent.objects.filter(action="team.member_changed").exists()
+
+
+def test_the_team_page_lists_every_member(team_admin_client, team_admin, reviewer):
+    User.objects.create_user("gone@example.com", PASSWORD, is_active=False)
+    html = team_admin_client.get(reverse("team")).content.decode()
+    assert "2 active members" in html
+    assert "rev@example.com" in html and "gone@example.com" in html and 'class="is-inactive"' in html
+
+
+# --- The Django admin (raw data view) still works ---------------------------------------
+
+
+def test_admin_site_adds_a_member_with_the_same_guards(team_admin_client, site, django_capture_on_commit_callbacks):
+    with django_capture_on_commit_callbacks(execute=True):
+        response = team_admin_client.post("/admin/accounts/user/add/", {
+            "email": "Raw@Example.com", "first_name": "Raw", "last_name": "View", "role": "reviewer"})
+    assert response.status_code == 302
+    assert User.objects.filter(email="raw@example.com").exists()
+    assert AuditEvent.objects.filter(action="admin.user.created").exists()
+    assert site.outbox(to="raw@example.com")
+    duplicate = team_admin_client.post("/admin/accounts/user/add/", {"email": "RAW@example.com", "role": "reviewer"})
+    assert "already uses this email" in duplicate.content.decode()
+
+
+# --- Resend action (Django admin) -----------------------------------------------------
 
 
 def test_resend_action_emails_active_members_only(team_admin_client, reviewer, site):

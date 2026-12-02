@@ -56,9 +56,12 @@ def _recently_sent(vendor) -> bool:
     ).exists()
 
 
-def send_new_link(vendor, purpose) -> EmailLog:
-    """Issue a link and email it to the invited address (never any other). Call outside atomic()."""
-    link = access.issue(vendor, purpose, actor="vendor")
+def send_new_link(vendor, purpose, *, actor="vendor") -> EmailLog:
+    """Issue a link and email it to the invited address (never any other). Call outside atomic().
+
+    The vendor asks from the expired-link page; an admin can send one from the Team page (7.5).
+    """
+    link = access.issue(vendor, purpose, actor=actor)
     with translation.override(vendor.language):
         email = render_email("email/new_link", {
             "vendor": vendor,

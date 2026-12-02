@@ -18,4 +18,9 @@ urlpatterns = [
     path("inbox/check/", team_views.check_inbox, name="check_inbox"),
     path("vendors/<str:reference>/record-pack.zip", team_views.record_pack, name="record_pack"),
     path("vendors/<str:reference>/resend-invite/", team_views.resend_invite, name="resend_invite"),
+    path("team/", team_views.team_page, name="team"),
+    path("team/members/<int:pk>/", team_views.team_member, name="team_member"),
+    path("team/members/<int:pk>/password-link/", team_views.team_member_link, name="team_member_link"),
+    path("team/links/<int:pk>/expire/", team_views.team_link_expire, name="team_link_expire"),
+    path("team/links/<int:pk>/send/", team_views.team_link_send, name="team_link_send"),
 ]

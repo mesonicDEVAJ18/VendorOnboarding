@@ -1,0 +1,128 @@
+{% extends "team/base.html" %}
+{% load ui %}
+{% comment %}
+Team (issue 7.5). Admin only. Team members (add, edit, set-password links) and every vendor link (expire, email a
+new one to the invited address). Context: form, members, active_count, filters, page, query, live_count,
+password_days.
+{% endcomment %}
+
+{% block page_title %}Team{% endblock %}
+
+{% block content %}
+<section class="section split-25-75" aria-labelledby="members">
+  <div class="stack-8">
+    <span class="label">Team</span>
+    <h1 class="h2-alt" id="members">{{ active_count }} active member{{ active_count|pluralize }}</h1>
+    <p class="secondary small">Roles are the only permissions. Members are switched off, never deleted.</p>
+  </div>
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th scope="col">Member</th><th scope="col">Role</th><th scope="col">State</th><th scope="col">Last login</th><th scope="col"></th></tr></thead>
+      <tbody>
+        {% for member in members %}
+        <tr{% if not member.is_active %} class="is-inactive"{% endif %}>
+          <td class="name">{{ member.get_full_name|default:member.email }}<div class="secondary small">{{ member.email }}</div></td>
+          <td>{{ member.role_label }}{% if member.is_superuser %} <span class="secondary small">· break-glass</span>{% endif %}</td>
+          <td>{% if member.is_active %}Active{% else %}Off{% endif %}</td>
+          <td class="mono">{{ member.last_login|date:"j M, H:i"|default:"—" }}</td>
+          <td>
+            {% if member.manageable %}
+            <div class="row">
+              <a class="link-arrow small" href="{% url 'team_member' member.pk %}">Edit</a>
+              {% if member.is_active %}
+              <form method="post" action="{% url 'team_member_link' member.pk %}">
+                {% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">Email set-password link</button>
+              </form>
+              {% endif %}
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section split-25-75" aria-labelledby="add-member">
+  <div class="stack-8">
+    <span class="label">Add</span>
+    <h2 class="h2-alt" id="add-member">Add a member</h2>
+    <p class="secondary small">They get an email to set their password. The link works once, for {{ password_days }} days.</p>
+  </div>
+  <form class="form card" method="post" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+    {% for field in form %}
+    <div class="field{% if field.errors %} has-error{% endif %}">
+      <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<span class="field__help">{{ field.help_text }}</span>{% endif %}
+      {% for error in field.errors %}<span class="field__error">{{ error }}</span>{% endfor %}
+    </div>
+    {% endfor %}
+    <div class="form-actions">
+      <button class="btn" type="submit">Add member</button>
+    </div>
+  </form>
+</section>
+
+<section class="section split-25-75" aria-labelledby="vendor-links">
+  <div class="stack-8">
+    <span class="label">Vendor links</span>
+    <h2 class="h2-alt" id="vendor-links">{{ live_count }} live link{{ live_count|pluralize }}</h2>
+    <p class="secondary small">Expire stops a link now. A new link goes only to the vendor's invited address.</p>
+  </div>
+  <div class="stack-24">
+    <form class="row" method="get" aria-label="Filter links">
+      {% for field in filters %}
+      <label class="field" style="min-width:170px"><span class="field__label">{{ field.label }}</span>{{ field }}</label>
+      {% endfor %}
+      <div class="row" style="align-self:end">
+        <button class="btn btn--sm" type="submit">Filter</button>
+        {% if query %}<a class="link-arrow small" href="{% url 'team' %}">Clear</a>{% endif %}
+      </div>
+    </form>
+
+    {% if page.object_list %}
+    <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th scope="col">Vendor</th><th scope="col">Purpose</th><th scope="col">Issued</th><th scope="col">Expires</th><th scope="col">State</th><th scope="col"></th></tr></thead>
+        <tbody>
+          {% for token in page.object_list %}
+          <tr{% if token.state != "live" %} class="is-inactive"{% endif %}>
+            <td class="name"><a href="{% url 'vendor_detail' token.vendor.reference %}">{{ token.vendor.name }}</a><div class="mono small secondary">{{ token.vendor.reference }} · {{ token.vendor.invited_email }}</div></td>
+            <td>{{ token.get_purpose_display }}</td>
+            <td class="mono">{{ token.created_at|date:"j M, H:i" }}</td>
+            <td class="mono">{{ token.expires_at|date:"j M, H:i" }}</td>
+            <td>{% if token.state == "live" %}Live{% elif token.state == "used" %}Used {{ token.used_at|date:"j M, H:i" }}{% else %}Expired{% endif %}</td>
+            <td>
+              <div class="row">
+                {% if token.state == "live" %}
+                <form method="post" action="{% url 'team_link_expire' token.pk %}">
+                  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button class="btn btn--ghost btn--sm" type="submit">Expire</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{% url 'team_link_send' token.pk %}">
+                  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button class="btn btn--ghost btn--sm" type="submit">Email a new link</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="row">
+      {% if page.has_previous %}<a class="btn btn--ghost btn--sm" href="?{% if query %}{{ query }}&{% endif %}page={{ page.previous_page_number }}">Newer</a>{% endif %}
+      <span class="mono small secondary">Page {{ page.number }} of {{ page.paginator.num_pages }} · {{ page.paginator.count }} link{{ page.paginator.count|pluralize }}</span>
+      {% if page.has_next %}<a class="btn btn--ghost btn--sm" href="?{% if query %}{{ query }}&{% endif %}page={{ page.next_page_number }}">Older</a>{% endif %}
+    </div>
+    {% else %}
+    <p class="secondary">No links match.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
