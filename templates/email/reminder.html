@@ -1,10 +1,12 @@
 {% extends "email/base.html" %}
 {% load i18n %}
 {% comment %}Reminder (issue 5.3): sent once after 5 days of silence, with fresh links and what we're still waiting
-for. Fix items only, never review or reject reasons (invariant 5). Translated (6.2).{% endcomment %}
+for. With final (issue 7.2) it is the day-12 final warning, which leads with the closing date. Fix items only, never
+review or reject reasons (invariant 5). Translated (6.2).{% endcomment %}
 {% block preheader %}{% blocktranslate with date=closes_on %}We'll close this onboarding if we don't hear from you by {{ date }}.{% endblocktranslate %}{% endblock %}
-{% block heading %}{% translate "Still waiting on you" %}{% endblock %}
+{% block heading %}{% if final %}{% translate "Last reminder" %}{% else %}{% translate "Still waiting on you" %}{% endif %}{% endblock %}
 {% block content %}
+{% if final %}<p style="margin:0 0 16px 0;color:#171717;">{% blocktranslate with date=closes_on %}We'll close this onboarding on {{ date }} unless we hear from you before then.{% endblocktranslate %}</p>{% endif %}
 <p style="margin:0 0 16px 0;">{% blocktranslate with name=vendor.name count n=silent_days %}We haven't heard from you about {{ name }} for {{ n }} day.{% plural %}We haven't heard from you about {{ name }} for {{ n }} days.{% endblocktranslate %}</p>
 {% if state == "invited" %}
 <p style="margin:0 0 16px 0;">{% translate "Fill in the onboarding form with the link below, then reply to this email with your documents attached." %}</p>
@@ -22,7 +24,7 @@ for. Fix items only, never review or reject reasons (invariant 5). Translated (6
 </ul>
 {% endif %}
 {% endif %}
-<p style="margin:0 0 16px 0;color:#171717;">{% blocktranslate with date=closes_on %}If we don't hear from you by {{ date }}, we'll close this onboarding.{% endblocktranslate %}</p>
+{% if not final %}<p style="margin:0 0 16px 0;color:#171717;">{% blocktranslate with date=closes_on %}If we don't hear from you by {{ date }}, we'll close this onboarding.{% endblocktranslate %}</p>{% endif %}
 <p style="margin:0 0 16px 0;color:#858585;">{% blocktranslate count days=days %}The links work for {{ days }} day.{% plural %}The links work for {{ days }} days.{% endblocktranslate %}</p>
 {% if cta_url != status_url %}<p style="margin:0;"><a href="{{ status_url }}" style="color:#2d2d2d;text-decoration:underline;">{% translate "See your status" %} →</a></p>{% endif %}
 {% endblock %}

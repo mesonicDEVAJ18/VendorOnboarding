@@ -12,7 +12,9 @@ Steps, in order:
 - ``holds``: sender holds with no answer in time expire, and the onboarding goes to review (4.4).
 - ``inbox``: read new mail, as ``process_inbox`` does (2.5).
 - ``auto_close``: pending vendors silent for 14+ days are closed (5.3).
-- ``reminders``: pending vendors silent for 5+ days get one reminder per silence (5.3).
+- ``final_warnings``: pending vendors silent for 12+ days get one final warning naming the
+  closing date (7.2).
+- ``reminders``: pending vendors silent for 5 to 11 days get one reminder per silence (5.3).
 - ``renewals``: approved vendors' dated documents: notices at 30 and 7 days, and the checks
   run on the expiry date if the renewal isn't done (5.4).
 """
@@ -74,6 +76,7 @@ STEPS = [
     ("holds", expire_holds),
     ("inbox", read_inbox),
     ("auto_close", followup.close_silent),
+    ("final_warnings", followup.send_final_warnings),
     ("reminders", followup.send_reminders),
     ("renewals", renewals.watch),
 ]

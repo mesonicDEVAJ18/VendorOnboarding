@@ -145,9 +145,11 @@ VENDOR_LINK_TTL = timedelta(days=5)
 SENDER_CONFIRM_TTL = VENDOR_LINK_TTL
 
 # Silent pending vendors (issue 5.3): one reminder after REMINDER_AFTER, with fresh links
-# (the old ones expire then), and auto-close after AUTO_CLOSE_AFTER.
+# (the old ones expire then), a final warning FINAL_WARNING_BEFORE the close (day 12, issue 7.2)
+# and auto-close after AUTO_CLOSE_AFTER.
 REMINDER_AFTER = timedelta(days=5)
 AUTO_CLOSE_AFTER = timedelta(days=14)
+FINAL_WARNING_BEFORE = timedelta(days=2)
 
 # The daily job (issue 5.2) runs from a GitHub Actions schedule that POSTs to /jobs/daily/
 # with this bearer token. Empty turns the endpoint off; `manage.py daily_job` always works.

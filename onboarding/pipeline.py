@@ -32,7 +32,8 @@ SUBMISSION_FIELDS = [
 
 
 class FormClosed(Exception):
-    """The vendor already submitted the form; later changes are corrections (Flow 3)."""
+    """The vendor already submitted the form (later changes are corrections, Flow 3), or the
+    onboarding is finished."""
 
 
 class CorrectionClosed(Exception):
@@ -93,12 +94,15 @@ def submit_form(vendor, values: dict, *, token) -> Submission:
 
     Stores version 1. Every check runs on it once the first documents email is in too
     (at once if the documents came first). Returns version 1 either way.
-    Raises FormClosed if a submission already exists (the link would be spent anyway).
+    Raises FormClosed if a submission already exists (the link would be spent anyway) or the
+    onboarding is finished (auto-closed while a form link was still live).
     """
     with transaction.atomic():
         vendor = Vendor.objects.select_for_update().get(pk=vendor.pk)
         if vendor.submissions.exists():
             raise FormClosed(f"{vendor.reference} already submitted the form.")
+        if vendor.status in access.FINAL_STATUSES:
+            raise FormClosed(f"{vendor.reference} is {vendor.status}.")
         access.consume(token)
         submission = new_version(vendor, kind=Submission.Kind.INITIAL, values=values, actor="vendor")
         set_status(vendor, Vendor.Status.SUBMITTED, actor="vendor")

@@ -1,9 +1,13 @@
-"""Issue 5.3: reminders after 5 days of silence, auto-close after 14, with a moved clock."""
+"""Issue 5.3: reminders after 5 days of silence, auto-close after 14, with a moved clock.
+
+Issue 7.2: a final warning on day 12 that names the closing date.
+"""
 
 import re
 from datetime import timedelta
 
 import pytest
+from django.utils import formats
 
 from onboarding import access, daily, followup, intake, invites, pipeline, samples, tracker
 from onboarding.models import AuditEvent, Decision, EmailLog, Submission, Vendor
@@ -54,6 +58,10 @@ def send_documents(vendor, fake_gmail, clock, run, files=samples.INDIA_DOCUMENTS
 
 def reminders(fake_gmail, vendor):
     return [m for m in fake_gmail.outbox(to=vendor.invited_email) if "Reminder" in m.subject]
+
+
+def final_warnings(fake_gmail, vendor):
+    return [m for m in fake_gmail.outbox(to=vendor.invited_email) if "Last reminder" in m.subject]
 
 
 def link(message, kind):
@@ -137,6 +145,100 @@ def test_vendors_under_review_or_finished_are_left_alone(team_admin, site, clock
     assert run(followup.send_reminders)["sent"] == 0
     assert run(followup.close_silent)["closed"] == 0
     assert not site.outbox()
+
+
+# --- Final warning (issue 7.2) -------------------------------------------------------------
+
+
+def test_days_five_twelve_and_fourteen(invited, site, clock, run, client):
+    """Reminder on day 5, final warning on day 12, closed on day 14, one of each."""
+    def day():
+        return {"warn": run(followup.send_final_warnings)["sent"], "remind": run(followup.send_reminders)["sent"]}
+
+    clock.advance(timedelta(days=5))
+    assert day() == {"warn": 0, "remind": 1}
+    clock.advance(timedelta(days=6, hours=23))  # day 11, 23:00
+    assert day() == {"warn": 0, "remind": 0}
+    old_form = link(reminders(site, invited)[0], "form")
+    clock.advance(timedelta(hours=1))  # day 12
+    assert day() == {"warn": 1, "remind": 0}
+
+    [warning] = final_warnings(site, invited)
+    closes_on = formats.date_format((invited.created_at + timedelta(days=14)).date())
+    assert warning.subject == f"{invited.reference} · Last reminder: we'll close this onboarding on {closes_on}"
+    assert warning.text.split("\n\n")[1].startswith(f"We'll close this onboarding on {closes_on}")
+    assert "for 12 days" in warning.text
+    new_form = link(warning, "form")
+    assert new_form and new_form != old_form and link(warning, "status")
+    assert access.find(new_form, access.Purpose.FORM).expires_at > clock.now()
+    log = EmailLog.objects.get(kind=EmailLog.Kind.FINAL_WARNING)
+    assert log.vendor == invited and log.status == EmailLog.Status.SENT
+    event = AuditEvent.objects.get(action="vendor.final_warning")
+    assert event.after["silent_days"] == 12 and event.after["sent"]
+
+    clock.advance(timedelta(days=1))  # day 13: nothing new
+    assert day() == {"warn": 0, "remind": 0}
+    assert run(followup.close_silent)["closed"] == 0
+    clock.advance(timedelta(days=1))  # day 14
+    assert run(followup.close_silent)["closed"] == 1
+    invited.refresh_from_db()
+    assert invited.status == S.AUTO_CLOSED
+    assert len(reminders(site, invited)) == 1 and len(final_warnings(site, invited)) == 1
+    # The warning's form link is still within its 5 days, but the onboarding is closed.
+    assert access.find(new_form, access.Purpose.FORM).expires_at > clock.now()
+    assert client.get(f"/v/form/{new_form}/").status_code == 410
+    with pytest.raises(pipeline.FormClosed):
+        pipeline.submit_form(invited, {**samples.india_company(), "contact_email": invited.invited_email},
+                             token=access.find(new_form, access.Purpose.FORM))
+
+
+def test_a_vendor_first_seen_on_day_twelve_gets_only_the_final_warning(invited, site, clock, run):
+    clock.advance(timedelta(days=12, hours=3))  # the job didn't run since the invite
+    assert run(followup.send_final_warnings)["sent"] == 1
+    assert run(followup.send_reminders)["sent"] == 0
+    assert not reminders(site, invited) and len(final_warnings(site, invited)) == 1
+
+
+def test_an_action_needed_final_warning_lists_whats_open_with_a_correction_link(invited, site, clock, run):
+    submit_form(invited)
+    send_documents(invited, site, clock, run, files=("PAN_acme.pdf", "BANK_acme.pdf"))
+    assert invited.status == S.ACTION_NEEDED
+    clock.advance(timedelta(days=12))
+    run(followup.send_final_warnings)
+    [warning] = final_warnings(site, invited)
+    assert "GST certificate" in warning.text
+    assert access.find(link(warning, "fix"), access.Purpose.CORRECTION).used_at is None
+
+
+def test_a_final_warning_that_failed_to_send_is_tried_again_next_day(invited, site, clock, run):
+    clock.advance(timedelta(days=12))
+    site.fail.add("send")
+    assert run(followup.send_final_warnings) == {"sent": 0, "failed": 1}
+    site.fail.clear()
+    clock.advance(timedelta(days=1))
+    assert run(followup.send_final_warnings) == {"sent": 1, "failed": 0}
+    clock.advance(timedelta(hours=1))
+    assert run(followup.send_final_warnings) == {"sent": 0, "failed": 0}
+
+
+def test_vendor_activity_after_the_final_warning_starts_a_new_silence(invited, site, clock, run):
+    clock.advance(timedelta(days=12))
+    run(followup.send_final_warnings)
+    clock.advance(timedelta(hours=2))
+    submit_form(invited)  # the vendor answers on day 12
+    clock.advance(timedelta(days=2))
+    assert run(followup.close_silent)["closed"] == 0
+    clock.advance(timedelta(days=10))  # 12 days after the form: a new silence, a new warning
+    assert run(followup.send_final_warnings)["sent"] == 1
+    assert len(final_warnings(site, invited)) == 2
+
+
+def test_the_final_warning_is_translated(team_admin, site, clock, run):
+    vendor, _ = invites.invite(name="Acme GmbH", email="ops@acme.de", language="de", actor=team_admin)
+    clock.advance(timedelta(days=12))
+    run(followup.send_final_warnings)
+    [warning] = [m for m in site.outbox(to=vendor.invited_email) if "Letzte Erinnerung" in m.subject]
+    assert "schließen wir dieses Onboarding am" in warning.text
 
 
 # --- Auto-close ----------------------------------------------------------------------------

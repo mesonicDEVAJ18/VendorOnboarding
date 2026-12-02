@@ -91,9 +91,13 @@ def test_a_silent_invited_vendor_is_reminded_then_auto_closed(world, client, tea
 
     world.on(5)
     assert len(world.mail(vendor)) == 2 and "Reminder: your onboarding form is waiting" in world.mail(vendor)[-1].subject
-    for day in range(6, 14):
+    for day in range(6, 12):
         world.on(day)
     assert len(world.mail(vendor)) == 2  # one reminder per silence
+    world.on(12)
+    assert len(world.mail(vendor)) == 3 and "Last reminder: we'll close this onboarding on" in world.mail(vendor)[-1].subject
+    world.on(13)
+    assert len(world.mail(vendor)) == 3  # one final warning per silence
     world.on(14)
 
     vendor.refresh_from_db()
@@ -109,7 +113,7 @@ def test_a_silent_invited_vendor_is_reminded_then_auto_closed(world, client, tea
     assert "Silent for 14 days; auto-closed." in tracker and vendor.reference in tracker
     for day in range(15, 20):
         world.on(day)
-    assert len(world.mail(vendor)) == 3
+    assert len(world.mail(vendor)) == 4
 
 
 def test_a_vendor_who_answers_the_reminder_is_not_closed(world):

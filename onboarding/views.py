@@ -174,6 +174,10 @@ def vendor_language(request, token):
 def vendor_form(request):
     """The form link from the invite. One submission per link; the pipeline judges the details."""
     vendor = request.vendor
+    if vendor.status in access.FINAL_STATUSES:
+        # Closed (e.g. auto-closed with the final warning's link still live, 7.2): nothing to fill in.
+        raw = request.resolver_match.kwargs["token"]
+        return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
     form = VendorForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         values = form.submission_fields(contact_email=vendor.invited_email)

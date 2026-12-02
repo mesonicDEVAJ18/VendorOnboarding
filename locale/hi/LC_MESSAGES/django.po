@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 11:05+0530\n"
+"POT-Creation-Date: 2026-12-02 11:10+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Hindi\n"
@@ -34,18 +34,18 @@ msgstr "नई समाप्ति तिथि: %(doc)s"
 msgid "Your new %(doc)s, as a reply to our email"
 msgstr "नई फ़ाइल (%(doc)s), हमारे ईमेल के जवाब में"
 
-#: .\onboarding\followup.py:96 .\onboarding\invites.py:70
+#: .\onboarding\followup.py:121 .\onboarding\invites.py:70
 #: .\onboarding\views.py:78
 msgid "Open the form"
 msgstr "फ़ॉर्म खोलें"
 
-#: .\onboarding\followup.py:99 .\onboarding\outcomes.py:161
+#: .\onboarding\followup.py:124 .\onboarding\outcomes.py:161
 msgid "Fix the flagged items"
 msgstr "चिह्नित बातें ठीक करें"
 
-#: .\onboarding\followup.py:102 .\onboarding\outcomes.py:71
+#: .\onboarding\followup.py:127 .\onboarding\outcomes.py:71
 #: .\onboarding\views.py:80 .\onboarding\views.py:212
-#: .\templates\email\reminder.html:28 .\templates\email\reminder.txt:19
+#: .\templates\email\reminder.html:30 .\templates\email\reminder.txt:21
 #: .\templates\email\renewal.html:18 .\templates\email\renewal.txt:14
 #: .\templates\vendor\form_done.html:33
 msgid "See your status"
@@ -814,13 +814,13 @@ msgid "Thanks. We have the details for %(name)s."
 msgstr "धन्यवाद। हमें %(name)s का विवरण मिल गया है।"
 
 #: .\templates\email\form_received.html:9 .\templates\email\form_received.txt:6
-#: .\templates\email\reminder.html:20 .\templates\email\reminder.txt:13
+#: .\templates\email\reminder.html:22 .\templates\email\reminder.txt:15
 msgid "Reply to this email with these files attached. Put each file's type in its name:"
 msgstr "इन फ़ाइलों को संलग्न करके इस ईमेल का जवाब दें। हर फ़ाइल के नाम में उसका प्रकार लिखें:"
 
 #: .\templates\email\form_received.html:11
-#: .\templates\email\form_received.txt:7 .\templates\email\reminder.html:22
-#: .\templates\email\reminder.txt:14 .\templates\vendor\_field.html:7
+#: .\templates\email\form_received.txt:7 .\templates\email\reminder.html:24
+#: .\templates\email\reminder.txt:16 .\templates\vendor\_field.html:7
 #: .\templates\vendor\form.html:103 .\templates\vendor\form_done.html:20
 msgid "optional"
 msgstr "वैकल्पिक"
@@ -1016,45 +1016,59 @@ msgstr[1] "नीचे दिया लिंक आपकी ऑनबोर�
 msgid "We checked your details and documents for reference %(reference)s and can't approve this onboarding. The onboarding is now closed."
 msgstr "हमने संदर्भ %(reference)s के लिए आपके विवरण और दस्तावेज़ जाँचे और इस ऑनबोर्डिंग को स्वीकृत नहीं कर सकते। ऑनबोर्डिंग अब बंद है।"
 
-#: .\templates\email\reminder.html:6
+#: .\templates\email\reminder.html:7
 #, python-format
 msgid "We'll close this onboarding if we don't hear from you by %(date)s."
 msgstr "अगर %(date)s तक आपका जवाब नहीं मिला, तो हम यह ऑनबोर्डिंग बंद कर देंगे।"
 
-#: .\templates\email\reminder.html:7 .\templates\email\reminder.txt:3
+#: .\templates\email\reminder.html:8 .\templates\email\reminder.txt:3
+msgid "Last reminder"
+msgstr "आख़िरी याद"
+
+#: .\templates\email\reminder.html:8 .\templates\email\reminder.txt:3
 msgid "Still waiting on you"
 msgstr "अब भी आपका इंतज़ार है"
 
-#: .\templates\email\reminder.html:9 .\templates\email\reminder.txt:4
+#: .\templates\email\reminder.html:10 .\templates\email\reminder.txt:4
+#, python-format
+msgid "We'll close this onboarding on %(date)s unless we hear from you before then."
+msgstr "अगर उससे पहले आपका जवाब नहीं मिला, तो हम %(date)s को यह ऑनबोर्डिंग बंद कर देंगे।"
+
+#: .\templates\email\reminder.html:11 .\templates\email\reminder.txt:6
 #, python-format
 msgid "We haven't heard from you about %(name)s for %(n)s day."
 msgid_plural "We haven't heard from you about %(name)s for %(n)s days."
 msgstr[0] "%(n)s दिन से %(name)s के बारे में आपसे कोई जवाब नहीं मिला।"
 msgstr[1] "%(n)s दिन से %(name)s के बारे में आपसे कोई जवाब नहीं मिला।"
 
-#: .\templates\email\reminder.html:11 .\templates\email\reminder.txt:6
+#: .\templates\email\reminder.html:13 .\templates\email\reminder.txt:8
 msgid "Fill in the onboarding form with the link below, then reply to this email with your documents attached."
 msgstr "नीचे दिए लिंक से ऑनबोर्डिंग फ़ॉर्म भरें, फिर अपने दस्तावेज़ संलग्न करके इस ईमेल का जवाब दें।"
 
-#: .\templates\email\reminder.html:14 .\templates\email\reminder.txt:8
+#: .\templates\email\reminder.html:16 .\templates\email\reminder.txt:10
 msgid "Still to come:"
 msgstr "अभी बाक़ी:"
 
-#: .\templates\email\reminder.html:18 .\templates\email\reminder.txt:11
+#: .\templates\email\reminder.html:20 .\templates\email\reminder.txt:13
 msgid "The link below opens the fields we flagged. Send any files as a reply to this email, with each file's type in its name."
 msgstr "नीचे दिया लिंक चिह्नित फ़ील्ड खोलता है। फ़ाइलें इस ईमेल के जवाब में भेजें, हर फ़ाइल के नाम में उसका प्रकार लिखकर।"
 
-#: .\templates\email\reminder.html:26 .\templates\email\reminder.txt:16
+#: .\templates\email\reminder.html:28 .\templates\email\reminder.txt:18
 #, python-format
 msgid "If we don't hear from you by %(date)s, we'll close this onboarding."
 msgstr "अगर %(date)s तक आपका जवाब नहीं मिला, तो हम यह ऑनबोर्डिंग बंद कर देंगे।"
 
-#: .\templates\email\reminder.html:27 .\templates\email\reminder.txt:17
+#: .\templates\email\reminder.html:29 .\templates\email\reminder.txt:19
 #, python-format
 msgid "The links work for %(days)s day."
 msgid_plural "The links work for %(days)s days."
 msgstr[0] "लिंक %(days)s दिन तक काम करते हैं।"
 msgstr[1] "लिंक %(days)s दिन तक काम करते हैं।"
+
+#: .\templates\email\reminder_subject.txt:1
+#, python-format
+msgid "%(reference)s · Last reminder: we'll close this onboarding on %(date)s"
+msgstr "%(reference)s · आख़िरी याद: हम %(date)s को यह ऑनबोर्डिंग बंद कर देंगे"
 
 #: .\templates\email\reminder_subject.txt:1
 #, python-format
