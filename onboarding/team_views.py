@@ -27,7 +27,7 @@ from . import access, analytics, archive, clock, expected, intake, invites, pipe
 from . import views as vendor_views
 from .audit import record
 from .forms import InviteForm, ReviewForm
-from .models import AccessToken, AuditEvent, Decision, EmailLog, Submission, Vendor
+from .models import AccessToken, ArchiveEntry, AuditEvent, Decision, EmailLog, Submission, Vendor
 from .rules import engine
 from .rules.packs import tax_value
 
@@ -313,12 +313,32 @@ def vendor_detail(request, reference):
         "row": tracker.rows(Vendor.objects.filter(pk=vendor.pk))[0],
         "versions": tracker.versions(vendor),
         "documents": vendor.documents.order_by("-created_at", "-pk"),
+        "archive": archive_cards(vendor),
         "emails": vendor.emails.order_by("-created_at", "-pk"),
         "requests": vendor.resubmission_requests.select_related("submission").order_by("-created_at", "-pk"),
         "events": events[:100],
         "event_count": events.count(),
         "can_resend": request.user.is_admin_role and vendor.status == Vendor.Status.INVITED,
     })
+
+
+def archive_cards(vendor) -> list:
+    """The archive summary (11.6): each document's latest entry, newest document first."""
+    from datetime import datetime  # noqa: PLC0415
+
+    latest = {}
+    for entry in ArchiveEntry.objects.filter(document__vendor=vendor).select_related("document", "submission") \
+            .order_by("-submission__version", "-pk"):
+        latest.setdefault(entry.document_id, entry)
+    cards = sorted(latest.values(), key=lambda e: (e.document.created_at, e.document_id), reverse=True)
+    for entry in cards:
+        for key, attr in (("received_at", "received"), ("read_at", "read_at")):
+            source = entry.file if key == "received_at" else entry.reading
+            try:
+                setattr(entry, attr, datetime.fromisoformat(source.get(key) or ""))
+            except ValueError:
+                setattr(entry, attr, None)
+    return cards
 
 
 class AuditFilter(forms.Form):

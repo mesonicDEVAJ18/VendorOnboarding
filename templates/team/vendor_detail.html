@@ -121,6 +121,44 @@ resubmission requests (3.3), documents (hashes only), emails and the audit trail
       {% endif %}
     </div>
 
+    {% if archive %}
+    <div class="stack-16" id="archive">
+      <h2 class="h2-alt">Archive · {{ archive|length }} document{{ archive|length|pluralize }}</h2>
+      <p class="secondary small">What each file proves and what was read from it, kept here even if the email is deleted. Files stay in Gmail; the record pack fetches them.</p>
+      {% for e in archive %}
+      <article class="card stack-16">
+        <div class="row" style="justify-content:space-between">
+          <h3>{{ e.file.filename }}</h3>
+          <span class="label">{{ e.file.type }} · run {{ e.submission.version }}</span>
+        </div>
+        <dl class="pairs small">
+          <dt>File</dt><dd class="mono">{{ e.file.format|default:"unrecognised"|upper }} · {{ e.file.size|filesizeformat }} · sha256 {{ e.file.sha256|truncatechars:17 }}</dd>
+          <dt>From</dt><dd>{{ e.file.sender|default:"—" }} · {{ e.file.subject|default:"" }}</dd>
+          <dt>Received</dt><dd class="mono">{{ e.received|date:"j M Y, H:i" }}</dd>
+          <dt>In Gmail</dt><dd>{% if e.document.missing_since %}<span class="chip chip--alert">Missing since {{ e.document.missing_since|date:"j M Y" }}</span>{% elif e.document.verified_at %}Verified {{ e.document.verified_at|date:"j M Y, H:i" }}{% else %}Not fetched since intake{% endif %}</dd>
+          <dt>Proves</dt><dd>{% for key, value in e.declared.items %}{{ key }}: <span class="mono">{{ value|default:"—" }}</span>{% if not forloop.last %} · {% endif %}{% empty %}—{% endfor %}</dd>
+          <dt>Read</dt><dd>{% if e.reading.status == "read" %}{{ e.reading.source|default:""|cut:"_"|upper }} · {{ e.reading.engine }}{% if e.read_at %} · {{ e.read_at|date:"j M Y" }}{% endif %}{% else %}<span class="chip">Not read</span> {{ e.reading.reason }}{% endif %}</dd>
+          <dt>Type</dt><dd>read as {{ e.reading.type_read|default:"none" }} · filed as {{ e.reading.type_declared }}{% if e.reading.file_name_type and e.reading.file_name_type != e.reading.type_declared %} (named {{ e.reading.file_name_type }}){% endif %}</dd>
+          {% if e.reading.metadata.producer or e.reading.metadata.creator %}<dt>PDF</dt><dd class="small">{{ e.reading.metadata.producer|default:"—" }} · {{ e.reading.metadata.creator|default:"—" }} · {{ e.reading.metadata.pages }} page{{ e.reading.metadata.pages|pluralize }}{% if e.reading.metadata.modified %} · modified {{ e.reading.metadata.modified|slice:":10" }}{% endif %}</dd>{% endif %}
+          {% if e.cross.pan_consistency %}<dt>Across documents</dt><dd>PAN card vs GSTIN: {% if e.cross.pan_consistency == "match" %}match{% else %}<span class="chip chip--alert">{{ e.cross.pan_consistency }}</span>{% endif %}</dd>{% endif %}
+          {% if e.cross.ids_on_other_vendors %}<dt>Other vendors</dt><dd><span class="chip chip--alert">{{ e.cross.ids_on_other_vendors.identifiers|join:", " }}</span> also on {{ e.cross.ids_on_other_vendors.vendors|join:", " }}</dd>{% endif %}
+        </dl>
+        {% if e.matches %}
+        <table class="table compare">
+          <thead><tr><th scope="col">Field</th><th scope="col">Declared</th><th scope="col">Read</th><th scope="col">Result</th></tr></thead>
+          <tbody>
+            {% for m in e.matches %}
+            <tr><th scope="row" class="small">{{ m.label }}</th><td class="mono">{{ m.declared|default:"—" }}</td><td class="mono">{{ m.read|join:", "|default:"—" }}</td>
+              <td class="small">{% if m.result == "match" %}<span class="chip">Match</span>{% elif m.result == "mismatch" %}<span class="chip chip--alert">Mismatch</span>{% else %}<span class="secondary">Not found</span>{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     <div class="stack-16">
       <h2 class="h2-alt">{{ emails|length }} email{{ emails|length|pluralize }}</h2>
       {% if emails %}

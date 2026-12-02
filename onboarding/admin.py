@@ -6,6 +6,7 @@ from django.db import transaction
 from .audit import diff, record, snapshot
 from .models import (
     AccessToken,
+    ArchiveEntry,
     AuditEvent,
     CheckResult,
     Decision,
@@ -131,9 +132,18 @@ class DecisionAdmin(ReadOnlyAdmin):
 
 @admin.register(Document)
 class DocumentAdmin(AuditedAdmin):
-    list_display = ("vendor", "doc_type", "filename", "file_format", "expiry_date", "held", "archived_at")
+    list_display = ("vendor", "doc_type", "filename", "file_format", "expiry_date", "held", "archived_at",
+                    "verified_at", "missing_since")
     list_filter = ("doc_type", "held")
     search_fields = ("vendor__reference", "filename")
+
+
+@admin.register(ArchiveEntry)
+class ArchiveEntryAdmin(ReadOnlyAdmin):
+    """The archive summary (11.6): one entry per document per run, written by the engine. Append-only."""
+
+    list_display = ("document", "submission", "created_at")
+    search_fields = ("document__vendor__reference", "document__filename")
 
 
 @admin.register(DocumentReading)

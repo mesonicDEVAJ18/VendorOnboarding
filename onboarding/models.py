@@ -378,6 +378,9 @@ class Document(models.Model):
     archived_at = models.DateTimeField(
         null=True, blank=True, help_text="Downloaded at finalisation and its SHA-256 verified. The file itself is never stored.",
     )
+    # Still in Gmail? (issue 11.6) Set whenever the file is fetched: at finalisation and for a record pack.
+    verified_at = models.DateTimeField(null=True, blank=True, help_text="Last fetched from Gmail with its hash intact.")
+    missing_since = models.DateTimeField(null=True, blank=True, help_text="First found no longer fetchable from Gmail.")
     created_at = models.DateTimeField(default=clock.now, editable=False)
 
     class Meta:
@@ -441,6 +444,32 @@ class DocumentReading(models.Model):
     def markers(self, doc_type: str) -> int:
         """How many of ``doc_type``'s markers the text carries."""
         return int((self.fields or {}).get("markers", {}).get(str(doc_type), 0))
+
+
+class ArchiveEntry(AppendOnlyModel):
+    """The archive summary of one document for one verification run (issue 11.6).
+
+    Everything that would be lost with the email: the file's details, what the vendor declared
+    it proves, and what was read from it with each field's match. Written with the run, from what
+    intake stored, so it is complete even if the email is deleted. Earlier runs' entries are never
+    rewritten. Never the file, the image or the full text.
+    """
+
+    document = models.ForeignKey(Document, on_delete=models.PROTECT, related_name="archive_entries")
+    submission = models.ForeignKey(Submission, on_delete=models.PROTECT, related_name="archive_entries")
+    file = models.JSONField(default=dict, help_text="Type, name, format, sender, received, subject, size, SHA-256.")
+    declared = models.JSONField(default=dict, help_text="The submission's values this document supports.")
+    reading = models.JSONField(default=dict, help_text="How it was read, metadata, status and reason, type read.")
+    matches = models.JSONField(default=list, help_text="Each field read next to the declared value.")
+    cross = models.JSONField(default=dict, help_text="Checks across documents and other vendors.")
+    created_at = models.DateTimeField(default=clock.now, editable=False)
+
+    class Meta:
+        ordering = ["document", "-submission__version"]
+        constraints = [models.UniqueConstraint(fields=["document", "submission"], name="unique_archive_entry")]
+
+    def __str__(self):
+        return f"{self.document} · run {self.submission.version}"
 
 
 class SenderHold(models.Model):

@@ -19,7 +19,7 @@ User = get_user_model()
 
 TRACKER_MODELS = [
     "vendor", "submission", "checkresult", "decision", "document",
-    "emaillog", "resubmissionrequest", "auditevent", "senderhold", "referencelist", "documentreading",
+    "emaillog", "resubmissionrequest", "auditevent", "senderhold", "referencelist", "documentreading", "archiveentry",
 ]
 
 

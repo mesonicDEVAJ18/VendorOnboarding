@@ -180,26 +180,12 @@ def doc_ids_match(ctx):
     for doc_type, _document, reading in found:
         rows += compare.identifiers(doc_type, reading, ctx.submission)
         if doc_type == "BANK":
-            rows += _micr(ctx, reading)
+            rows += compare.micr(reading, ctx.submission, ctx.lists)
     # The bank identifier and MICR only count when the document prints them: a letter may name just the account.
     problems = [r for r in rows if r["result"] != compare.MATCH
                 and not (r["field"] in ("bank_id_value", "micr") and r["result"] == compare.NOT_FOUND)]
     return _compared(rows, not_read, problems=problems, what="Declared identifiers", ctx=ctx,
                      nothing="no identity, GST or bank document read")
-
-
-def _micr(ctx, reading) -> list[dict]:
-    """The MICR printed on a cheque is the declared IFSC's branch MICR (the RBI list in use, #88)."""
-    if ctx.submission.bank_id_type != "ifsc" or not ctx.submission.bank_id_value:
-        return []
-    branch = ctx.lists.ifsc(ctx.submission.bank_id_value.upper())
-    expected = getattr(branch, "micr", "") if branch else ""
-    if not expected:
-        return []
-    read = reading.ids("MICR")
-    result = compare.MATCH if expected in read else (compare.MISMATCH if read else compare.NOT_FOUND)
-    return [{"doc_type": "BANK", "field": "micr", "label": "Bank proof · MICR (the IFSC branch's)",
-             "declared": expected, "read": read, "result": result}]
 
 
 def _doc_label(ctx, doc_type) -> str:

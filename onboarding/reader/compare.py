@@ -67,6 +67,20 @@ def bank(reading, submission) -> list[dict]:
     return rows
 
 
+def micr(reading, submission, lists) -> list[dict]:
+    """The MICR printed on a cheque is the declared IFSC branch's MICR (the RBI list in use, #88; 11.4)."""
+    if submission.bank_id_type != "ifsc" or not submission.bank_id_value:
+        return []
+    branch = lists.ifsc(submission.bank_id_value.upper())
+    expected = getattr(branch, "micr", "") if branch else ""
+    if not expected:
+        return []
+    read = reading.ids("MICR")
+    result = MATCH if expected in read else (MISMATCH if read else NOT_FOUND)
+    return [{"doc_type": "BANK", "field": "micr", "label": "Bank proof · MICR (the IFSC branch's)",
+             "declared": expected, "read": read, "result": result}]
+
+
 # --- Details and dates (issue 11.4) ------------------------------------------------------------
 
 

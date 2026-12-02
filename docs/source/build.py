@@ -255,8 +255,8 @@ MODEL = [
     ("CheckResult", "Submission, stage, check code, outcome (pass / n/a / warn / fix / review / reject), vendor message, internal note, inputs read, list or text-source version, evidence, flagged fields, duration"),
     ("Decision", "Submission, status, decided by (system or reviewer), required note, override flag (set when a reviewer approves past risk flags), the checks that set the status"),
     ("Document", "Type, file name, file format, held flag, Gmail message + attachment IDs, SHA-256, size, archived at, last verified in Gmail / missing since"),
-    ("DocumentReading", "Per document and run: source (text layer / OCR), Tesseract version, read status and reason, PDF metadata, type read, fields read with their match against the declared values. Never the image or full text"),
-    ("ArchiveEntry", "The archive summary of one document for one version: file details, what the vendor declared it proves, what was read from it. Append-only"),
+    ("DocumentReading", "One per document, written at intake (a file is read once): source (text layer / OCR), reader and version, read status and reason, PDF metadata, the type read (and the file name's type when re-typed), identifiers and fields read. Never the image or full text"),
+    ("ArchiveEntry", "The archive summary of one document for one run: file details, what the vendor declared it proves, what was read from it, each field read next to the declared value (match / mismatch / not found), checks across documents and other vendors. Append-only"),
     ("SenderHold", "Files from an unknown sender: who sent them, the invited address asked, answer, expiry"),
     ("Renewal", "An approved vendor's dated document: expiry on record, notices sent, new date, the renewal run"),
     ("ReferenceList", "One dated version of a reference list (OFAC SDN, RBI IFSC) with its source, row count and import status; rows hold only the columns checks need"),
@@ -296,8 +296,8 @@ DEPENDENCIES = [
     ("Email", "Gmail API + Google OAuth (web client, redirect http://localhost:8080/; scopes <code>gmail.send</code>, <code>gmail.readonly</code>)", "OAuth app published \"In production\"; Gmail sending limits apply"),
     ("Scheduling", "GitHub Actions: the daily job cron", "Repo secrets DAILY_JOB_URL, DAILY_JOB_TOKEN"),
     ("List sources", "US Treasury (OFAC), Razorpay IFSC releases on GitHub (RBI data); the OFAC file in the repo is the fallback for a fresh database", "Read only by the daily job and the seed; a failure keeps the last good version"),
-    ("Python", "Django 5.2, psycopg 3, dj-database-url, django-countries, google-api-python-client, google-auth, gunicorn, whitenoise, python-dotenv, pypdf, pypdfium2", "Pinned in uv.lock; Python 3.12"),
-    ("OCR", "Tesseract (LSTM, <code>eng</code>), version pinned in the image", "Local; no network"),
+    ("Python", "Django 5.2, psycopg 3, dj-database-url, django-countries, google-api-python-client, google-auth, gunicorn, whitenoise, python-dotenv, pypdf, pypdfium2, Pillow", "Pinned in uv.lock; Python 3.12"),
+    ("OCR", "Tesseract (LSTM, <code>eng</code>), 5.3.0 pinned in the image (Debian bookworm); called over stdin, one thread", "Local; no network; locally from PATH or the Windows installer's folder, tests skip without it"),
     ("Development", "uv, pytest + pytest-django, google-auth-oauthlib (Gmail authorisation), Babel (CLDR country names in Hindi, Tamil and German), GNU gettext and polib (translations, outside the project), headless Chrome (this document)", "Compiled .mo files are committed, so the build needs no gettext"),
     ("Assets", "Geist and Geist Mono fonts (SIL OFL, self-hosted)", "No CDN"),
 ]
@@ -345,6 +345,8 @@ LOG = [
     ("Languages: English, Hindi, Tamil, German; saved choice; country names translated; translation tooling", "§8, §15"),
     ("File type, emptiness and size checked at intake", "§6"),
     ("Documents read at intake (text layer + Tesseract OCR); per-document, cross-document and metadata checks", "§2, §6, §8"),
+    ("A reading is stored once per document; the per-run match against the declared values lives in the archive entry", "§10"),
+    ("Re-typing from content only when the named type's markers are absent; comparisons skip a document that isn't its type; bank identifier and MICR checked only when printed", "§6"),
     ("Documents first suggested; form pre-filled from documents; field sources recorded", "§2, §5, §8"),
     ("Reference lists (OFAC, RBI IFSC) refreshed daily into Postgres; India's MHA banned organisations list dropped (no machine-readable source); with no IFSC or sanctions list imported, the check passes with a note and telemetry shows the list missing", "§2, §6, §15"),
     ("Checks hardened: near-match sanctions, English-letter names, contact normalising, abbreviations, PAN letters, IBAN lengths", "§5, §6, §12"),
@@ -467,6 +469,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 <h3>Reading documents</h3>
 <p>Every attachment is read at intake, when it is downloaded to hash it. A PDF with a text layer is read with pypdf; images and scanned PDFs go through Tesseract (LSTM, <code>eng</code>, pinned version), at most 3 pages a file, downscaled to about 2000 px, with a 20-second limit. A file that can't be read (blurry, handwritten, too large, timed out) is "not read" with the reason, so its document checks are n/a, never a silent pass. Field patterns and type markers (e.g. "Permanent Account Number", "Form GST REG-06", "UDYAM") live in the rule pack.</p>
 {table(["Document", "Read", "Checked against the submission"], READING, "wrap")}
+<p>A file is filed as the type its text reads as when its name said another type (or none) and it carries none of that type's markers; the vendor is told, and a type the vendor picks on the status page is never changed. The comparison checks skip a document that doesn't read as its own type (it is asked for again instead). A bank proof's IFSC, SWIFT and MICR count only when the document prints them; the account number must be there. OCR may split a PAN, GSTIN or IFSC with a space, which is joined back.</p>
 <p>Outcomes: the wrong type of document is a <b>fix</b>; a field mismatch or suspicious metadata is <b>review</b>, with what was read shown next to what was declared. Reading never rejects on its own, because OCR confuses 0/O and 1/I. For a field pre-filled from a document and left unchanged, "declared = read" proves nothing; the evidence says so, and the cross-document, duplicate and reuse checks carry the weight. A pre-filled value the vendor changed is shown to the reviewer.</p>
 
 <h3>Reference lists</h3>

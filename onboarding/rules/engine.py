@@ -254,6 +254,10 @@ def run(submission: Submission, *, trigger: str, actor="system") -> RunResult:
                     continue
                 results.append(_run_one(registered, ctx))
 
+        if results and not waiting_for_documents:
+            from ..archive import summarise  # the archive imports the Gmail service
+
+            summarise(submission, ctx, results)  # the archive summary of every document in use (11.6)
         counts = {o: sum(r.outcome == o for r in results) for o in Outcome.values}
         decision = None
         if waiting_for_documents:
