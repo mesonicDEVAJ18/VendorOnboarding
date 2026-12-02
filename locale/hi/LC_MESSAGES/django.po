@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 12:20+0530\n"
+"POT-Creation-Date: 2026-12-02 18:47+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Hindi\n"
@@ -1225,10 +1225,30 @@ msgstr "GSTIN"
 msgid "National tax ID"
 msgstr "राष्ट्रीय कर पहचान संख्या"
 
-#: .\onboarding\rules\checks\stage0.py:49
+#: .\onboarding\rules\checks\stage0.py:51
 #, python-format
 msgid "We couldn't tell what these files are: %(names)s. Choose their types on your status page, or send them again with the type in the file name (%(prefixes)s), for example PAN_acme.pdf."
 msgstr "हम समझ नहीं पाए कि ये फ़ाइलें क्या हैं: %(names)s। अपने स्टेटस पेज पर इनका प्रकार चुनें, या फ़ाइल के नाम में प्रकार लिखकर (%(prefixes)s) इन्हें दोबारा भेजें, जैसे PAN_acme.pdf।"
+
+#: .\onboarding\rules\checks\stage0.py:75
+#, python-format
+msgid "%(name)s is empty"
+msgstr "%(name)s खाली है"
+
+#: .\onboarding\rules\checks\stage0.py:77
+#, python-format
+msgid "%(name)s is larger than %(limit)s MB"
+msgstr "%(name)s %(limit)s MB से बड़ी है"
+
+#: .\onboarding\rules\checks\stage0.py:80
+#, python-format
+msgid "%(name)s isn't a PDF, JPEG or PNG file"
+msgstr "%(name)s PDF, JPEG या PNG फ़ाइल नहीं है"
+
+#: .\onboarding\rules\checks\stage0.py:91
+#, python-format
+msgid "We can't use these files: %(problems)s. Send each one again as a PDF, JPEG or PNG."
+msgstr "हम इन फ़ाइलों का उपयोग नहीं कर सकते: %(problems)s। हर एक को PDF, JPEG या PNG के रूप में फिर से भेजें।"
 
 #: .\onboarding\rules\checks\stage1.py:23
 #, python-format

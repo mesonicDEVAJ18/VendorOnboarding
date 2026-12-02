@@ -11,8 +11,9 @@ through the Gmail service and processes every inbound message not yet processed:
    with no renewal open holds nothing new.
 3. Name each attachment's type from a word in its file name (``PAN_acme.pdf``, ``acme-pan.pdf``);
    anything else is ``UNKNOWN`` and stage 0 asks for it again.
-4. Download each attachment once to hash it. Store the Gmail message and
-   attachment IDs, the SHA-256 and the size; never the file (archive = hashes).
+4. Download each attachment once to hash it and take its format from its first bytes
+   (PDF, JPEG or PNG, issue 11.1). Store the Gmail message and attachment IDs, the
+   SHA-256, the size and the format; never the file (archive = hashes).
 5. Hand the vendor's new documents to the pipeline, which re-runs every stage once
    the expected changes are all in (``onboarding.expected``).
 
@@ -38,6 +39,7 @@ from . import access, clock, expected, holds, pipeline
 from .audit import record, snapshot
 from .gmail import GmailError, get_gmail_service
 from .models import Document, DocumentType, EmailLog, Vendor
+from .reader.sniff import file_format
 
 logger = logging.getLogger(__name__)
 
@@ -172,7 +174,7 @@ def process_message(service, log: EmailLog, inbound) -> bool:
         for attachment in inbound.attachments:
             data = service.get_attachment(inbound.message_id, attachment.attachment_id,
                                           filename=attachment.filename)
-            downloads.append((attachment, hashlib.sha256(data).hexdigest(), len(data)))
+            downloads.append((attachment, hashlib.sha256(data).hexdigest(), len(data), file_format(data)))
 
     with transaction.atomic():
         locked = EmailLog.objects.select_for_update().get(pk=log.pk)
@@ -194,9 +196,9 @@ def process_message(service, log: EmailLog, inbound) -> bool:
                 vendor=vendor, email=locked, doc_type=classify(attachment.filename),
                 filename=attachment.filename[:255], gmail_message_id=inbound.message_id,
                 gmail_attachment_id=attachment.attachment_id, sha256=digest, size=size,
-                held=not sender_ok,
+                file_format=fmt, held=not sender_ok,
             )
-            for attachment, digest, size in downloads
+            for attachment, digest, size, fmt in downloads
         ]
         record("email.matched", target=locked, vendor=vendor, after={
             "reference": ref, "sender": inbound.from_address, "sender_matched": sender_ok,
@@ -204,7 +206,7 @@ def process_message(service, log: EmailLog, inbound) -> bool:
         })
         for document in documents:
             record("document.held" if document.held else "document.received", actor="vendor" if sender_ok else "system",
-                   target=document, after=snapshot(document, ["doc_type", "filename", "sha256", "size", "held"]))
+                   target=document, after=snapshot(document, ["doc_type", "filename", "sha256", "size", "file_format", "held"]))
         usable = [d for d in documents if not d.held]
         if usable:
             pipeline.documents_received(vendor, usable)

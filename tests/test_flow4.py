@@ -61,7 +61,7 @@ def team(client, team_admin, reviewer, site, clock, django_capture_on_commit_cal
         def send_documents(self, *names, sender=None):
             clock.advance(timedelta(hours=1))
             site.deliver(sender=sender or self.email, subject=f"Re: {self.vendor.reference} · documents",
-                         attachments={name: f"{self.email} {name}".encode() for name in names})
+                         attachments={name: f"%PDF-1.4 {self.email} {name}".encode() for name in names})
             self.refresh()
 
         def refresh(self):

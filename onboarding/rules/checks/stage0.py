@@ -1,8 +1,10 @@
 """Stage 0 · Intake: was the email ours to process, and do we know what each file is?"""
 
+from django.conf import settings
 from django.utils.translation import gettext as _
 
 from ...models import Stage
+from ...reader import sniff
 from ..engine import check, fix, passed, review
 
 
@@ -54,3 +56,44 @@ def intake_file_types(ctx):
         )
     types = ", ".join(sorted(ctx.documents)) or "none"
     return passed(f"Every file's type is known: {types}.")
+
+
+@check("INTAKE_FILE_CONTENT", Stage.INTAKE, title="Attachments are real PDF, JPEG or PNG files", needs_documents=True)
+def intake_file_content(ctx):
+    """Each attachment in use is a PDF, JPEG or PNG by its first bytes, not empty and within
+    ``DOCUMENT_MAX_BYTES`` (issue 11.1). Catches broken, empty or disguised files before
+    anything reads them. A document never inspected at intake (``file_format`` None) is skipped;
+    an unrecognised file is INTAKE_FILE_TYPES' to ask for, and judged here once it has a type."""
+    limit = settings.DOCUMENT_MAX_BYTES
+    in_use = list(ctx.documents.values())
+    problems, notes, fields, evidence, skipped = [], [], [], {}, []
+    for document in in_use:
+        if document.file_format is None:
+            skipped.append(document.filename)
+            continue
+        if document.size == 0:
+            problem, note = _("%(name)s is empty") % {"name": document.filename}, "empty"
+        elif document.size > limit:
+            problem = _("%(name)s is larger than %(limit)s MB") % {"name": document.filename, "limit": limit // (1024 * 1024)}
+            note = f"{document.size} bytes, over the {limit}-byte limit"
+        elif document.file_format not in sniff.FORMATS:
+            problem = _("%(name)s isn't a PDF, JPEG or PNG file") % {"name": document.filename}
+            note = "not a PDF, JPEG or PNG by its first bytes"
+        else:
+            evidence[document.filename] = document.file_format
+            continue
+        problems.append(problem)
+        notes.append(f"{document.filename}: {note}")
+        evidence[document.filename] = note
+        fields.append(f"documents.{document.doc_type}")
+    if problems:
+        return fix(
+            _("We can't use these files: %(problems)s. Send each one again as a PDF, JPEG or PNG.")
+            % {"problems": "; ".join(problems)},
+            "Unusable file(s): " + "; ".join(notes) + ".",
+            fields=list(dict.fromkeys(fields)), **evidence,
+        )
+    note = f"{len(evidence)} file(s) are PDF, JPEG or PNG, not empty and within {limit // (1024 * 1024)} MB."
+    if skipped:
+        note += f" Not inspected at intake: {', '.join(skipped)}."
+    return passed(note, **evidence)

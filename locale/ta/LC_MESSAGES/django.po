@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 12:20+0530\n"
+"POT-Creation-Date: 2026-12-02 18:47+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Tamil\n"
@@ -1225,10 +1225,30 @@ msgstr "GSTIN"
 msgid "National tax ID"
 msgstr "தேசிய வரி அடையாள எண்"
 
-#: .\onboarding\rules\checks\stage0.py:49
+#: .\onboarding\rules\checks\stage0.py:51
 #, python-format
 msgid "We couldn't tell what these files are: %(names)s. Choose their types on your status page, or send them again with the type in the file name (%(prefixes)s), for example PAN_acme.pdf."
 msgstr "இந்தக் கோப்புகள் என்ன என்று எங்களால் கண்டறிய முடியவில்லை: %(names)s. உங்கள் நிலைப் பக்கத்தில் அவற்றின் வகையைத் தேர்ந்தெடுக்கவும், அல்லது கோப்புப் பெயரில் வகையைச் சேர்த்து (%(prefixes)s) மீண்டும் அனுப்பவும், எடுத்துக்காட்டாக PAN_acme.pdf."
+
+#: .\onboarding\rules\checks\stage0.py:75
+#, python-format
+msgid "%(name)s is empty"
+msgstr "%(name)s காலியாக உள்ளது"
+
+#: .\onboarding\rules\checks\stage0.py:77
+#, python-format
+msgid "%(name)s is larger than %(limit)s MB"
+msgstr "%(name)s %(limit)s MB-ஐ விடப் பெரியது"
+
+#: .\onboarding\rules\checks\stage0.py:80
+#, python-format
+msgid "%(name)s isn't a PDF, JPEG or PNG file"
+msgstr "%(name)s ஒரு PDF, JPEG அல்லது PNG கோப்பு அல்ல"
+
+#: .\onboarding\rules\checks\stage0.py:91
+#, python-format
+msgid "We can't use these files: %(problems)s. Send each one again as a PDF, JPEG or PNG."
+msgstr "இந்தக் கோப்புகளைப் பயன்படுத்த முடியவில்லை: %(problems)s. ஒவ்வொன்றையும் PDF, JPEG அல்லது PNG ஆக மீண்டும் அனுப்பவும்."
 
 #: .\onboarding\rules\checks\stage1.py:23
 #, python-format

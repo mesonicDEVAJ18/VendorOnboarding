@@ -6,7 +6,7 @@ from onboarding import access, pipeline, samples
 from onboarding.models import Document, Submission, Vendor
 from onboarding.rules import engine
 
-PDF = b"%PDF status"
+PDF = b"%PDF-1.4 status"
 
 
 @pytest.fixture

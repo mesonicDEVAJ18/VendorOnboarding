@@ -31,7 +31,7 @@ def run_job(*args):
 
 def test_the_job_reads_the_inbox_and_audits_the_run(vendor, fake_gmail):
     fake_gmail.deliver(sender=vendor.invited_email, subject=f"Re: {vendor.reference}",
-                       attachments={"PAN_acme.pdf": b"%PDF pan"})
+                       attachments={"PAN_acme.pdf": b"%PDF-1.4 pan"})
     out, _ = run_job()
     assert "inbox: fetched 1, processed 1, documents 1" in out and "holds: expired 0" in out
     assert EmailLog.objects.filter(direction=EmailLog.Direction.IN, processed_at__isnull=False).count() == 1
@@ -45,7 +45,7 @@ def test_overdue_sender_holds_expire(vendor, fake_gmail, clock):
     pipeline.new_version(vendor, kind=Submission.Kind.INITIAL, actor="vendor",
                          values={**samples.india_company(), "contact_email": vendor.invited_email})
     fake_gmail.deliver(sender="someone@else.example", subject=f"Re: {vendor.reference}",
-                       attachments={"PAN_acme.pdf": b"%PDF pan"})
+                       attachments={"PAN_acme.pdf": b"%PDF-1.4 pan"})
     run_job()
     assert SenderHold.objects.get().status == SenderHold.Status.PENDING
     clock.advance(timedelta(days=6))

@@ -144,6 +144,9 @@ VENDOR_LINK_TTL = timedelta(days=5)
 # to review. Same as the link in the confirmation email.
 SENDER_CONFIRM_TTL = VENDOR_LINK_TTL
 
+# Attachments (issue 11.1): PDF, JPEG or PNG by their bytes, not empty and at most this size.
+DOCUMENT_MAX_BYTES = int(os.environ.get("DOCUMENT_MAX_BYTES") or 10 * 1024 * 1024)
+
 # Silent pending vendors (issue 5.3): one reminder after REMINDER_AFTER, with fresh links
 # (the old ones expire then), a final warning FINAL_WARNING_BEFORE the close (day 12, issue 7.2)
 # and auto-close after AUTO_CLOSE_AFTER.

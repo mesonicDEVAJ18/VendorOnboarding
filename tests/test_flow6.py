@@ -69,7 +69,7 @@ def test_flow6_switch_language_mid_onboarding(client, team_admin, site, clock, d
     # 5. Documents by email; Refresh runs every stage; the status page and approval are in German.
     clock.advance(timedelta(hours=1))
     site.deliver(sender=vendor.invited_email, subject=f"Re: {received.subject}",
-                 attachments={"PAN_acme.pdf": b"pan", "GST_acme.pdf": b"gst", "BANK_cheque.pdf": b"bank"})
+                 attachments={"PAN_acme.pdf": b"%PDF-1.4 pan", "GST_acme.pdf": b"%PDF-1.4 gst", "BANK_cheque.pdf": b"%PDF-1.4 bank"})
     assert call("post", status_path).status_code == 302
     html = client.get(status_path).content.decode()
     assert "Genehmigt. Alle Prüfungen bestanden." in html and html.count("Bestanden.") == 6

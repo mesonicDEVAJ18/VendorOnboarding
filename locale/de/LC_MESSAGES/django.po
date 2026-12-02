@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 12:20+0530\n"
+"POT-Creation-Date: 2026-12-02 18:47+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: German\n"
@@ -1225,10 +1225,30 @@ msgstr "GSTIN"
 msgid "National tax ID"
 msgstr "Nationale Steuernummer"
 
-#: .\onboarding\rules\checks\stage0.py:49
+#: .\onboarding\rules\checks\stage0.py:51
 #, python-format
 msgid "We couldn't tell what these files are: %(names)s. Choose their types on your status page, or send them again with the type in the file name (%(prefixes)s), for example PAN_acme.pdf."
 msgstr "Wir konnten diese Dateien nicht zuordnen: %(names)s. Wählen Sie ihre Art auf Ihrer Statusseite, oder senden Sie sie erneut mit der Art im Dateinamen (%(prefixes)s), zum Beispiel PAN_acme.pdf."
+
+#: .\onboarding\rules\checks\stage0.py:75
+#, python-format
+msgid "%(name)s is empty"
+msgstr "%(name)s ist leer"
+
+#: .\onboarding\rules\checks\stage0.py:77
+#, python-format
+msgid "%(name)s is larger than %(limit)s MB"
+msgstr "%(name)s ist größer als %(limit)s MB"
+
+#: .\onboarding\rules\checks\stage0.py:80
+#, python-format
+msgid "%(name)s isn't a PDF, JPEG or PNG file"
+msgstr "%(name)s ist keine PDF-, JPEG- oder PNG-Datei"
+
+#: .\onboarding\rules\checks\stage0.py:91
+#, python-format
+msgid "We can't use these files: %(problems)s. Send each one again as a PDF, JPEG or PNG."
+msgstr "Diese Dateien können wir nicht verwenden: %(problems)s. Senden Sie jede erneut als PDF, JPEG oder PNG."
 
 #: .\onboarding\rules\checks\stage1.py:23
 #, python-format

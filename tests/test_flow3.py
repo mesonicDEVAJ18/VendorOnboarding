@@ -59,7 +59,7 @@ def journey(client, team_admin, site, clock, django_capture_on_commit_callbacks)
         def send_documents(self, *names):
             clock.advance(timedelta(hours=1))
             site.deliver(sender=self.vendor.invited_email, subject=f"Re: {self.vendor.reference} · documents",
-                         attachments={name: f"file {name}".encode() for name in names})
+                         attachments={name: f"%PDF-1.4 file {name}".encode() for name in names})
             cache.delete(f"intake:poll:{self.vendor.reference}")  # the 30 s Refresh throttle has passed
             self.call("post", self.status)  # Refresh reads the inbox
             self.vendor.refresh_from_db()

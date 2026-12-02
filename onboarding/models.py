@@ -367,6 +367,9 @@ class Document(models.Model):
     gmail_attachment_id = models.TextField(help_text="Gmail attachment IDs are long and not stable across fetches.")
     sha256 = models.CharField(max_length=64, blank=True)
     size = models.PositiveBigIntegerField(default=0)
+    # From the file's first bytes at intake (issue 11.1): pdf, jpeg, png, or "" for anything else.
+    # None: never inspected (a row made outside intake); INTAKE_FILE_CONTENT skips it.
+    file_format = models.CharField(max_length=8, null=True, blank=True, default=None)
     held = models.BooleanField(default=False, help_text="From an unknown sender; not processed until confirmed.")
     archived_at = models.DateTimeField(
         null=True, blank=True, help_text="Downloaded at finalisation and its SHA-256 verified. The file itself is never stored.",

@@ -70,7 +70,7 @@ def test_happy_path(client, team_admin, site, clock, django_capture_on_commit_ca
     # 4. The vendor replies with documents; Refresh reads the inbox and every stage runs.
     clock.advance(timedelta(hours=3))
     site.deliver(sender="Riya Mehta <ops@acme.example>", subject=f"Re: {received.subject}",
-                 attachments={"PAN_acme.pdf": b"pan", "GST_acme.pdf": b"gst", "BANK_cheque.pdf": b"bank"})
+                 attachments={"PAN_acme.pdf": b"%PDF-1.4 pan", "GST_acme.pdf": b"%PDF-1.4 gst", "BANK_cheque.pdf": b"%PDF-1.4 bank"})
     assert call("post", status).status_code == 302
     html = client.get(status).content.decode()
     assert "Approved. Every check passed." in html and html.count("Passed.") == 6
@@ -109,7 +109,7 @@ def test_documents_first_then_form_decides_at_once(client, vendor, site, django_
     from onboarding import access
 
     site.deliver(sender=vendor.invited_email, subject=f"{vendor.reference} documents",
-                 attachments={"PAN_a.pdf": b"1", "GST_a.pdf": b"2", "BANK_a.pdf": b"3"})
+                 attachments={"PAN_a.pdf": b"%PDF-1.4 1", "GST_a.pdf": b"%PDF-1.4 2", "BANK_a.pdf": b"%PDF-1.4 3"})
     status = access.issue(vendor, access.Purpose.STATUS).path
     client.post(status)
     assert "3 documents received" in client.get(status).content.decode()
@@ -130,7 +130,7 @@ def test_fixable_submission_waits_for_the_vendor(client, vendor, site):
     form = access.issue(vendor, access.Purpose.FORM)
     client.post(form.path, {**FORM, "phone": "98765 43210", "state_in": "Karnataka"})
     site.deliver(sender=vendor.invited_email, subject=f"Re: {vendor.reference}",
-                 attachments={"PAN_a.pdf": b"1", "BANK_a.pdf": b"3"})
+                 attachments={"PAN_a.pdf": b"%PDF-1.4 1", "BANK_a.pdf": b"%PDF-1.4 3"})
     status = access.issue(vendor, access.Purpose.STATUS).path
     client.post(status)
     vendor.refresh_from_db()
