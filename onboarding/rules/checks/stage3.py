@@ -28,7 +28,8 @@ PAN_ENTITY_LETTER = {
 @check("CROSS_PAN_GSTIN", Stage.CROSS_FIELD, title="PAN inside the GSTIN matches the PAN",
        rule="Characters 3–12 of the GSTIN equal the declared PAN; otherwise → review.",
        authority="GSTN (the GSTIN embeds the PAN)", kind="Structure",
-       outcomes=("pass", "na", "review"), packs=("IN",))
+       outcomes=("pass", "na", "review"), packs=("IN",),
+       reads=("tax_ids.PAN", "tax_ids.GSTIN"))
 def cross_pan_gstin(ctx):
     """Edge case 1: both pass format, but characters 3–12 of the GSTIN are not the declared PAN."""
     if ctx.pack is not INDIA:
@@ -48,7 +49,8 @@ def cross_pan_gstin(ctx):
 @check("CROSS_GSTIN_STATE", Stage.CROSS_FIELD, title="GSTIN state code matches the address state",
        rule="The GSTIN's first 2 digits are the GST code of the address state; otherwise → fix.",
        authority="GSTN state codes", kind="Structure",
-       outcomes=("pass", "na", "fix"), packs=("IN",))
+       outcomes=("pass", "na", "fix"), packs=("IN",),
+       reads=("tax_ids.GSTIN", "state_region"))
 def cross_gstin_state(ctx):
     if ctx.pack is not INDIA:
         return na("Not applicable outside India.")
@@ -71,7 +73,8 @@ def cross_gstin_state(ctx):
 @check("CROSS_PAN_ENTITY", Stage.CROSS_FIELD, title="PAN 4th letter matches the entity type",
        rule="The PAN's 4th letter fits the entity type (C company, P individual or proprietor, F firm or LLP); otherwise → fix.",
        authority="Income Tax Department (PAN structure)", kind="Structure",
-       outcomes=("pass", "na", "fix"), packs=("IN",))
+       outcomes=("pass", "na", "fix"), packs=("IN",),
+       reads=("tax_ids.PAN", "entity_type"))
 def cross_pan_entity(ctx):
     if ctx.pack is not INDIA:
         return na("Not applicable outside India.")
@@ -93,7 +96,8 @@ def cross_pan_entity(ctx):
 @check("CROSS_HOLDER_NAME", Stage.CROSS_FIELD, title="Account holder matches the legal or trade name",
        rule="The bank account holder is the legal or trade name after normalising (case, punctuation, M/s and legal suffixes ignored); otherwise → review.",
        authority="The vendor's bank (as declared)", kind="Own records",
-       outcomes=("pass", "na", "review"))
+       outcomes=("pass", "na", "review"),
+       reads=("account_holder_name", "legal_name", "trade_name"))
 def cross_holder_name(ctx):
     """Edge case 2: suffix and case differences pass; a different holder goes to review."""
     sub = ctx.submission
@@ -118,7 +122,8 @@ PAN_NAMED_ENTITIES = (E.COMPANY, E.LLP_PARTNERSHIP)
 @check("CROSS_PAN_NAME", Stage.CROSS_FIELD, title="PAN 5th letter matches the name",
        rule="A company's or firm's PAN has the first letter of its legal name as the 5th character; otherwise → review.",
        authority="Income Tax Department (PAN structure)", kind="Structure",
-       outcomes=("pass", "na", "review"), packs=("IN",))
+       outcomes=("pass", "na", "review"), packs=("IN",),
+       reads=("tax_ids.PAN", "entity_type", "legal_name"))
 def cross_pan_name(ctx):
     """A company's or firm's PAN has the first letter of its name as the 5th character.
 
@@ -176,7 +181,8 @@ def _bank_points_to(sub) -> list[tuple[str, str, str]]:
 @check("CROSS_BANK_COUNTRY", Stage.CROSS_FIELD, title="Bank details match the bank country",
        rule="The IBAN prefix and the bank identifier (IFSC → India, SWIFT letters 5–6, routing → US, sort code → UK) point to the declared bank country; otherwise → fix.",
        authority="ISO 13616, ISO 9362, RBI", kind="Structure",
-       outcomes=("pass", "na", "fix"))
+       outcomes=("pass", "na", "fix"),
+       reads=("bank_country", "account_number", "bank_id_type", "bank_id_value"))
 def cross_bank_country(ctx):
     """The IBAN prefix and the bank identifier must point to the declared bank country (issue 4.8)."""
     sub = ctx.submission
@@ -203,7 +209,8 @@ def cross_bank_country(ctx):
 @check("CROSS_BANK_ABROAD", Stage.CROSS_FIELD, title="Bank account in the country of registration",
        rule="The bank account is in the country of registration; an account abroad → review.",
        authority="Buyer's risk policy", kind="Policy",
-       outcomes=("pass", "na", "review"))
+       outcomes=("pass", "na", "review"),
+       reads=("bank_country", "country"))
 def cross_bank_abroad(ctx):
     """An account abroad is a classic way to redirect payments: a person looks (issue 4.8)."""
     sub = ctx.submission

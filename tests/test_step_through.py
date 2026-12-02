@@ -64,7 +64,9 @@ def test_every_check_is_in_its_panel_with_internal_notes(reviewer_client, with_d
     for code in [c.code for c in engine.REGISTRY]:
         assert code in html, code
     assert "Account held by &#x27;Rahul Sharma&#x27;" in html  # internal note, team only
-    assert "holder normalised" in html and "rahul sharma" in html  # evidence pairs
+    # Evidence side by side, as on the review page (#94): holder | company, raw and normalised.
+    assert "Bank account holder" in html and '<th scope="row" class="small">Normalised</th>' in html
+    assert "rahul sharma" in html
     assert html.count('class="card stack-16 step-panel"') == 7
 
 

@@ -81,12 +81,7 @@ Context from team_views.step_through: steps, panels, selected, prev_href, next_h
             <div class="stack-4"><span class="ink">{{ c.title }}</span><a class="mono small secondary" href="{% url 'check_catalogue' %}#{{ c.code }}">{{ c.code }}</a></div>
             <span class="outcome outcome--{{ c.outcome }}">{{ c.outcome|outcome_label }}</span>
           </div>
-          {% if c.rule %}<p class="small secondary">Rule: {{ c.rule }}</p>{% endif %}
-          <p>{{ c.note }}</p>
-          {% if c.vendor_message %}<p class="small secondary">Vendor sees: “{{ c.vendor_message }}”</p>{% endif %}
-          {% if c.evidence %}
-          <dl class="pairs small">{% for key, value in c.evidence %}<dt>{{ key }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}</dl>
-          {% endif %}
+          {% include "components/check_detail.html" %}
           <p class="mono small secondary">{{ c.duration_us }} µs{% if c.fields %} · flags {{ c.fields|join:", " }}{% endif %}</p>
         </li>
         {% endfor %}

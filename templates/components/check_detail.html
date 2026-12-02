@@ -1,0 +1,28 @@
+{% load ui %}
+{% comment %}
+One check result's body on a team page (epic #90): its rule, the internal note, what the vendor sees,
+the evidence (side by side where it compares, else labelled pairs) and what the check read.
+Context: c (onboarding.runs.check_view). Team pages only: never include it on a vendor page.
+{% endcomment %}
+{% if c.rule %}<p class="small secondary">Rule: {{ c.rule }}</p>{% endif %}
+<p>{{ c.note }}</p>
+{% if c.vendor_message %}<p class="small secondary">Vendor sees: “{{ c.vendor_message }}”</p>{% endif %}
+{% if c.comparisons %}
+<table class="table compare">
+  <thead><tr><th scope="col"><span class="visually-hidden">Value</span></th><th scope="col">{{ c.left_heading }}</th><th scope="col">{{ c.right_heading }}</th></tr></thead>
+  <tbody>
+    {% for row in c.comparisons %}
+    <tr><th scope="row" class="small">{{ row.label }}</th><td class="mono">{{ row.left|default:"—" }}</td><td class="mono">{{ row.right|default:"—" }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% if c.other %}
+<dl class="pairs small">{% for key, value in c.other %}<dt>{{ key }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}</dl>
+{% endif %}
+{% if c.inputs %}
+<details class="check-read">
+  <summary class="label">What it read · {{ c.inputs|length }}</summary>
+  <dl class="pairs small">{% for key, value in c.inputs %}<dt>{{ key }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}</dl>
+</details>
+{% endif %}

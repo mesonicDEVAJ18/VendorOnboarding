@@ -244,6 +244,11 @@ class CheckResult(AppendOnlyModel):
     vendor_message = models.TextField(blank=True, help_text="Shown to the vendor (fix items only).")
     internal_note = models.TextField(blank=True, help_text="Team only; never shown to the vendor.")
     evidence = models.JSONField(default=dict, blank=True, help_text="Values compared, for side-by-side review.")
+    # What the check read (#94), snapshotted when it ran, never recomputed: {"fields": {name: value},
+    # "documents": [{type, filename, sha256, …, "reading": {status, source, engine, …}}], "lists": {kind: label},
+    # "database": "…"}. Declared on @check (reads=, documents=, lists=, database=).
+    inputs = models.JSONField(default=dict, blank=True, encoder=DjangoJSONEncoder,
+                              help_text="What the check read: field values, documents, list versions, database.")
     duration_us = models.PositiveIntegerField(default=0, help_text="Microseconds; most checks take well under 1 ms.")
 
     class Meta:

@@ -11,7 +11,8 @@ from ..engine import check, fix, na, passed, review
 @check("INTAKE_SENDER", Stage.INTAKE, title="Email matched by reference and sender", needs_documents=True,
        rule="Documents come from the invited address with the reference in the subject. Files from any other address are held until the invited address confirms them; declined, or no answer in 5 days → review.",
        authority="Our invite record + the vendor's confirmation", kind="Own records",
-       outcomes=("pass", "review"))
+       outcomes=("pass", "review"),
+       reads=("vendor.invited_email", "vendor.reference", "holds"), documents="*")
 def intake_sender(ctx):
     """Documents from an address other than the invited one are held (issue 4.4).
 
@@ -48,7 +49,8 @@ def intake_sender(ctx):
 @check("INTAKE_FILE_TYPES", Stage.INTAKE, title="Attachments identified by file name", needs_documents=True,
        rule="Every attachment has one known document type, from a word in its file name or the vendor's pick on the status page; an unrecognised file → fix.",
        authority="Buyer's rule pack", kind="Policy",
-       outcomes=("pass", "na", "fix"))
+       outcomes=("pass", "na", "fix"),
+       documents="*")
 def intake_file_types(ctx):
     if ctx.unrecognised:
         names = ", ".join(d.filename for d in ctx.unrecognised)
@@ -68,7 +70,8 @@ def intake_file_types(ctx):
 @check("INTAKE_FILE_CONTENT", Stage.INTAKE, title="Attachments are real PDF, JPEG or PNG files", needs_documents=True,
        rule="Each document in use is a PDF, JPEG or PNG by its first bytes, not empty and within the size limit; otherwise → fix.",
        authority="PDF (ISO 32000), JPEG and PNG file signatures", kind="Structure",
-       outcomes=("pass", "na", "fix"))
+       outcomes=("pass", "na", "fix"),
+       documents="*")
 def intake_file_content(ctx):
     """Each attachment in use is a PDF, JPEG or PNG by its first bytes, not empty and within
     ``DOCUMENT_MAX_BYTES`` (issue 11.1). Catches broken, empty or disguised files before

@@ -21,6 +21,11 @@ The catalogue fields (#93) say what the check tests and on whose authority; they
 ``/checks/`` and beside every result. ``outcomes`` lists every outcome the check can return, and a
 run fails if it returns another, so the catalogue never drifts from the code.
 
+Each check also declares what it reads (#94): ``reads`` (Submission fields, ``tax_ids.<TYPE>``,
+``vendor.<field>`` or ``holds``; or a callable ``ctx -> names`` when the pack decides), ``documents``
+(doc types, or ``"*"`` for every document in use), ``lists`` (reference list kinds) and ``database``
+(what stage 5 compares against). ``run()`` snapshots those values into ``CheckResult.inputs``.
+
 A check returns a ``Result``. ``vendor_message`` is shown to the vendor (fix items
 only, in their language); ``internal_note`` is for the team. Review and reject
 reasons never reach the vendor (invariant 5).
@@ -112,6 +117,11 @@ class Check:
     kind: str = ""
     outcomes: tuple = tuple(Outcome.values)
     packs: tuple = PACKS
+    # What it reads (#94), snapshotted into CheckResult.inputs.
+    reads: object = ()  # names, or a callable ctx -> names
+    documents: object = ()  # doc types, or "*" for every document in use (unrecognised included)
+    lists: tuple = ()  # ReferenceList kinds
+    database: str = ""  # what stage 5 compares against
 
     @property
     def kinds(self) -> list[str]:
@@ -127,12 +137,13 @@ REGISTRY: list[Check] = []
 
 
 def check(code: str, stage: int, *, title: str, rule: str, authority: str, kind: str, outcomes,
-          packs=PACKS, needs_documents: bool = False):
+          packs=PACKS, reads=(), documents=(), lists=(), database: str = "", needs_documents: bool = False):
     """Register a check. Codes are unique, UPPER_SNAKE, and never reused for another meaning.
 
     ``rule`` is the plain-language rule with what happens when it fails, ``authority`` the
     authority or source behind it, ``kind`` one of ``KINDS`` (or two, "List / Structure"),
     ``outcomes`` every outcome it can return and ``packs`` the rule packs it applies to.
+    ``reads``, ``documents``, ``lists`` and ``database`` say what it reads (#94).
     """
     outcomes = tuple(outcomes)
     if not rule or not authority:
@@ -148,7 +159,8 @@ def check(code: str, stage: int, *, title: str, rule: str, authority: str, kind:
         if any(existing.code == code for existing in REGISTRY):
             raise ValueError(f"Check {code} is registered twice.")
         REGISTRY.append(Check(code, int(stage), func, title, needs_documents, rule, authority, kind, outcomes,
-                              tuple(packs)))
+                              tuple(packs), reads if callable(reads) else tuple(reads),
+                              documents if documents == "*" else tuple(documents), tuple(lists), database))
         return func
 
     return decorator
@@ -348,6 +360,7 @@ def _run_one(registered: Check, ctx: Context) -> CheckResult:
                         f"declare ({', '.join(registered.outcomes)}).")
     return CheckResult.objects.create(
         submission=ctx.submission,
+        inputs=inputs(registered, ctx),
         stage=registered.stage,
         code=registered.code,
         outcome=result.outcome,
@@ -357,6 +370,50 @@ def _run_one(registered: Check, ctx: Context) -> CheckResult:
         evidence=result.evidence,
         duration_us=max(1, round(elapsed * 1_000_000)),
     )
+
+
+# --- What a check read (#94) -------------------------------------------------------------
+
+
+def inputs(registered: Check, ctx: Context) -> dict:
+    """Snapshot what ``registered`` declares it reads, as it stood for this run."""
+    names = registered.reads(ctx) if callable(registered.reads) else registered.reads
+    snapshot = {}
+    if names:
+        snapshot["fields"] = {name: _value(ctx, name) for name in dict.fromkeys(names)}
+    if registered.documents:
+        if registered.documents == "*":
+            in_use = [*ctx.documents.items(), *((d.doc_type, d) for d in ctx.unrecognised)]
+        else:
+            in_use = [(t, ctx.documents[t]) for t in registered.documents if t in ctx.documents]
+        snapshot["documents"] = [_document(doc_type, document) for doc_type, document in in_use]
+    if registered.lists:
+        snapshot["lists"] = {kind: ctx.lists.label(kind) for kind in registered.lists}
+    if registered.database:
+        snapshot["database"] = registered.database
+    return snapshot
+
+
+def _value(ctx: Context, name: str):
+    if name.startswith("tax_ids."):
+        return ctx.tax(name.removeprefix("tax_ids.")) or None
+    if name.startswith("vendor."):
+        return getattr(ctx.vendor, name.removeprefix("vendor."))
+    if name == "holds":
+        return [{"sender": h.sender, "status": h.status} for h in ctx.holds]
+    value = getattr(ctx.submission, name)
+    return None if value in ("", None) else value
+
+
+def _document(doc_type: str, document: Document) -> dict:
+    entry = {"type": doc_type, "filename": document.filename, "sha256": document.sha256, "size": document.size,
+             "format": document.file_format, "received_at": document.created_at}
+    reading = reading_of(document)
+    entry["reading"] = None if reading is None else {
+        "status": reading.status, "reason": reading.reason, "source": reading.source, "engine": reading.engine,
+        "pages": reading.pages, "type_read": reading.type_read,
+    }
+    return entry
 
 
 def _set_status(vendor, status, actor):

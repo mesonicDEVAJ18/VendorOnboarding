@@ -23,7 +23,7 @@ from accounts import team as team_members
 from accounts.access import admin_required, team_required
 from accounts.forms import AddMemberForm, ChangeMemberForm
 
-from . import access, analytics, archive, clock, expected, intake, invites, pipeline, rail, review, tracker
+from . import access, analytics, archive, clock, expected, intake, invites, pipeline, rail, review, runs, tracker
 from . import views as vendor_views
 from .audit import record
 from .forms import InviteForm, ReviewForm
@@ -147,24 +147,6 @@ def record_pack(request, reference):
 # --- Stage step-through (issue 2.10) -------------------------------------------------------
 
 
-def _evidence_pairs(evidence: dict) -> list[tuple[str, str]]:
-    pairs = []
-    for key, value in (evidence or {}).items():
-        if key == "matches" and isinstance(value, list):
-            # Document checks (epic #84): one line per comparison.
-            for row in value:
-                read = _shown(row.get("read")) or "nothing read"
-                pairs.append((row.get("label", ""), f"declared {_shown(row.get('declared'))} · read {read} · "
-                              f"{MATCH_STATES.get(row.get('result'), row.get('result', ''))}"))
-            continue
-        if isinstance(value, dict):
-            value = "; ".join(f"{k}: {_shown(v)}" for k, v in value.items()) or "—"
-        elif isinstance(value, list):
-            value = ", ".join(str(v) for v in value) or "—"
-        pairs.append((key.replace("_", " "), "—" if value in (None, "") else str(value)))
-    return pairs
-
-
 def version_changes(submission) -> list[dict]:
     """What changed from the previous version: field, before, after (documents as names)."""
     previous = submission.vendor.submissions.filter(version__lt=submission.version).order_by("-version").first()
@@ -195,14 +177,7 @@ def step_through(request, reference, version):
     steps, panels = [], []
     for view in engine.stage_views(submission):
         index = view.stage.value
-        checks = []
-        for result in view.results:
-            registered = engine.get_check(result.code)
-            checks.append({
-                "code": result.code, "title": registered.title if registered else result.code,
-                "rule": registered.rule if registered else "", "outcome": result.outcome, "note": result.internal_note, "vendor_message": result.vendor_message,
-                "fields": result.fields, "evidence": _evidence_pairs(result.evidence), "duration_us": result.duration_us,
-            })
+        checks = [runs.check_view(result) for result in view.results]
         ran = {r.code for r in view.results}
         pending = sum(1 for c in engine.REGISTRY if c.stage == index and c.code not in ran)
         duration = sum(c["duration_us"] for c in checks)
@@ -437,59 +412,7 @@ def audit_trail_log(request):
 
 # --- Review queue and manual review (issue 4.3) ----------------------------------------------
 
-# Evidence shown side by side: code -> (left heading, right heading, [(row label, left key, right key)]).
-# Any other check pairs its ``<key>_before`` / ``<key>_after`` evidence (RISK_DETAILS_CHANGED).
-SIDE_BY_SIDE = {
-    "CROSS_PAN_GSTIN": ("Declared", "Inside the GSTIN", [("PAN", "pan", "pan_in_gstin")]),
-    "CROSS_HOLDER_NAME": ("Bank account holder", "Company", [
-        ("Name", "holder", "legal_name"), ("Normalised", "holder_normalised", "legal_normalised")]),
-    "INTAKE_SENDER": ("Sent from", "Invited address", [("Email", "senders", "invited")]),
-    "RISK_SANCTIONS": ("Vendor", "Sanctions list", [
-        ("Legal name", "legal_name", "legal_name_matched"), ("Trade name", "trade_name", "trade_name_matched"),
-        ("Account holder", "account_holder_name", "account_holder_name_matched")]),
-    "CROSS_BANK_ABROAD": ("Bank account", "Company", [("Country", "bank_country", "registered_in")]),
-    "CROSS_PAN_NAME": ("PAN", "Legal name", [("Letter", "pan_letter", "name_letter"), ("Value", "pan", "legal_name")]),
-}
-MATCH_STATES = {"match": "match", "mismatch": "mismatch", "not_found": "not found"}
 REVIEW_HISTORY = 10
-
-
-def _shown(value) -> str:
-    if isinstance(value, list):
-        return " / ".join(str(v) for v in value)
-    return "" if value is None else str(value)
-
-
-def flag_view(result) -> dict:
-    """One review/reject result for the review page, with its evidence paired up where it compares."""
-    registered = engine.get_check(result.code)
-    evidence = dict(result.evidence or {})
-    comparisons = []
-    if isinstance(evidence.get("matches"), list):
-        # Document checks (epic #84): what was declared next to what the document says.
-        left, right = "Declared", "Read from the document"
-        for row in evidence.pop("matches"):
-            state = MATCH_STATES.get(row.get("result"), row.get("result", ""))
-            comparisons.append({"label": f"{row.get('label', '')} ({state})", "left": _shown(row.get("declared")),
-                                "right": _shown(row.get("read")) or "nothing read"})
-    elif result.code in SIDE_BY_SIDE:
-        left, right, rows = SIDE_BY_SIDE[result.code]
-        for label, left_key, right_key in rows:
-            if left_key in evidence or right_key in evidence:
-                comparisons.append({"label": label, "left": _shown(evidence.pop(left_key, "")),
-                                    "right": _shown(evidence.pop(right_key, ""))})
-    else:
-        left, right = "Earlier runs", "This run"
-        for key in [k for k in evidence if k.endswith("_before")]:
-            name = key.removesuffix("_before")
-            comparisons.append({"label": name.replace("_", " ").capitalize(), "left": _shown(evidence.pop(key)),
-                                "right": _shown(evidence.pop(f"{name}_after", ""))})
-    return {
-        "code": result.code, "title": registered.title if registered else result.code, "outcome": result.outcome,
-        "rule": registered.rule if registered else "", "counter": tracker.stage_label(result.stage), "note": result.internal_note,
-        "comparisons": comparisons, "left_heading": left, "right_heading": right,
-        "other": _evidence_pairs(evidence),
-    }
 
 
 @team_required
@@ -530,7 +453,7 @@ def _render_review(request, vendor, form=None, status=200):
         "vendor": vendor,
         "submission": submission,
         "since": review.in_review_since(vendor) if under_review else None,
-        "flags": [flag_view(r) for r in review.flags(flagged)],
+        "flags": [runs.check_view(r) for r in review.flags(flagged)],
         "changes": version_changes(submission) if previous else [],
         "previous_version": previous.version if previous else None,
         "edited": edited_prefills(submission),

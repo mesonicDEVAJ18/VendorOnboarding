@@ -55,21 +55,7 @@ Context from team_views.review_detail.
           <div class="stack-4"><span class="label">{{ flag.counter }}</span><span class="ink">{{ flag.title }}</span><a class="mono small secondary" href="{% url 'check_catalogue' %}#{{ flag.code }}">{{ flag.code }}</a></div>
           <span class="outcome outcome--{{ flag.outcome }}">{{ flag.outcome|outcome_label }}</span>
         </div>
-        {% if flag.rule %}<p class="small secondary">Rule: {{ flag.rule }}</p>{% endif %}
-        <p>{{ flag.note }}</p>
-        {% if flag.comparisons %}
-        <table class="table compare">
-          <thead><tr><th scope="col"><span class="visually-hidden">Value</span></th><th scope="col">{{ flag.left_heading }}</th><th scope="col">{{ flag.right_heading }}</th></tr></thead>
-          <tbody>
-            {% for row in flag.comparisons %}
-            <tr><th scope="row" class="small">{{ row.label }}</th><td class="mono">{{ row.left|default:"—" }}</td><td class="mono">{{ row.right|default:"—" }}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        {% endif %}
-        {% if flag.other %}
-        <dl class="pairs small">{% for key, value in flag.other %}<dt>{{ key }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}</dl>
-        {% endif %}
+        {% include "components/check_detail.html" with c=flag %}
       </article>
       {% empty %}
       <p class="secondary">No flagged check on file.</p>
