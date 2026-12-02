@@ -218,3 +218,27 @@ def test_a_decided_review_leaves_the_queue_and_shows_in_the_history(flagged, rev
     assert "Checked with the bank." in body and "Override" in body
     page = reviewer_client.get(reverse("review_detail", args=[flagged.reference])).content.decode()
     assert "Not under review any more" in page and 'name="notes"' not in page
+
+
+# --- Flagged first, then every check (#96) ---------------------------------------------------
+
+
+def test_the_review_page_shows_flags_first_and_can_show_every_check(flagged, reviewer_client):
+    from onboarding.rules import engine
+
+    url = reverse("review_detail", args=[flagged.reference])
+    body = reviewer_client.get(url).content.decode()
+    total = len(engine.REGISTRY)
+    assert f'href="{url}?checks=all#all-checks">Show all {total} checks in this run</a>' in body
+    assert 'id="all-checks"' not in body and "FORMAT_PAN" not in body  # only the flag
+    assert "Status rule" in body and "Under review: no check rejected" in body
+    assert f'href="{reverse("check_catalogue")}#CROSS_HOLDER_NAME">CROSS_HOLDER_NAME</a>' in body
+
+    body = reviewer_client.get(url + "?checks=all").content.decode()
+    assert f"All {total} checks in run 1" in body and f'href="{url}">Flagged only</a>' in body
+    for check in engine.REGISTRY:
+        assert f"#{check.code}\">{check.code}</a>" in body, check.code
+    assert 'class="outcome outcome--na">n/a</span>' in body  # FORMAT_TAX_ID: India uses PAN and GSTIN
+    assert body.index("need") < body.index('id="all-checks"')  # the flags stay first
+    assert body.count("Flagged above.") == 1  # CROSS_HOLDER_NAME isn't repeated
+    assert "What it read" in body

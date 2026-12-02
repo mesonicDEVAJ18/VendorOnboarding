@@ -438,8 +438,10 @@ def bank_branch(submission) -> dict | None:
 
 
 def _render_review(request, vendor, form=None, status=200):
+    """The flagged checks first; ``?checks=all`` adds every check in the run, by stage (#96)."""
     flagged = review.flagged_decision(vendor)
     submission = flagged.submission if flagged else pipeline.latest_submission(vendor)
+    show_all = request.GET.get("checks") == "all" and submission is not None
     previous = vendor.submissions.filter(version__lt=submission.version).order_by("-version").first() \
         if submission else None
     under_review = vendor.status == Vendor.Status.UNDER_REVIEW
@@ -448,6 +450,10 @@ def _render_review(request, vendor, form=None, status=200):
         "submission": submission,
         "since": review.in_review_since(vendor) if under_review else None,
         "flags": [runs.check_view(r) for r in review.flags(flagged)],
+        "show_all": show_all,
+        "all_stages": runs.stages(submission) if show_all else [],
+        "check_total": submission.check_results.count() if submission else 0,
+        "facts": runs.run_facts(submission) if submission else None,
         "changes": runs.changes(submission) if previous else [],
         "previous_version": previous.version if previous else None,
         "edited": edited_prefills(submission),
