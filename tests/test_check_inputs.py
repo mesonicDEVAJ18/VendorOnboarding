@@ -3,7 +3,7 @@
 import pytest
 from django.urls import reverse
 
-from onboarding import fixture_vendors, runs, samples
+from onboarding import runs, samples
 from onboarding.models import CheckResult, Submission
 from onboarding.rules import engine, evidence
 from onboarding.rules.evidence import resolve
@@ -62,10 +62,9 @@ def test_inputs_record_how_each_document_was_read(vendor, fake_gmail):
 
 
 @pytest.fixture
-def loaded(db, settings, fake_gmail, django_capture_on_commit_callbacks):
-    settings.SITE_URL = "https://onboarding.example"
-    with django_capture_on_commit_callbacks(execute=True):
-        fixture_vendors.load()
+def loaded(fixture_vendors_by_key):
+    """{fixture key: Vendor}, loaded once for the module (conftest.fixture_vendor_rows)."""
+    return fixture_vendors_by_key
 
 
 def test_every_evidence_key_has_a_readable_label(loaded):

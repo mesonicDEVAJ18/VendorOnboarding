@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from django.urls import reverse
 
-from onboarding import fixture_vendors, runs, samples
+from onboarding import runs, samples
 from onboarding.models import Decision, Outcome, RunRecord, SenderHold, Submission
 from onboarding.rules import engine
 from tests.test_checks import run
@@ -15,11 +15,9 @@ S = Decision.Status
 
 
 @pytest.fixture
-def loaded(db, settings, fake_gmail, django_capture_on_commit_callbacks):
-    settings.SITE_URL = "https://onboarding.example"
-    with django_capture_on_commit_callbacks(execute=True):
-        rows = fixture_vendors.load()
-    return {row.fixture.key: row.vendor for row in rows}
+def loaded(fixture_vendors_by_key):
+    """{fixture key: Vendor}, loaded once for the module (conftest.fixture_vendor_rows)."""
+    return fixture_vendors_by_key
 
 
 def results(*outcomes):

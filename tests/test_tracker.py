@@ -3,17 +3,15 @@
 import pytest
 from django.urls import reverse
 
-from onboarding import fixture_vendors, tracker
+from onboarding import tracker
 from onboarding.rules import engine
 from onboarding.models import AuditEvent, Vendor
 
 
 @pytest.fixture
-def loaded(db, settings, fake_gmail, django_capture_on_commit_callbacks):
-    settings.SITE_URL = "https://onboarding.example"
-    with django_capture_on_commit_callbacks(execute=True):
-        rows = fixture_vendors.load()
-    return {row.fixture.key: row.vendor for row in rows}
+def loaded(fixture_vendors_by_key):
+    """{fixture key: Vendor}, loaded once for the module (conftest.fixture_vendor_rows)."""
+    return fixture_vendors_by_key
 
 
 def test_home_is_the_tracker(reviewer_client):

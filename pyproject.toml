@@ -25,6 +25,8 @@ dev = [
     "google-auth-oauthlib>=1.5.0",
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",
+    "pytest-testmon>=2.4.1",
+    "pytest-xdist>=3.8.0",
 ]
 
 [tool.uv]
@@ -34,6 +36,9 @@ package = false
 DJANGO_SETTINGS_MODULE = "config.settings"
 testpaths = ["tests"]
 python_files = ["test_*.py"]
-addopts = "-ra"
+# Parallel (pytest-xdist): each worker takes whole files and keeps its own test database between
+# runs (--reuse-db; new migrations still apply). After editing a migration in place or switching
+# branches, add --create-db once. -n0 runs in one process.
+addopts = "-ra -n auto --dist loadfile --reuse-db"
 # whitenoise warns that STATIC_ROOT is missing until collectstatic runs (deploy-time only).
 filterwarnings = ["ignore:No directory at:UserWarning"]

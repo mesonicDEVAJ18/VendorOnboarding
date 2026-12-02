@@ -19,7 +19,8 @@ Guide for coding agents working in this repo. Read it before writing any code.
 - Where the two overlap (for example, status colours), the design study decides how things **look** and the design document decides what **happens**.
 - If this file and the PDFs disagree, the PDFs win. Fix this file.
 - Don't change a documented decision on your own. Raise it with the user, and update this file once they agree.
-- `design.pdf` describes the system with every open issue done, including every decision made during the build (Appendix B logs them; Appendix A covers where the UI departs from the design study). When the build departs from it, or a decision changes, update [`docs/source/build.py`](docs/source/build.py) and regenerate the PDF (see [`docs/source/README.md`](docs/source/README.md)).
+- `design.pdf` describes the system with every open issue done, including every decision made during the build (Appendix B logs them; Appendix A covers where the UI departs from the design study). When the build departs from it, or a decision changes, tell the user what design.pdf should say; the user updates it.
+- **Never touch `docs/`** (decided with the user): don't edit, regenerate, restore or stage anything in it, `design.pdf` and `docs/source/` included. Record what's built in this file.
 
 ## Repo map
 
@@ -152,7 +153,8 @@ onboarding/analytics.py      Analytics (4.6): report() → pipeline(), speed() (
 onboarding/team_urls.py      Team routes (names match TEAM_NAV)
 onboarding/clock.py          clock.now(): the one source of time; freeze/advance/at() for time travel (invariant 13, 5.1)
 onboarding/gmail/fake.py     FakeGmailService: in-memory mailbox for tests and local runs (issue 0.5)
-tests/                       pytest suite; conftest.py has shared fixtures (reviewer, team_admin, vendor, fake_gmail, clock).
+tests/                       pytest suite; conftest.py has shared fixtures (reviewer, team_admin, vendor, fake_gmail, clock,
+                             fixture_vendors_loaded / fixture_vendors_by_key: the fixture vendors, loaded once per module).
                              Auth: test_roles, test_team, test_vendor_links, test_new_link, test_auth_flow;
                              Flow 2: test_invite, test_vendor_form, test_engine, test_intake, test_checks,
                              test_validators, test_approval, test_status_page, test_fixtures, test_happy_path (end to end);
@@ -614,6 +616,11 @@ The design document marks the testing plan as proposed, to be finalised.
 - **Time travel:** the daily job runs against a controllable clock to test reminders, auto-close and renewals.
 - **Reference lists** in tests are fixed small versions (`tests/lists.py`, installed by `conftest` for every db test; the sample IFSCs are real branches in `samples.IFSC_BRANCHES`); list sources never touch the network.
 - **Live smoke test** on Render with real Gmail before submission.
+- **Speed** (decided with the user): the suite runs in parallel by default (pytest-xdist, `-n auto --dist loadfile --reuse-db` in `pyproject.toml`; about 25–50 s, down from 8½ min on one process). Each worker keeps its own `test_vendor_onboarding_gwN` database between runs, and new migrations still apply. Tests hash passwords with MD5 (`conftest._fast_password_hasher`). Tests on the 11 fixture vendors share **one load per module**: `fixture_vendor_rows` (module scope) holds a transaction open, each test's `db` savepoint sits inside it, and `fixture_vendors_loaded` / `fixture_vendors_by_key` re-read the vendors for each test. `pytest_collection_modifyitems` runs those tests last in their module, so the module's other tests still see an empty database. A new test on the fixture vendors requests one of those two fixtures; it never calls `fixture_vendors.load()` itself.
+- **What to run when** (decided with the user):
+  - **While working** on an issue or an epic, run `uv run pytest --testmon`: pytest-testmon re-runs only the tests whose Python code changed. It doesn't follow templates, CSS, JS, `.po`/`.mo` or migrations, so for a change there also name the related test files (e.g. `tests/test_ui.py`, `tests/test_i18n.py`, the page's tests). `--lf` re-runs the last failures. A commit inside an epic needs these to pass, not the full suite.
+  - Run the **full suite** (`uv run pytest`) once **before a push**, or before telling the user the work is ready to push, and report its result.
+  - Never run two test sessions at once: they share the test database names and both fail at setup.
 
 ## Demo
 
@@ -638,7 +645,7 @@ Run everything through uv. Local setup: copy `.env.example` to `.env`, fill it i
 - Create the first (break-glass) admin: `uv run python manage.py createsuperuser` (asks for email + password). Add everyone else from the Team page (`/team/`).
 - Translations (needs GNU gettext: `winget install mlocati.GetText` on Windows): `uv run python manage.py makemessages -l hi -l ta -l de --ignore=.venv --ignore=tests --no-obsolete`, translate the new entries, then `uv run python manage.py compilemessages --ignore=.venv`. Commit the `.po` and `.mo` files.
 - Install Tesseract for OCR locally (11.3): `winget install UB-Mannheim.TesseractOCR` (Windows; needs an admin prompt; or run its installer with `/S /D=%LOCALAPPDATA%\Programs\Tesseract-OCR`), `apt install tesseract-ocr` elsewhere. Without it, OCR tests skip and scans/photos are "not read".
-- Run the tests: `uv run pytest` (pytest-django creates and drops a `test_vendor_onboarding` database, so the DB user needs `CREATEDB`)
+- Run the tests: `uv run pytest` (the full suite, in parallel: each pytest-xdist worker creates a `test_vendor_onboarding_gwN` database once and keeps it, so the DB user needs `CREATEDB`). Add `--create-db` once after editing a migration in place or switching branches. `-n0` runs in one process (quicker for a single test). `uv run pytest --testmon` runs only the tests affected by your edits (see **Testing**).
 - Authorise Gmail (a person runs this once, locally; it opens a browser): `uv run python manage.py gmail_authorize` (the OAuth client is a **Web application** with the redirect URI `http://localhost:8080/`, the command's default port; writes `GMAIL_REFRESH_TOKEN` to `.env`; add `--print` to copy it to Render)
 - Check Gmail live: `uv run python manage.py gmail_check [--send-to ADDRESS] [--fetch]`
 - Read the inbox now (matches replies, stores documents, runs the pipeline once the expected changes are in): `uv run python manage.py process_inbox [--reference VND-0042]`

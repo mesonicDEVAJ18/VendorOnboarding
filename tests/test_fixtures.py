@@ -8,13 +8,9 @@ from onboarding.models import AuditEvent, CheckResult, Document, EmailLog, Outco
 
 
 @pytest.fixture
-def loaded(db, settings, fake_gmail, django_capture_on_commit_callbacks):
-    # The test transaction never commits, so on-commit handlers (approval email, archive) run when
-    # the capture block ends, after load() has left its own fake-Gmail override: keep the fake on.
-    settings.SITE_URL = "https://onboarding.example"
-    with django_capture_on_commit_callbacks(execute=True):
-        rows = fixture_vendors.load()
-    return {row.fixture.key: row for row in rows}
+def loaded(fixture_vendors_loaded):
+    """Loaded once for the module (conftest.fixture_vendor_rows)."""
+    return fixture_vendors_loaded
 
 
 def test_every_fixture_reaches_its_expected_status(loaded):

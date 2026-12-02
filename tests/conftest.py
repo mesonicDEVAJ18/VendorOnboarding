@@ -1,4 +1,6 @@
-"""Shared fixtures: people, a vendor, the fake Gmail mailbox and the clock."""
+"""Shared fixtures: people, a vendor, the fake Gmail mailbox, the clock and the fixture vendors."""
+
+import dataclasses
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -9,6 +11,29 @@ from onboarding.gmail.fake import FakeGmailService
 from onboarding.models import Vendor
 
 PASSWORD = "pw-123456!"
+SITE = "https://onboarding.example"
+
+
+def pytest_collection_modifyitems(items):
+    """Within each module, run the tests on the fixture vendors last: their module-wide load
+    (``fixture_vendor_rows``) stays until the module ends, and the other tests expect an empty
+    database. Modules keep their order, and so do the tests within each group."""
+    modules = {}
+    for item in items:
+        modules.setdefault(item.nodeid.split("::")[0], len(modules))
+    items.sort(key=lambda item: (modules[item.nodeid.split("::")[0]],
+                                 "fixture_vendor_rows" in getattr(item, "fixturenames", ())))
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _fast_password_hasher():
+    """Django's default PBKDF2 takes ~0.3 s a hash; tests only need passwords to check."""
+    from django.conf import settings
+    from django.contrib.auth import hashers
+
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    hashers.get_hashers.cache_clear()
+    hashers.get_hashers_by_algorithm.cache_clear()
 
 
 @pytest.fixture(autouse=True)
@@ -89,6 +114,48 @@ def team_admin_client(client, team_admin):
 @pytest.fixture
 def vendor(db):
     return Vendor.objects.create(name="Acme Technologies", invited_email="ops@acme.example")
+
+
+@pytest.fixture(scope="module")
+def fixture_vendor_rows(django_db_setup, django_db_blocker):
+    """The 11 fixture vendors, run through the pipeline once per test module (~5 s a load).
+
+    They live in a transaction held open for the module: each test's ``db`` fixture nests a
+    savepoint inside it, so a test's own writes still roll back, and the load rolls back at the
+    end of the module. Tests take vendors through ``fixture_vendors_by_key`` (fresh instances)."""
+    from django.db import transaction
+    from django.test import TestCase, override_settings
+
+    from onboarding import fixture_vendors
+
+    from .lists import install_lists
+
+    fake = {"GMAIL_SERVICE": "onboarding.gmail.fake.FakeGmailService",
+            "GMAIL_SENDER": "onboarding@example.com", "GMAIL_SENDER_NAME": "Vendor Onboarding"}
+    with django_db_blocker.unblock(), override_settings(SITE_URL=SITE, **fake), transaction.atomic():
+        install_lists()
+        with TestCase.captureOnCommitCallbacks(execute=True):
+            rows = fixture_vendors.load()
+        FakeGmailService.reset()
+        clock_module.unfreeze()
+        cache.clear()
+        yield rows
+        transaction.set_rollback(True)
+
+
+@pytest.fixture
+def fixture_vendors_loaded(fixture_vendor_rows, db, settings, fake_gmail):
+    """{fixture key: fixture_vendors.Loaded} for the module's fixture vendors, each vendor re-read
+    for this test, so no test sees an instance another test changed."""
+    settings.SITE_URL = SITE
+    return {row.fixture.key: dataclasses.replace(row, vendor=Vendor.objects.get(pk=row.vendor.pk))
+            for row in fixture_vendor_rows}
+
+
+@pytest.fixture
+def fixture_vendors_by_key(fixture_vendors_loaded):
+    """{fixture key: Vendor} for the module's fixture vendors."""
+    return {key: row.vendor for key, row in fixture_vendors_loaded.items()}
 
 
 # --- Gmail and time ----------------------------------------------------------------
