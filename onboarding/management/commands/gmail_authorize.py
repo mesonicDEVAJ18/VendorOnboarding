@@ -10,6 +10,9 @@ from dotenv import set_key
 
 from onboarding.gmail.google import SCOPES, TOKEN_URI
 
+# The OAuth client is a Web application with http://localhost:8080/ as its redirect URI.
+REDIRECT_PORT = 8080
+
 
 class Command(BaseCommand):
     help = "Authorise the Gmail account in a browser and save GMAIL_REFRESH_TOKEN to .env."
@@ -19,16 +22,17 @@ class Command(BaseCommand):
             "--print", action="store_true", dest="print_token",
             help="Also print the refresh token (to paste into Render's env vars).",
         )
-        parser.add_argument("--port", type=int, default=0, help="Local redirect port (default: any free port).")
+        parser.add_argument("--port", type=int, default=REDIRECT_PORT,
+                            help=f"Local redirect port (default {REDIRECT_PORT}, as registered on the web client).")
 
-    def handle(self, *args, print_token=False, port=0, **options):
+    def handle(self, *args, print_token=False, port=REDIRECT_PORT, **options):
         try:
             from google_auth_oauthlib.flow import InstalledAppFlow
         except ImportError as exc:
             raise CommandError("google-auth-oauthlib is missing. Run `uv sync` (it is a dev dependency).") from exc
 
         if not (settings.GMAIL_CLIENT_ID and settings.GMAIL_CLIENT_SECRET):
-            raise CommandError("Set GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET in .env first (OAuth client type: Desktop app).")
+            raise CommandError("Set GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET in .env first (OAuth client type: Web application, redirect URI http://localhost:8080/).")
         env_path = settings.BASE_DIR / ".env"
         if not env_path.exists():
             raise CommandError(f"{env_path} does not exist. Copy .env.example to .env first.")
@@ -39,7 +43,7 @@ class Command(BaseCommand):
                 "client_secret": settings.GMAIL_CLIENT_SECRET,
                 "auth_uri": "https://accounts.google.com/o/oauth2/auth",
                 "token_uri": TOKEN_URI,
-                "redirect_uris": ["http://localhost"],
+                "redirect_uris": [f"http://localhost:{port}/"],
             }},
             SCOPES,
         )
