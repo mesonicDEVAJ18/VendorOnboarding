@@ -209,3 +209,55 @@ def _field(submission, name):
     if name == "tax_ids":
         return ", ".join(f"{t.get('type')} {t.get('value')}" for t in submission.tax_ids or []) or None
     return getattr(submission, name, None)
+
+
+# --- Export (#97) -------------------------------------------------------------------------
+
+
+def export(submission) -> dict:
+    """One verification run as JSON-safe data: the run's facts, its decisions, coverage and every
+    check with its rule, authority, inputs, evidence (raw and labelled) and notes. Team only."""
+    from . import clock  # noqa: PLC0415
+
+    record = record_of(submission)
+    results = list(submission.check_results.order_by("stage", "id"))
+    decisions = submission.decisions.select_related("decided_by").order_by("created_at", "pk")
+    stage_names = {s.value: s.label for s in engine.STAGE_ORDER}
+    checks = []
+    for r in results:
+        registered = engine.get_check(r.code)
+        checks.append({
+            "code": r.code, "stage": r.stage, "stage_name": stage_names.get(r.stage, ""),
+            "title": registered.title if registered else r.code,
+            "rule": registered.rule if registered else "", "authority": registered.authority if registered else "",
+            "kind": registered.kind if registered else "", "outcome": r.outcome,
+            "vendor_message": r.vendor_message, "internal_note": r.internal_note,
+            "inputs": r.inputs, "evidence": r.evidence, "evidence_labelled": evidence_pairs(r.evidence),
+            "fields": r.fields, "duration_us": r.duration_us,
+        })
+    return {
+        "vendor": {"reference": submission.vendor.reference, "name": submission.vendor.name,
+                   "status": submission.vendor.status},
+        "run": {
+            "version": submission.version, "kind": submission.kind, "created_at": submission.created_at,
+            "trigger": record.trigger if record else None,
+            "trigger_label": trigger_label(record.trigger) if record else None,
+            "actor": record.actor if record else None, "source": record.source if record else None,
+            "rules_version": record.rules_version if record else None,
+            "ran_at": record.created_at if record else None,
+            "changed_fields": submission.changed_fields, "changes": changes(submission),
+        },
+        "decision": {
+            "status": record.status if record else None, "rule": record.rule if record else None,
+            "deciding": record.deciding if record else None,
+        },
+        "decisions": [
+            {"status": d.status, "decided_by": d.decided_by.email if d.decided_by else "system", "notes": d.notes,
+             "is_override": d.is_override, "created_at": d.created_at} for d in decisions
+        ],
+        "coverage": record.coverage if record else engine.coverage(results),
+        "checks": checks,
+        "exported_at": clock.now(),
+        "note": "Team only: internal notes and evidence are never shown to the vendor. Rules and authorities are "
+                "the catalogue's current text; rules_version names the code that produced this run.",
+    }

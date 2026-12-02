@@ -16,6 +16,7 @@ urlpatterns = [
     path("audit/audit-trail.log", team_views.audit_trail_log, name="audit_trail_log"),
     path("invite/", team_views.invite_vendor, name="invite_vendor"),
     path("tracker/<str:reference>/v<int:version>/", team_views.step_through, name="step_through"),
+    path("tracker/<str:reference>/v<int:version>/run.json", team_views.run_export, name="run_export"),
     path("inbox/check/", team_views.check_inbox, name="check_inbox"),
     path("vendors/<str:reference>/record-pack.zip", team_views.record_pack, name="record_pack"),
     path("vendors/<str:reference>/resend-invite/", team_views.resend_invite, name="resend_invite"),

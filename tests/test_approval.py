@@ -97,6 +97,12 @@ def test_record_pack(approved, reviewer_client, reviewer, fake_gmail):
     assert any(e["action"] == "decision.made" for e in data["audit_trail"])
     raw = pack.read("manifest.json").decode()
     assert "token_hash" not in raw and "password" not in raw
+    # Every verification run in full (#97), in the manifest and as its own file.
+    assert [r["run"]["version"] for r in data["runs"]] == [1, 2]
+    assert {"runs/run-1.json", "runs/run-2.json"} <= set(names)
+    run2 = json.loads(pack.read("runs/run-2.json"))
+    assert run2["decision"]["status"] == "approved" and run2["checks"][0]["rule"]
+    assert "runs/run-N.json" in pack.read("README.txt").decode()
 
     event = AuditEvent.objects.get(action="vendor.record_pack_downloaded")
     assert event.actor_user == reviewer and event.after == {"files": 3, "documents": 3}

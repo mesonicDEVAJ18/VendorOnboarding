@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 
-from . import clock
+from . import clock, runs
 from .audit import record, snapshot
 from .gmail import GmailError, get_gmail_service
 from .models import ArchiveEntry, AuditEvent, Document
@@ -121,6 +121,7 @@ def manifest(vendor) -> dict:
             snapshot(e, ["direction", "kind", "subject", "sender", "recipients", "status", "error", "created_at"])
             for e in vendor.emails.order_by("created_at", "pk")
         ],
+        "runs": [runs.export(s) for s in submissions],  # every verification run in full (#97)
         "audit_trail": [
             {**snapshot(e, ["action", "actor_type", "object_id", "before", "after", "created_at"]),
              "actor": str(e.actor_user) if e.actor_user else e.actor_type}
@@ -156,6 +157,9 @@ def record_pack(vendor, *, actor) -> bytes:
             entry.update(included=True, path=name)
             files.append(name)
         pack.writestr("manifest.json", json.dumps(data, cls=DjangoJSONEncoder, indent=2, ensure_ascii=False))
+        for run in data["runs"]:
+            pack.writestr(f"runs/run-{run['run']['version']}.json",
+                          json.dumps(run, cls=DjangoJSONEncoder, indent=2, ensure_ascii=False))
         pack.writestr("README.txt", _readme(vendor, data, files))
     with transaction.atomic():
         record("vendor.record_pack_downloaded", actor=actor, target=vendor,
@@ -175,6 +179,8 @@ def _readme(vendor, data, files) -> str:
         f"Documents: {len(data['documents'])} ({len(files)} included) · Audit events: {len(data['audit_trail'])}\n\n"
         "manifest.json holds every submission version with its check results, every decision,\n"
         "each document's Gmail IDs and SHA-256, every email and the full audit trail.\n"
+        "runs/run-N.json is each verification run in full: what started it, the rules version, the checks\n"
+        "that set its status, coverage, and every check with its rule, what it read, its evidence and notes.\n"
         "Files were fetched from Gmail when this pack was built; each one matched its recorded SHA-256.\n"
     )
 

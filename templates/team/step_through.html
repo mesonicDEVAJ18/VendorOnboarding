@@ -33,6 +33,7 @@ previous_version, facts (runs.run_facts: trigger, emails, staged, hold, rules ve
       <dt>Checks</dt><dd class="mono">{{ check_count }}{% for outcome, n in outcome_counts.items %}{% if n %} · {{ n }} {{ outcome|outcome_label }}{% endif %}{% endfor %}</dd>
       <dt>Time</dt><dd class="mono">{{ total_us }} µs</dd>
     </dl>
+    <a class="link-arrow small" href="{% url 'run_export' vendor.reference submission.version %}">Download run (.json)</a>
     {% if runs|length > 1 %}
     <nav class="stack-8" aria-label="Verification runs">
       <span class="label">Verification runs</span>

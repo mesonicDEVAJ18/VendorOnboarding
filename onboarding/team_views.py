@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse, StreamingHttpResponse
@@ -140,6 +141,22 @@ def record_pack(request, reference):
     content = archive.record_pack(vendor, actor=request.user)
     response = HttpResponse(content, content_type="application/zip")
     response["Content-Disposition"] = f'attachment; filename="{vendor.reference}-record-pack.zip"'
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@team_required
+def run_export(request, reference, version):
+    """One verification run as JSON (#97): facts, decisions, coverage and every check. Audited."""
+    vendor = get_object_or_404(Vendor, reference=reference)
+    submission = get_object_or_404(Submission, vendor=vendor, version=version)
+    data = runs.export(submission)
+    with transaction.atomic():
+        record("run.exported", actor=request.user, target=submission,
+               after={"version": submission.version, "checks": len(data["checks"])})
+    response = HttpResponse(json.dumps(data, cls=DjangoJSONEncoder, indent=2, ensure_ascii=False),
+                            content_type="application/json")
+    response["Content-Disposition"] = f'attachment; filename="{vendor.reference}-run-{submission.version}.json"'
     response["Cache-Control"] = "no-store"
     return response
 
