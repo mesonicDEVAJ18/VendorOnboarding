@@ -6,14 +6,16 @@ Expiring within 30 days passes with a warning, and the daily job sends the
 renewal reminder (issue 5.4).
 """
 
+import re
 from datetime import timedelta
 
 from django.utils import formats
 from django.utils.translation import gettext as _
 
-from ...models import Outcome, Stage
+from ...models import DocumentType, Outcome, Stage
 from ...reader import compare
 from ..engine import Result, check, passed, review
+from ..packs import CERTIFICATE_TYPES, EDITORS
 
 RENEWAL_WINDOW = timedelta(days=30)
 
@@ -91,45 +93,225 @@ def _label(ctx, doc_type) -> str:
 ID_DOCUMENTS = ("PAN", "GST", "BANK")
 
 
-@check("DOC_IDS_MATCH", Stage.DOCUMENTS, title="Declared identifiers appear in the documents", needs_documents=True)
-def doc_ids_match(ctx):
-    """The PAN card carries the declared PAN, the GST certificate the GSTIN, the bank proof the
-    account number (and, when it prints one, the declared IFSC or SWIFT) (issue 11.2).
+def _read(ctx, types=None, *, typed=True):
+    """([(doc_type, document, reading)] for documents in use that were read, {type: why not compared}).
 
-    Read at intake from the text layer (or OCR, 11.3). A difference is review, never reject: a
-    reader can confuse 0/O and 1/I. A file that wasn't read is not applicable, with the reason.
-    """
-    rows, not_read, flagged = [], {}, []
-    for doc_type in ID_DOCUMENTS:
-        document = ctx.documents.get(doc_type)
-        if document is None:
+    With ``typed`` (the comparison checks), a document whose text carries none of its type's markers
+    isn't compared: DOC_TYPE_MATCH asks for it again, and its fields would only add noise."""
+    found, not_read = [], {}
+    for doc_type, document in ctx.documents.items():
+        if types is not None and doc_type not in types:
             continue
         reading = ctx.reading(document)
         if reading is None:
             not_read[doc_type] = "not read at intake"
-            continue
-        if not reading.is_read:
+        elif not reading.is_read:
             not_read[doc_type] = reading.reason or "not read"
-            continue
-        rows += compare.identifiers(doc_type, reading, ctx.submission)
-    # The bank identifier only counts when the document prints one: a letter may name just the account.
-    problems = [r for r in rows if r["result"] != compare.MATCH
-                and not (r["field"] == "bank_id_value" and r["result"] == compare.NOT_FOUND)]
+        elif typed and not reading.markers(doc_type):
+            not_read[doc_type] = "doesn't read as this document type (DOC_TYPE_MATCH)"
+        else:
+            found.append((doc_type, document, reading))
+    order = {t: i for i, t in enumerate(ctx.pack.document_types)}
+    found.sort(key=lambda item: order.get(item[0], len(order)))
+    return found, not_read
+
+
+def _unread(not_read) -> str:
+    return "; ".join(f"{t}: {why}" for t, why in not_read.items())
+
+
+def _described(rows) -> str:
+    return "; ".join(
+        f"{r['label']}: declared {r['declared']}, "
+        + ("not found in the document" if r["result"] == compare.NOT_FOUND
+           else f"document shows {', '.join(str(v) for v in r['read'])}")
+        for r in rows)
+
+
+def _compared(rows, not_read, *, problems, what, nothing):
+    """Review on ``problems`` (rows), else pass; "Not applicable" when nothing was compared."""
     evidence = {"matches": rows}
     if not_read:
         evidence["not_read"] = not_read
-    unread = "; ".join(f"{t}: {why}" for t, why in not_read.items())
+    unread = _unread(not_read)
     if problems:
-        flagged = list(dict.fromkeys(r["field"] for r in problems))
-        described = "; ".join(
-            f"{r['label']}: declared {r['declared']}, "
-            + ("not found in the document" if r["result"] == compare.NOT_FOUND else f"document shows {', '.join(r['read'])}")
-            for r in problems)
-        return review(f"Declared identifiers differ from the documents: {described}.", fields=flagged, **evidence)
+        return review(f"{what} differ from the documents: {_described(problems)}.",
+                      fields=list(dict.fromkeys(r["field"] for r in problems)), **evidence)
     if not rows:
-        return passed(f"Not applicable: no identity, GST or bank document read{f' ({unread})' if unread else ''}.",
-                      **evidence)
-    note = f"{len(rows)} identifier(s) found as declared: " + ", ".join(r["label"] for r in rows) + "."
+        return passed(f"Not applicable: {nothing}{f' ({unread})' if unread else ''}.", **evidence)
+    matched = [r for r in rows if r["result"] == compare.MATCH]
+    note = f"{len(matched)} of {len(rows)} compared as declared: " + ", ".join(r["label"] for r in matched) + "."
+    unfound = [r["label"] for r in rows if r["result"] == compare.NOT_FOUND]
+    if unfound:
+        note += f" Not printed on the document: {', '.join(unfound)}."
     if unread:
         note += f" Not read: {unread}."
     return passed(note, **evidence)
+
+
+@check("DOC_IDS_MATCH", Stage.DOCUMENTS, title="Declared identifiers appear in the documents", needs_documents=True)
+def doc_ids_match(ctx):
+    """The PAN card carries the declared PAN, the GST certificate the GSTIN, the bank proof the
+    account number (and, when it prints one, the declared IFSC or SWIFT) (issue 11.2); a MICR on
+    the bank proof is the declared IFSC branch's MICR (11.4).
+
+    Read at intake from the text layer or by OCR. A difference is review, never reject: a reader
+    can confuse 0/O and 1/I. A file that wasn't read is not applicable, with the reason.
+    """
+    found, not_read = _read(ctx, ID_DOCUMENTS)
+    rows = []
+    for doc_type, _document, reading in found:
+        rows += compare.identifiers(doc_type, reading, ctx.submission)
+        if doc_type == "BANK":
+            rows += _micr(ctx, reading)
+    # The bank identifier and MICR only count when the document prints them: a letter may name just the account.
+    problems = [r for r in rows if r["result"] != compare.MATCH
+                and not (r["field"] in ("bank_id_value", "micr") and r["result"] == compare.NOT_FOUND)]
+    return _compared(rows, not_read, problems=problems, what="Declared identifiers",
+                     nothing="no identity, GST or bank document read")
+
+
+def _micr(ctx, reading) -> list[dict]:
+    """The MICR printed on a cheque is the declared IFSC's branch MICR (the RBI list in use, #88)."""
+    if ctx.submission.bank_id_type != "ifsc" or not ctx.submission.bank_id_value:
+        return []
+    branch = ctx.lists.ifsc(ctx.submission.bank_id_value.upper())
+    expected = getattr(branch, "micr", "") if branch else ""
+    if not expected:
+        return []
+    read = reading.ids("MICR")
+    result = compare.MATCH if expected in read else (compare.MISMATCH if read else compare.NOT_FOUND)
+    return [{"doc_type": "BANK", "field": "micr", "label": "Bank proof · MICR (the IFSC branch's)",
+             "declared": expected, "read": read, "result": result}]
+
+
+def _doc_label(ctx, doc_type) -> str:
+    rule = ctx.pack.document_rule(doc_type)
+    if rule:
+        return str(rule.label)
+    try:
+        return str(DocumentType(doc_type).label)
+    except ValueError:
+        return doc_type
+
+
+@check("DOC_TYPE_MATCH", Stage.DOCUMENTS, title="Each file is the document it claims to be", needs_documents=True)
+def doc_type_match(ctx):
+    """Each document read carries its type's markers (the rule pack's DOCUMENT_MARKERS, issue 11.4).
+
+    Intake already re-typed a file that reads as another type when its name said otherwise: the vendor
+    is told (warn). A file whose text carries none of its type's markers is asked for again (fix): it
+    reads as another type (the vendor picked this one on the status page) or as nothing we know.
+    """
+    found, not_read = _read(ctx, typed=False)
+    fixes, warnings, notes, fields, evidence = [], [], [], [], {}
+    for doc_type, document, reading in found:
+        label = _doc_label(ctx, doc_type)
+        evidence[document.filename] = {"type": doc_type, "type_read": reading.type_read or "none",
+                                       "markers": (reading.fields or {}).get("markers", {})}
+        if reading.markers(doc_type):
+            if reading.declared_type and reading.declared_type != doc_type:
+                if reading.declared_type != DocumentType.UNKNOWN:
+                    warnings.append(_("You sent %(name)s as your %(declared)s, but it is your %(doc)s, so we filed "
+                                      "it as that.") % {"name": document.filename, "doc": label,
+                                                        "declared": _doc_label(ctx, reading.declared_type)})
+                notes.append(f"{document.filename}: named {reading.declared_type}, reads as {doc_type}; re-typed")
+            continue
+        if reading.type_read:
+            fixes.append(_("%(name)s reads as your %(other)s, not your %(doc)s. Choose its type on your status "
+                           "page, or send your %(doc)s.")
+                         % {"name": document.filename, "other": _doc_label(ctx, reading.type_read), "doc": label})
+            notes.append(f"{document.filename}: filed as {doc_type}, reads as {reading.type_read}")
+        else:
+            fixes.append(_("We couldn't recognise %(name)s as your %(doc)s. Send a clear copy of your %(doc)s.")
+                         % {"name": document.filename, "doc": label})
+            notes.append(f"{document.filename}: filed as {doc_type}, carries no document type's markers")
+        fields.append(f"documents.{doc_type}")
+    if not_read:
+        evidence["not_read"] = not_read
+    if fixes:
+        return Result(Outcome.FIX, " ".join(fixes), "; ".join(notes) + ".", fields, evidence)
+    if warnings:
+        return Result(Outcome.WARN, " ".join(warnings), "; ".join(notes) + ".", [], evidence)
+    if not found:
+        return passed(f"Not applicable: no document read{f' ({_unread(not_read)})' if not_read else ''}.", **evidence)
+    note = f"{len(found)} document(s) read as their type: " + ", ".join(t for t, _d, _r in found) + "."
+    if notes:
+        note += " " + "; ".join(notes) + "."
+    if not_read:
+        note += f" Not read: {_unread(not_read)}."
+    return passed(note, **evidence)
+
+
+@check("DOC_DETAILS_MATCH", Stage.DOCUMENTS, title="Names and details match the documents", needs_documents=True)
+def doc_details_match(ctx):
+    """Names (normalised), business type, address state, Udyam state, TRC country and tax ID read from
+    the documents against the form (issue 11.4). A mismatch is review; a detail not printed is noted."""
+    found, not_read = _read(ctx)
+    rows = []
+    for doc_type, _document, reading in found:
+        rows += compare.details(doc_type, reading, ctx.submission)
+    problems = [r for r in rows if r["result"] == compare.MISMATCH]
+    return _compared(rows, not_read, problems=problems, what="Declared details", nothing="no document read")
+
+
+@check("DOC_EXPIRY_MATCH", Stage.DOCUMENTS, title="Expiry dates match the documents", needs_documents=True)
+def doc_expiry_match(ctx):
+    """The end of cover on the insurance certificate and the TRC's validity, read from the document,
+    are the dates typed on the form (issue 11.4). A different date is review."""
+    found, not_read = _read(ctx, ("INSURANCE", "TRC"))
+    rows = []
+    for doc_type, _document, reading in found:
+        rows += compare.expiry(doc_type, reading, ctx.submission)
+    problems = [r for r in rows if r["result"] == compare.MISMATCH]
+    return _compared(rows, not_read, problems=problems, what="Declared expiry dates",
+                     nothing="no dated document read")
+
+
+@check("DOC_CROSS_MATCH", Stage.DOCUMENTS, title="Documents agree with each other", needs_documents=True)
+def doc_cross_match(ctx):
+    """The PAN printed on the PAN card is the PAN inside the GSTIN printed on the GST certificate
+    (issue 11.4): the documents against each other, whatever the form says."""
+    found, not_read = _read(ctx, ("PAN", "GST"))
+    readings = {doc_type: reading for doc_type, _document, reading in found}
+    pan, gst = readings.get("PAN"), readings.get("GST")
+    evidence = {"not_read": not_read} if not_read else {}
+    if not (pan and gst and pan.ids("PAN") and gst.ids("GSTIN")):
+        return passed("Not applicable: needs the PAN card and the GST certificate read, each with its number.",
+                      **evidence)
+    inside = [g[2:12] for g in gst.ids("GSTIN")]
+    row = {"doc_type": "PAN", "field": "tax_ids.PAN",
+           "label": "PAN card · PAN vs the PAN inside the GST certificate's GSTIN",
+           "declared": ", ".join(pan.ids("PAN")), "read": inside,
+           "result": compare.MATCH if set(pan.ids("PAN")) & set(inside) else compare.MISMATCH}
+    if row["result"] == compare.MISMATCH:
+        return review(f"The PAN card shows {row['declared']}, but the GST certificate's GSTIN carries "
+                      f"{', '.join(inside)}.", fields=["tax_ids.PAN", "tax_ids.GSTIN"], matches=[row], **evidence)
+    return passed(f"The PAN card's PAN {row['declared']} is inside the GST certificate's GSTIN.",
+                  matches=[row], **evidence)
+
+
+@check("DOC_METADATA", Stage.DOCUMENTS, title="Certificates not edited", needs_documents=True)
+def doc_metadata(ctx):
+    """A government certificate (PAN card, GST certificate, Udyam, TRC) whose PDF was last saved by an
+    image editor or an online PDF editor (the rule pack's EDITORS, in Producer or Creator) → review
+    (issue 11.4). Photos and scans carry no such metadata: not applicable."""
+    found, _not_read = _read(ctx, CERTIFICATE_TYPES)
+    flagged, evidence, checked = [], {}, []
+    for doc_type, document, reading in found:
+        metadata = reading.metadata or {}
+        tools = " ".join(str(metadata.get(k) or "") for k in ("producer", "creator")).upper()
+        if not tools.strip():
+            continue
+        checked.append(doc_type)
+        evidence[document.filename] = {k: metadata.get(k, "") for k in ("producer", "creator", "created", "modified")}
+        editors = [e for e in EDITORS if re.search(rf"(?<![A-Z0-9]){re.escape(e)}(?![A-Z0-9])", tools)]
+        if editors:
+            flagged.append((doc_type, document, editors))
+    if flagged:
+        described = "; ".join(f"{d.filename} ({t}) last saved by {', '.join(e)}" for t, d, e in flagged)
+        return review(f"Certificate saved by an editor: {described}.",
+                      fields=[f"documents.{t}" for t, _d, _e in flagged], **evidence)
+    if not checked:
+        return passed("Not applicable: no certificate PDF with producer metadata read.", **evidence)
+    return passed(f"{len(checked)} certificate(s) not saved by an editor: {', '.join(checked)}.", **evidence)

@@ -54,7 +54,7 @@ def india(n, **overrides):
 @pytest.mark.django_db
 def test_stage_5_runs_duplicates_first():
     codes = [c.code for c in engine.checks() if c.stage == 5]
-    assert codes == ["RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID", "RISK_PREVIOUSLY_REJECTED", "RISK_DOCUMENT_REUSED", "RISK_SHARED_CONTACT", "RISK_SANCTIONS",
+    assert codes == ["RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID", "RISK_PREVIOUSLY_REJECTED", "RISK_DOCUMENT_REUSED", "RISK_DOCUMENT_IDS_REUSED", "RISK_SHARED_CONTACT", "RISK_SANCTIONS",
                      "RISK_DETAILS_CHANGED", "RISK_RESUBMISSIONS"]
 
 

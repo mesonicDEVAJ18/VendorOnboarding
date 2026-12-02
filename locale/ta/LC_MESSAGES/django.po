@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 18:47+0530\n"
+"POT-Creation-Date: 2026-12-02 19:26+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Tamil\n"
@@ -1051,70 +1051,70 @@ msgstr "உங்கள் நிலையைப் பார்க்கவு�
 msgid "Confirm or decline"
 msgstr "உறுதிசெய்யவும் அல்லது மறுக்கவும்"
 
-#: .\onboarding\models.py:80 .\onboarding\rules\packs.py:112
+#: .\onboarding\models.py:81 .\onboarding\rules\packs.py:112
 #: .\templates\vendor\form.html:100
 msgid "PAN card"
 msgstr "PAN அட்டை"
 
-#: .\onboarding\models.py:81
+#: .\onboarding\models.py:82
 msgid "GST certificate or declaration"
 msgstr "GST சான்றிதழ் அல்லது உறுதிமொழி"
 
-#: .\onboarding\models.py:82 .\onboarding\rules\packs.py:114
+#: .\onboarding\models.py:83 .\onboarding\rules\packs.py:114
 #: .\templates\vendor\form.html:102
 msgid "Cancelled cheque or bank letter"
 msgstr "ரத்து செய்யப்பட்ட காசோலை அல்லது வங்கிக் கடிதம்"
 
-#: .\onboarding\models.py:83 .\onboarding\rules\packs.py:115
+#: .\onboarding\models.py:84 .\onboarding\rules\packs.py:115
 msgid "MSME certificate"
 msgstr "MSME சான்றிதழ்"
 
-#: .\onboarding\models.py:84 .\onboarding\rules\packs.py:116
+#: .\onboarding\models.py:85 .\onboarding\rules\packs.py:116
 msgid "Insurance certificate"
 msgstr "காப்பீட்டுச் சான்றிதழ்"
 
-#: .\onboarding\models.py:85 .\onboarding\rules\packs.py:130
+#: .\onboarding\models.py:86 .\onboarding\rules\packs.py:130
 #: .\templates\vendor\form.html:106
 msgid "Tax residency certificate"
 msgstr "வரி வதிவிடச் சான்றிதழ்"
 
-#: .\onboarding\models.py:86
+#: .\onboarding\models.py:87
 msgid "Unrecognised file"
 msgstr "அடையாளம் காணப்படாத கோப்பு"
 
-#: .\onboarding\models.py:161 .\templates\vendor\form.html:39
+#: .\onboarding\models.py:162 .\templates\vendor\form.html:39
 msgid "Company"
 msgstr "நிறுவனம்"
 
-#: .\onboarding\models.py:162
+#: .\onboarding\models.py:163
 msgid "LLP / partnership"
 msgstr "LLP / கூட்டாண்மை"
 
-#: .\onboarding\models.py:163
+#: .\onboarding\models.py:164
 msgid "Sole proprietor"
 msgstr "தனி உரிமையாளர்"
 
-#: .\onboarding\models.py:164
+#: .\onboarding\models.py:165
 msgid "Individual"
 msgstr "தனிநபர்"
 
-#: .\onboarding\models.py:165 .\onboarding\models.py:172
+#: .\onboarding\models.py:166 .\onboarding\models.py:173
 msgid "Other"
 msgstr "மற்றவை"
 
-#: .\onboarding\models.py:168
+#: .\onboarding\models.py:169
 msgid "IFSC"
 msgstr "IFSC"
 
-#: .\onboarding\models.py:169
+#: .\onboarding\models.py:170
 msgid "SWIFT / BIC"
 msgstr "SWIFT / BIC"
 
-#: .\onboarding\models.py:170
+#: .\onboarding\models.py:171
 msgid "Routing number"
 msgstr "ரூட்டிங் எண்"
 
-#: .\onboarding\models.py:171
+#: .\onboarding\models.py:172
 msgid "Sort code"
 msgstr "சார்ட் கோட்"
 
@@ -1330,25 +1330,40 @@ msgstr "“%(entity)s” நிறுவன வகைக்கு PAN-இன் 
 msgid "Your bank details point to %(found)s, but you chose %(declared)s as the bank's country. Check both."
 msgstr "உங்கள் வங்கி விவரங்கள் %(found)s-ஐக் குறிக்கின்றன, ஆனால் வங்கியின் நாடாக %(declared)s-ஐத் தேர்ந்தெடுத்துள்ளீர்கள். இரண்டையும் சரிபார்க்கவும்."
 
-#: .\onboarding\rules\checks\stage4.py:31
+#: .\onboarding\rules\checks\stage4.py:35
 #, python-format
 msgid "Enter the expiry date of your %(doc)s."
 msgstr "காலாவதி தேதியை உள்ளிடவும்: %(doc)s."
 
-#: .\onboarding\rules\checks\stage4.py:35
+#: .\onboarding\rules\checks\stage4.py:39
 #, python-format
 msgid "Your %(doc)s expired on %(date)s. Send a current one and update the date."
 msgstr "உங்கள் ஆவணம் (%(doc)s) %(date)s அன்று காலாவதியானது. தற்போதைய ஒன்றை அனுப்பி, தேதியைப் புதுப்பிக்கவும்."
 
-#: .\onboarding\rules\checks\stage4.py:40
+#: .\onboarding\rules\checks\stage4.py:44
 #, python-format
 msgid "Your %(doc)s expires on %(date)s. We'll remind you to renew it."
 msgstr "உங்கள் ஆவணம் (%(doc)s) %(date)s அன்று காலாவதியாகும். அதைப் புதுப்பிக்க உங்களுக்கு நினைவூட்டுவோம்."
 
-#: .\onboarding\rules\checks\stage4.py:72
+#: .\onboarding\rules\checks\stage4.py:76
 #, python-format
 msgid "We received the same file (%(name)s) as your %(first)s and your %(others)s. Send your %(others)s as its own file."
 msgstr "ஒரே கோப்பை (%(name)s) உங்கள் %(first)s ஆகவும் உங்கள் %(others)s ஆகவும் பெற்றோம். உங்கள் %(others)s-ஐத் தனிக் கோப்பாக அனுப்பவும்."
+
+#: .\onboarding\rules\checks\stage4.py:215
+#, python-format
+msgid "You sent %(name)s as your %(declared)s, but it is your %(doc)s, so we filed it as that."
+msgstr "%(name)s ஐ உங்கள் %(declared)s ஆக அனுப்பினீர்கள், ஆனால் அது உங்கள் %(doc)s, எனவே அதை அவ்வாறே பதிவு செய்தோம்."
+
+#: .\onboarding\rules\checks\stage4.py:221
+#, python-format
+msgid "%(name)s reads as your %(other)s, not your %(doc)s. Choose its type on your status page, or send your %(doc)s."
+msgstr "%(name)s உங்கள் %(doc)s அல்ல, உங்கள் %(other)s போலத் தெரிகிறது. உங்கள் நிலைப் பக்கத்தில் அதன் வகையைத் தேர்ந்தெடுக்கவும், அல்லது உங்கள் %(doc)s ஐ அனுப்பவும்."
+
+#: .\onboarding\rules\checks\stage4.py:226
+#, python-format
+msgid "We couldn't recognise %(name)s as your %(doc)s. Send a clear copy of your %(doc)s."
+msgstr "%(name)s ஐ உங்கள் %(doc)s ஆக அடையாளம் காண முடியவில்லை. உங்கள் %(doc)s இன் தெளிவான நகலை அனுப்பவும்."
 
 #: .\onboarding\rules\packs.py:108
 msgid "10 characters, as printed on the PAN card."

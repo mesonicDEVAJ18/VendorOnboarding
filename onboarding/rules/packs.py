@@ -155,3 +155,69 @@ def tax_value(submission, tax_type: str) -> str:
         if isinstance(item, dict) and item.get("type") == tax_type:
             return str(item.get("value") or "")
     return ""
+
+
+# --- Reading documents (issue 11.4) ------------------------------------------------------------
+# What each document type prints, as found on the issuers' own formats (checked 2026-12): the
+# Income Tax Department's PAN card, GSTN's Form GST REG-06, a bank's cheque or letter, the
+# Ministry of MSME's Udyam certificate, an insurer's certificate, a foreign tax authority's TRC.
+# Markers are whole words or phrases, any case; a document's type read is the type with the most
+# markers found (a tie reads as no type).
+DOCUMENT_MARKERS = {
+    DocumentType.PAN: ("INCOME TAX DEPARTMENT", "PERMANENT ACCOUNT NUMBER"),
+    DocumentType.GST: ("GST REG-06", "GOODS AND SERVICES TAX", "CONSTITUTION OF BUSINESS",
+                       "PRINCIPAL PLACE OF BUSINESS"),
+    DocumentType.BANK: ("IFSC", "MICR", "A/C NO", "ACCOUNT NO", "ACCOUNT HOLDER", "IBAN", "SWIFT", "CHEQUE",
+                        "BANK CONFIRMATION", "BANK STATEMENT"),
+    DocumentType.MSME: ("UDYAM", "MICRO, SMALL AND MEDIUM ENTERPRISES", "TYPE OF ENTERPRISE"),
+    DocumentType.INSURANCE: ("CERTIFICATE OF INSURANCE", "INSURANCE CERTIFICATE", "POLICY NO", "POLICY NUMBER",
+                             "INSURED", "PERIOD OF INSURANCE"),
+    DocumentType.TRC: ("TAX RESIDENCY", "CERTIFICATE OF RESIDENCE", "RESIDENCE FOR TAX PURPOSES",
+                       "ANSASSIGKEITSBESCHEINIGUNG"),
+}
+
+# Labelled fields: "Label: value" (or the value on the next line). Longest label wins.
+FIELD_LABELS = {
+    "name": ("NAME",),
+    "legal_name": ("LEGAL NAME", "LEGAL NAME OF BUSINESS"),
+    "trade_name": ("TRADE NAME, IF ANY", "TRADE NAME"),
+    "constitution": ("CONSTITUTION OF BUSINESS",),
+    "address": ("ADDRESS OF PRINCIPAL PLACE OF BUSINESS", "ADDRESS"),
+    "holder": ("ACCOUNT HOLDER", "ACCOUNT HOLDER NAME", "NAME OF ACCOUNT HOLDER", "A/C HOLDER", "ACCOUNT NAME"),
+    "enterprise_name": ("NAME OF ENTERPRISE",),
+    "enterprise_type": ("TYPE OF ENTERPRISE",),
+    "insured": ("INSURED", "NAME OF THE INSURED", "INSURED NAME"),
+    "policy": ("POLICY NO", "POLICY NUMBER"),
+    "period": ("PERIOD OF INSURANCE", "PERIOD OF COVER", "POLICY PERIOD"),
+    "country": ("COUNTRY OF RESIDENCE", "COUNTRY"),
+    "tax_id": ("TAX ID", "TAX IDENTIFICATION NUMBER", "TIN", "TAX NUMBER", "STEUERNUMMER"),
+    "valid_until": ("VALID UNTIL", "VALID TO", "VALID TILL", "VALIDITY"),
+}
+
+# GST REG-06 "Constitution of Business" → the entity types it fits.
+CONSTITUTION_ENTITY = {
+    "PRIVATE LIMITED COMPANY": {E.COMPANY}, "PUBLIC LIMITED COMPANY": {E.COMPANY},
+    "PUBLIC SECTOR UNDERTAKING": {E.COMPANY}, "UNLIMITED COMPANY": {E.COMPANY},
+    "FOREIGN COMPANY": {E.COMPANY}, "LIMITED LIABILITY PARTNERSHIP": {E.LLP_PARTNERSHIP},
+    "PARTNERSHIP": {E.LLP_PARTNERSHIP}, "PROPRIETORSHIP": {E.SOLE_PROPRIETOR, E.INDIVIDUAL},
+}
+
+# Udyam numbers carry a two-letter state code (UDYAM-MH-27-…): the vehicle registration letters.
+UDYAM_STATES = {
+    "JK": "Jammu and Kashmir", "HP": "Himachal Pradesh", "PB": "Punjab", "CH": "Chandigarh", "UK": "Uttarakhand",
+    "HR": "Haryana", "DL": "Delhi", "RJ": "Rajasthan", "UP": "Uttar Pradesh", "BR": "Bihar", "SK": "Sikkim",
+    "AR": "Arunachal Pradesh", "NL": "Nagaland", "MN": "Manipur", "MZ": "Mizoram", "TR": "Tripura",
+    "ML": "Meghalaya", "AS": "Assam", "WB": "West Bengal", "JH": "Jharkhand", "OD": "Odisha",
+    "CG": "Chhattisgarh", "MP": "Madhya Pradesh", "GJ": "Gujarat",
+    "DD": "Dadra and Nagar Haveli and Daman and Diu", "DN": "Dadra and Nagar Haveli and Daman and Diu",
+    "MH": "Maharashtra", "KA": "Karnataka", "GA": "Goa", "LD": "Lakshadweep", "KL": "Kerala",
+    "TN": "Tamil Nadu", "PY": "Puducherry", "AN": "Andaman and Nicobar Islands", "TS": "Telangana",
+    "AP": "Andhra Pradesh", "LA": "Ladakh",
+}
+
+# Government certificates should come from the issuer's portal, not an editor (DOC_METADATA).
+# Image editors and online PDF editors, matched as words in the PDF's Producer or Creator (2026-12).
+CERTIFICATE_TYPES = (DocumentType.PAN, DocumentType.GST, DocumentType.MSME, DocumentType.TRC)
+EDITORS = ("PHOTOSHOP", "GIMP", "CANVA", "ILOVEPDF", "SMALLPDF", "SEJDA", "PDFESCAPE", "PDF CANDY", "PDFFILLER",
+           "DOCFLY", "PIXLR", "PAINT.NET", "MICROSOFT PAINT", "ONLINE2PDF", "PDF2GO", "SODA PDF", "AFFINITY PHOTO",
+           "PHOTOPEA", "PDFELEMENT", "FOXIT PHANTOMPDF", "PDF-XCHANGE EDITOR", "INKSCAPE")

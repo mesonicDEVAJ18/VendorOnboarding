@@ -409,6 +409,10 @@ class DocumentReading(models.Model):
     metadata = models.JSONField(default=dict, blank=True, help_text="PDF producer, creator, created, modified, pages.")
     fields = models.JSONField(default=dict, blank=True, help_text="Identifiers and fields read; never the text.")
     identifiers = ArrayField(models.CharField(max_length=64), default=list, blank=True)
+    # The type the text reads as, by the rule pack's markers (11.4), and the type the file name
+    # gave when intake re-typed it to the one read ("" when it wasn't re-typed).
+    type_read = models.CharField(max_length=16, blank=True)
+    declared_type = models.CharField(max_length=16, blank=True)
     duration_ms = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(default=clock.now, editable=False)
 
@@ -424,6 +428,16 @@ class DocumentReading(models.Model):
 
     def ids(self, kind: str) -> list[str]:
         return list((self.fields or {}).get("ids", {}).get(kind, []))
+
+    def label(self, key: str) -> str:
+        """A value worked out from the labels (an ISO date, the address's state), else the labelled
+        field as printed ("legal_name", "holder", …)."""
+        fields = self.fields or {}
+        return str(fields.get("derived", {}).get(key) or fields.get("labels", {}).get(key) or "")
+
+    def markers(self, doc_type: str) -> int:
+        """How many of ``doc_type``'s markers the text carries."""
+        return int((self.fields or {}).get("markers", {}).get(str(doc_type), 0))
 
 
 class SenderHold(models.Model):

@@ -7,6 +7,8 @@
 - RISK_PREVIOUSLY_REJECTED (issue 4.11): a bank account, PAN, GSTIN or tax ID from a vendor
   rejected before this onboarding started → review.
 - RISK_DOCUMENT_REUSED (issue 4.9): the same file as another vendor's → review.
+- RISK_DOCUMENT_IDS_REUSED (issue 11.4): an identifier read from this vendor's documents also read
+  from another vendor's → review.
 - RISK_SHARED_CONTACT (issue 4.10): the same phone, contact email or address as another
   approved or in-progress vendor → review.
 - RISK_SANCTIONS (issues 4.12, #88): legal name, trade name or account holder on the OFAC SDN
@@ -23,7 +25,7 @@ import re
 from django.db.models import Case, F, Func, Max, OuterRef, Subquery, Value, When
 from django.db.models.functions import Substr
 
-from ...models import Decision, Document, ReferenceList, Stage, Submission, Vendor
+from ...models import Decision, Document, DocumentReading, ReferenceList, Stage, Submission, Vendor
 from ..engine import check, passed, reject, review
 from ..packs import GSTIN, PAN, TAX_ID, tax_value
 
@@ -204,6 +206,42 @@ def document_reused(ctx):
             files=sorted(found), other_vendors=sorted({w for who in found.values() for w in who}),
         )
     return passed(f"None of the {len(mine)} file(s) appears on another vendor.")
+
+
+# Identifiers that name one business or account. IFSC, SWIFT and MICR name a branch many
+# vendors share, so they never count as reuse on their own.
+REUSE_KINDS = ("PAN", "GSTIN", "ACCOUNT", "IBAN", "UDYAM")
+
+
+@check("RISK_DOCUMENT_IDS_REUSED", Stage.RISK, title="Identifiers read not on another vendor's documents",
+       needs_documents=True)
+def document_ids_reused(ctx):
+    """A PAN, GSTIN, labelled account number, IBAN or Udyam number read from this vendor's documents
+    that was also read from another vendor's (non-held) documents, at any status (issue 11.4). Catches
+    a reused document even after it was re-saved, which SHA-256 misses. Review, never reject."""
+    mine = {}
+    for document in [*ctx.documents.values(), *ctx.unrecognised]:
+        reading = ctx.reading(document)
+        if reading is None or not reading.is_read:
+            continue
+        for identifier in reading.identifiers:
+            if identifier.split(":", 1)[0] in REUSE_KINDS:
+                mine.setdefault(identifier, set()).add(document.filename)
+    if not mine:
+        return passed("Not applicable: no identifier read from this vendor's documents.")
+    theirs = DocumentReading.objects.filter(identifiers__overlap=list(mine), document__held=False) \
+        .exclude(document__vendor=ctx.vendor).select_related("document__vendor")
+    found = {}
+    for reading in theirs:
+        vendor = reading.document.vendor
+        for identifier in set(reading.identifiers) & set(mine):
+            found.setdefault(identifier, set()).add(f"{vendor.reference} ({vendor.get_status_display().lower()})")
+    if found:
+        notes = [f"{identifier} (in {', '.join(sorted(mine[identifier]))}) is also in {', '.join(sorted(who))}'s "
+                 f"documents" for identifier, who in sorted(found.items())]
+        return review(f"Identifiers read from another vendor's documents: {'; '.join(notes)}.",
+                      identifiers=sorted(found), other_vendors=sorted({w for who in found.values() for w in who}))
+    return passed(f"None of the {len(mine)} identifier(s) read appears in another vendor's documents.")
 
 
 def _digits(value) -> str:

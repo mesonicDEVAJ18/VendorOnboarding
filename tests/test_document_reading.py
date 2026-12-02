@@ -66,7 +66,8 @@ def test_reading_keeps_identifiers_never_the_text():
     assert reading.is_read and reading.source == reader.TEXT_LAYER and reading.engine.startswith("pypdf ")
     assert reading.identifiers == ["PAN:AAACA1234F"]
     assert reading.metadata["producer"] == "Vendor Onboarding samples" and reading.metadata["pages"] == 1
-    assert "INCOME TAX" not in str(reading.fields) and "ACME" not in str(reading.fields)
+    assert "INCOME TAX" not in str(reading.fields)  # only the fields read: here the name
+    assert reading.fields["labels"] == {"name": "ACME TECHNOLOGIES PVT LTD"} and reading.type_read == "PAN"
 
 
 @pytest.mark.parametrize("data, reason", [
@@ -100,7 +101,8 @@ def test_documents_that_say_what_was_declared_pass(vendor, fake_gmail):
     assert check.outcome == Outcome.PASS
     assert [(r["label"], r["result"]) for r in check.evidence["matches"]] == [
         ("PAN card · PAN", "match"), ("GST certificate · GSTIN", "match"),
-        ("Bank proof · Account number", "match"), ("Bank proof · IFSC", "match")]
+        ("Bank proof · Account number", "match"), ("Bank proof · IFSC", "match"),
+        ("Bank proof · MICR (the IFSC branch's)", "match")]
     assert vendor.status == Vendor.Status.APPROVED
 
 
@@ -124,7 +126,7 @@ def test_a_bank_letter_for_another_account_goes_to_review(vendor, fake_gmail):
     check = result(vendor)
     assert check.outcome == Outcome.REVIEW
     assert {r["field"]: r["result"] for r in check.evidence["matches"] if r["doc_type"] == "BANK"} == {
-        "account_number": "mismatch", "bank_id_value": "mismatch"}
+        "account_number": "mismatch", "bank_id_value": "mismatch", "micr": "mismatch"}
 
 
 def test_a_document_without_the_identifier_goes_to_review(vendor, fake_gmail):

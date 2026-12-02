@@ -25,6 +25,7 @@ class Reading:
     metadata: dict = field(default_factory=dict)
     fields: dict = field(default_factory=dict)
     identifiers: list[str] = field(default_factory=list)
+    type_read: str = ""
     duration_ms: int = 0
 
     @property
@@ -33,10 +34,14 @@ class Reading:
 
 
 def from_text(content: str, **kwargs) -> Reading:
-    """A Reading of ``content`` (shared by the text layer and OCR)."""
+    """A Reading of ``content`` (shared by the text layer and OCR): identifiers, labelled fields
+    and what they imply, and the document type the text reads as (11.4)."""
     ids = extract.identifiers(content)
-    return Reading(status=READ, fields={"ids": ids, "numbers": extract.numbers(content)},
-                   identifiers=extract.flatten(ids), **kwargs)
+    labels = extract.labelled(content)
+    doc_type, markers = extract.type_read(content)
+    fields = {"ids": ids, "numbers": extract.numbers(content), "labels": labels,
+              "derived": extract.derived(labels, ids), "markers": markers}
+    return Reading(status=READ, fields=fields, identifiers=extract.flatten(ids), type_read=doc_type, **kwargs)
 
 
 def read(data: bytes, fmt: str | None = None) -> Reading:

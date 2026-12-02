@@ -169,13 +169,32 @@ def save_reading(document, reading) -> DocumentReading:
     row = DocumentReading.objects.create(
         document=document, status=reading.status, reason=reading.reason[:200], source=reading.source,
         engine=reading.engine, pages=reading.pages, metadata=reading.metadata, fields=reading.fields,
-        identifiers=reading.identifiers, duration_ms=reading.duration_ms,
+        identifiers=reading.identifiers, type_read=reading.type_read, duration_ms=reading.duration_ms,
     )
     record("document.read", target=document, after={
         "status": reading.status, "reason": reading.reason, "source": reading.source, "engine": reading.engine,
-        "identifiers": len(reading.identifiers), "duration_ms": reading.duration_ms,
+        "identifiers": len(reading.identifiers), "type_read": reading.type_read, "duration_ms": reading.duration_ms,
     })
+    retype(document, row)
     return row
+
+
+def retype(document, reading: DocumentReading) -> bool:
+    """File a document as the type its content reads as (11.4) when the file name said another one
+    (or none) and the text carries none of that type's markers. The vendor is told by DOC_TYPE_MATCH;
+    a type the vendor picks on the status page is never changed here."""
+    read = reading.type_read
+    if not read or read == document.doc_type or reading.markers(document.doc_type):
+        return False
+    before = document.doc_type
+    document.doc_type = read
+    document.save(update_fields=["doc_type"])
+    reading.declared_type = before
+    reading.save(update_fields=["declared_type"])
+    record("document.retyped", target=document, before={"doc_type": before}, after={
+        "doc_type": read, "markers": (reading.fields or {}).get("markers", {}),
+    })
+    return True
 
 
 def process_message(service, log: EmailLog, inbound) -> bool:
