@@ -299,7 +299,7 @@ DEPENDENCIES = [
     ("List sources", "US Treasury (OFAC), Razorpay IFSC releases on GitHub (RBI data); the OFAC file in the repo is the fallback for a fresh database", "Read only by the daily job and the seed; a failure keeps the last good version"),
     ("Python", "Django 5.2, psycopg 3, dj-database-url, django-countries, google-api-python-client, google-auth, gunicorn, whitenoise, python-dotenv, pypdf, pypdfium2, Pillow", "Pinned in uv.lock; Python 3.12"),
     ("OCR", "Tesseract (LSTM, <code>eng</code>), 5.3.0 pinned in the image (Debian bookworm); called over stdin, one thread", "Local; no network; locally from PATH or the Windows installer's folder, tests skip without it"),
-    ("Development", "uv, pytest + pytest-django, google-auth-oauthlib (Gmail authorisation), Babel (CLDR country names in Hindi, Tamil and German), GNU gettext and polib (translations, outside the project), headless Chrome (this document)", "Compiled .mo files are committed, so the build needs no gettext"),
+    ("Development", "uv, pytest + pytest-django (pytest-xdist runs it in parallel, pytest-testmon re-runs only the affected tests), google-auth-oauthlib (Gmail authorisation), Babel (CLDR country names in Hindi, Tamil and German), GNU gettext and polib (translations, outside the project), headless Chrome (this document)", "Compiled .mo files are committed, so the build needs no gettext"),
     ("Assets", "Geist and Geist Mono fonts (SIL OFL, self-hosted)", "No CDN"),
 ]
 
@@ -611,6 +611,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 <li><b>Evasion tests:</b> one table of attacks, each row naming the check that catches it and the expected outcome.</li>
 <li><b>Document tests:</b> for every document type a match, a mismatch and an unreadable file; a clean scan, a skewed photo and a blank page for OCR (skipped where Tesseract isn't installed). Documents first and form first reach the same run.</li>
 <li><b>Reference lists</b> use fixed small versions in tests, never the network.</li>
+<li><b>Running the suite:</b> while working, each commit needs only the affected tests (pytest-testmon); the full suite runs once before a push. It runs in parallel (pytest-xdist, one test database per worker) and loads the fixture vendors once per test file.</li>
 <li><b>Live smoke test</b> on Render with real Gmail before submission.</li>
 </ul>
 
