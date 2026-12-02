@@ -25,6 +25,11 @@ pipeline, not here, so every outcome traces to a named check.
   </div>
 
   <ul class="notices">
+    {% if not resubmission %}{% if prefilled %}
+    <li class="notice notice--info">{% blocktranslate count fields=prefilled %}We filled in {{ fields }} field from your documents. Check every value before you submit; you can change any of them.{% plural %}We filled in {{ fields }} fields from your documents. Check every value before you submit; you can change any of them.{% endblocktranslate %}</li>
+    {% else %}
+    <li class="notice notice--info">{% translate "We suggest you reply with your documents first, then fill in the form. We'll fill in what we can read from them." %}</li>
+    {% endif %}{% endif %}
     <li class="notice notice--info">{% translate "Enter names, tax IDs and bank details in English letters, exactly as they appear on your tax and bank records." %}</li>
   </ul>
 
@@ -34,6 +39,7 @@ pipeline, not here, so every outcome traces to a named check.
 
   <form class="form" method="post" data-vendor-form data-keep-on-switch novalidate>
     {% csrf_token %}
+    {% if prefill_token %}<input type="hidden" name="prefill" value="{{ prefill_token }}">{% endif %}
 
     <fieldset class="fieldset card">
       <legend><span class="label">01 · {% translate "Company" %}</span></legend>

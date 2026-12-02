@@ -176,6 +176,9 @@ class Submission(AppendOnlyModel):
     version = models.PositiveIntegerField()
     kind = models.CharField(max_length=24, choices=Kind.choices, default=Kind.INITIAL)
     changed_fields = models.JSONField(default=list, blank=True)
+    # Where each value came from (issue 11.5): {"legal_name": {"source": "document", "document": "GST"}},
+    # "edited" (pre-filled, then changed; with "read") or "typed". Tax IDs as "tax_ids.<TYPE>".
+    field_sources = models.JSONField(default=dict, blank=True)
 
     # Company. Completeness is a stage-1 rule, so fields may be blank here.
     legal_name = models.CharField(max_length=255, blank=True)

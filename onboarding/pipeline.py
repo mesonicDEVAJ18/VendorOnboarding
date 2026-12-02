@@ -63,19 +63,48 @@ def changed_fields(previous: Submission | None, values: dict) -> list[str]:
     return [name for name in SUBMISSION_FIELDS if before.get(name) != after.get(name)]
 
 
-def new_version(vendor, *, kind, values: dict, actor, changed: list[str] | None = None) -> Submission:
-    """Store a new submission version (call inside ``atomic()`` with the vendor row locked)."""
+def new_version(vendor, *, kind, values: dict, actor, changed: list[str] | None = None,
+                sources: dict | None = None) -> Submission:
+    """Store a new submission version (call inside ``atomic()`` with the vendor row locked).
+
+    ``sources`` (the form, 11.5) says where each value came from; any other version carries the
+    previous version's sources forward, with every field it changes marked "typed"."""
     previous = latest_submission(vendor)
     version = (vendor.submissions.aggregate(n=Max("version"))["n"] or 0) + 1
     if changed is None:
         changed = changed_fields(previous, values)
+    if sources is None:
+        sources = carried_sources(previous, values, changed)
     submission = Submission.objects.create(
-        vendor=vendor, version=version, kind=kind, changed_fields=changed, **values
+        vendor=vendor, version=version, kind=kind, changed_fields=changed, field_sources=sources, **values
     )
     record("submission.created", actor=actor, target=submission, after={
         "version": version, "kind": kind, "changed_fields": changed,
     })
     return submission
+
+
+def carried_sources(previous: Submission | None, values: dict, changed: list[str]) -> dict:
+    """The previous version's field sources, with each field changed since marked "typed" (11.5)."""
+    sources = dict(previous.field_sources or {}) if previous is not None else {}
+    for name in changed:
+        if name.startswith("documents.") or name in ("gst_registered", "gst_declaration", "contact_email"):
+            continue
+        if name == "tax_ids":
+            before = {t["type"]: t["value"] for t in (previous.tax_ids if previous else []) if isinstance(t, dict)}
+            after = {t["type"]: t["value"] for t in values.get("tax_ids", []) if isinstance(t, dict)}
+            for tax_type in set(before) | set(after):
+                if before.get(tax_type) != after.get(tax_type):
+                    key = f"tax_ids.{tax_type}"
+                    if after.get(tax_type):
+                        sources[key] = {"source": "typed"}
+                    else:
+                        sources.pop(key, None)
+        elif values.get(name) in ("", None):
+            sources.pop(name, None)
+        else:
+            sources[name] = {"source": "typed"}
+    return sources
 
 
 def set_status(vendor, status, *, actor="system"):
@@ -89,7 +118,7 @@ def set_status(vendor, status, *, actor="system"):
            after=snapshot(vendor, ["status"]))
 
 
-def submit_form(vendor, values: dict, *, token) -> Submission:
+def submit_form(vendor, values: dict, *, token, sources: dict | None = None) -> Submission:
     """The vendor's first submission from the form link. Spends the link.
 
     Stores version 1. Every check runs on it once the first documents email is in too
@@ -104,7 +133,9 @@ def submit_form(vendor, values: dict, *, token) -> Submission:
         if vendor.status in access.FINAL_STATUSES:
             raise FormClosed(f"{vendor.reference} is {vendor.status}.")
         access.consume(token)
-        submission = new_version(vendor, kind=Submission.Kind.INITIAL, values=values, actor="vendor")
+        if sources is None:  # not from the web form: every value typed
+            sources = carried_sources(None, values, changed_fields(None, values))
+        submission = new_version(vendor, kind=Submission.Kind.INITIAL, values=values, actor="vendor", sources=sources)
         set_status(vendor, Vendor.Status.SUBMITTED, actor="vendor")
         _advance(vendor, trigger="form", actor="vendor")
     return submission

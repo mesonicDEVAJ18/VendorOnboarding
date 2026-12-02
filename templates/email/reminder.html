@@ -9,7 +9,7 @@ review or reject reasons (invariant 5). Translated (6.2).{% endcomment %}
 {% if final %}<p style="margin:0 0 16px 0;color:#171717;">{% blocktranslate with date=closes_on %}We'll close this onboarding on {{ date }} unless we hear from you before then.{% endblocktranslate %}</p>{% endif %}
 <p style="margin:0 0 16px 0;">{% blocktranslate with name=vendor.name count n=silent_days %}We haven't heard from you about {{ name }} for {{ n }} day.{% plural %}We haven't heard from you about {{ name }} for {{ n }} days.{% endblocktranslate %}</p>
 {% if state == "invited" %}
-<p style="margin:0 0 16px 0;">{% translate "Fill in the onboarding form with the link below, then reply to this email with your documents attached." %}</p>
+<p style="margin:0 0 16px 0;">{% if prefilled %}{% blocktranslate count fields=prefilled %}Your documents are in: {{ fields }} field is filled in from them and waiting. Open the form, check it and submit.{% plural %}Your documents are in: {{ fields }} fields are filled in from them and waiting. Open the form, check them and submit.{% endblocktranslate %}{% else %}{% translate "Fill in the onboarding form with the link below, then reply to this email with your documents attached." %}{% endif %}</p>
 {% else %}
 {% if waiting %}
 <p style="margin:0 0 8px 0;color:#171717;">{% translate "Still to come:" %}</p>

@@ -9,6 +9,8 @@
 {% translate "Elsewhere: TRC (tax residency certificate) and BANK." %}
 {% translate "For example: PAN_acme.pdf" %}
 
+{% translate "We suggest you reply with your documents first, then fill in the form. We'll fill in what we can read from them." %}
+
 {% translate "Follow each check as it runs:" %} {{ status_url }}
 
 {% blocktranslate count days=days %}Both links work for {{ days }} day. The form link works once.{% plural %}Both links work for {{ days }} days. The form link works once.{% endblocktranslate %}{% endblock %}

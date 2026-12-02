@@ -89,6 +89,21 @@ Context from team_views.review_detail.
     </div>
     {% endif %}
 
+    {% if edited %}
+    <div class="stack-16">
+      <h2 class="h2-alt">{{ edited|length }} pre-filled value{{ edited|length|pluralize }} the vendor changed</h2>
+      <p class="secondary small">The form was filled in from the documents; the vendor changed these before submitting.</p>
+      <table class="table compare">
+        <thead><tr><th scope="col">Field</th><th scope="col">Read from the document</th><th scope="col">Submitted</th></tr></thead>
+        <tbody>
+          {% for row in edited %}
+          <tr><th scope="row" class="small">{{ row.field|capfirst }} <span class="secondary mono">{{ row.document }}</span></th><td class="mono">{{ row.read|default:"—" }}</td><td class="mono">{{ row.declared|default:"—" }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
     {% if holds %}
     <div class="stack-16">
       <h2 class="h2-alt">{{ holds|length }} email{{ holds|length|pluralize }} from another address</h2>

@@ -26,7 +26,7 @@ from django.db import transaction
 from django.db.models import Max, Q
 from django.utils import formats, translation
 
-from . import access, clock, expected
+from . import access, clock, expected, prefill
 from .audit import record
 from .emails import render_email
 from .gmail import get_gmail_service
@@ -118,7 +118,8 @@ def remind(vendor, *, final=False) -> EmailLog:
         context["closes_on"] = formats.date_format(closes_on)
         if vendor.status == S.INVITED:
             form = access.issue(vendor, access.Purpose.FORM, actor="system")
-            context.update(cta_url=form.url, cta_label=translation.gettext("Open the form"))
+            context.update(cta_url=form.url, cta_label=translation.gettext("Open the form"),
+                           prefilled=prefill.waiting(vendor))  # documents first (11.5)
         elif vendor.status == S.ACTION_NEEDED:
             correction = access.issue(vendor, access.Purpose.CORRECTION, actor="system")
             context.update(cta_url=correction.url, cta_label=translation.gettext("Fix the flagged items"))

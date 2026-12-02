@@ -13,7 +13,7 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import access, clock, expected, holds, intake, outcomes, pipeline, rail, renewals
+from . import access, clock, expected, holds, intake, outcomes, pipeline, prefill, rail, renewals
 from .audit import record, snapshot
 from .emails import render_email
 from .gmail import get_gmail_service
@@ -181,11 +181,21 @@ def vendor_form(request):
         # Closed (e.g. auto-closed with the final warning's link still live, 7.2): nothing to fill in.
         raw = request.resolver_match.kwargs["token"]
         return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
-    form = VendorForm(request.POST or None)
+    if request.method == "POST":
+        form = VendorForm(request.POST)
+        shown = prefill.unsign(request.POST.get("prefill", ""))
+    else:
+        # Documents first (11.5): fill in what the documents say; every field stays editable.
+        shown = prefill.suggestions(vendor)
+        form = VendorForm(initial={name: value for name, (value, _doc) in shown.items()})
+    for name, (_value, doc_type) in shown.items():
+        if name in form.fields:
+            form.fields[name].prefill_source = prefill.SOURCE_LABELS.get(doc_type, "")
     if request.method == "POST" and form.is_valid():
         values = form.submission_fields(contact_email=vendor.invited_email)
+        sources = prefill.sources(form.cleaned_data, shown, values)
         try:
-            submission = pipeline.submit_form(vendor, values, token=request.access_token)
+            submission = pipeline.submit_form(vendor, values, token=request.access_token, sources=sources)
         except (pipeline.FormClosed, access.LinkError):
             raw = request.resolver_match.kwargs["token"]
             return access.render_link_error(request, access.LinkUsed(request.access_token), raw)
@@ -202,6 +212,8 @@ def vendor_form(request):
         "form": form,
         "invited_email": vendor.invited_email,
         "india_states": pack_for("IN").states,
+        "prefill_token": prefill.sign(shown),
+        "prefilled": len(shown),
     })
 
 
@@ -471,6 +483,8 @@ def vendor_status(request):
         "ran": submission is not None and submission.check_results.exists(),
         "expected": items,
         "expected_in": sum(item.received for item in items),
+        # Documents first (11.5): how many form fields the documents in so far would fill.
+        "prefilled": prefill.waiting(vendor) if vendor.status == Vendor.Status.INVITED else 0,
         "stages": stages,
         "fix_count": fixes,
         "documents": documents,

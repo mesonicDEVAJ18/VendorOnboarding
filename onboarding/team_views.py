@@ -29,6 +29,7 @@ from .audit import record
 from .forms import InviteForm, ReviewForm
 from .models import AccessToken, AuditEvent, Decision, EmailLog, Submission, Vendor
 from .rules import engine
+from .rules.packs import tax_value
 
 RECENT_INVITES = 8
 
@@ -495,12 +496,29 @@ def _render_review(request, vendor, form=None, status=200):
         "flags": [flag_view(r) for r in review.flags(flagged)],
         "changes": version_changes(submission) if previous else [],
         "previous_version": previous.version if previous else None,
+        "edited": edited_prefills(submission),
         "history": vendor.decisions.select_related("decided_by", "submission").order_by("-created_at", "-pk"),
         "holds": _holds(vendor),
         "bank": bank_branch(submission),
         "form": form or ReviewForm(),
         "can_decide": under_review and request.user.has_perm("onboarding.add_decision"),
     }, status=status)
+
+
+def edited_prefills(submission) -> list[dict]:
+    """Values pre-filled from a document that the vendor changed before submitting (11.5): worth a look."""
+    if submission is None:
+        return []
+    rows = []
+    for field, source in sorted((submission.field_sources or {}).items()):
+        if isinstance(source, dict) and source.get("source") == "edited":
+            if field.startswith("tax_ids."):
+                declared = tax_value(submission, field.split(".", 1)[1])
+            else:
+                declared = getattr(submission, field, "")
+            rows.append({"field": field.replace("tax_ids.", "").replace("_", " "), "document": source.get("document", ""),
+                         "read": source.get("read", ""), "declared": declared})
+    return rows
 
 
 def _holds(vendor):

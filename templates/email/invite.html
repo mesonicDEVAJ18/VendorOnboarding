@@ -12,6 +12,7 @@
   <li>{% translate "Elsewhere: TRC (tax residency certificate) and BANK." %}</li>
   <li>{% translate "For example: PAN_acme.pdf" %}</li>
 </ul>
+<p style="margin:0 0 16px 0;color:#171717;">{% translate "We suggest you reply with your documents first, then fill in the form. We'll fill in what we can read from them." %}</p>
 <p style="margin:0 0 16px 0;">{% translate "Follow each check as it runs:" %} <a href="{{ status_url }}" style="color:#2d2d2d;word-break:break-all;">{{ status_url }}</a></p>
 <p style="margin:0;color:#858585;">{% blocktranslate count days=days %}Both links work for {{ days }} day. The form link works once.{% plural %}Both links work for {{ days }} days. The form link works once.{% endblocktranslate %}</p>
 {% endblock %}

@@ -44,6 +44,7 @@ Review/reject reasons never appear here (invariant 5).
     </li>
     {% endfor %}
   </ul>
+  {% if prefilled %}<p class="small">{% blocktranslate count fields=prefilled %}{{ fields }} form field is filled in from your documents and waiting. Open the form from your invite email to check it and submit.{% plural %}{{ fields }} form fields are filled in from your documents and waiting. Open the form from your invite email to check them and submit.{% endblocktranslate %}</p>{% endif %}
   <p class="secondary small">{% translate "We run every check once everything on this list is in." %}</p>
 </section>
 {% endif %}

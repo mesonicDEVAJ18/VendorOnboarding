@@ -128,8 +128,22 @@ def _described(rows) -> str:
         for r in rows)
 
 
-def _compared(rows, not_read, *, problems, what, nothing):
+def _mark_prefilled(ctx, rows) -> int:
+    """Flag matches whose declared value was pre-filled from a document and left as read (11.5):
+    "declared = read" proves nothing for them. Returns how many."""
+    sources = ctx.submission.field_sources or {}
+    count = 0
+    for row in rows:
+        source = sources.get(row["field"]) or {}
+        if source.get("source") == "document":
+            row["prefilled"] = source.get("document", "")
+            count += row["result"] == compare.MATCH
+    return count
+
+
+def _compared(rows, not_read, *, problems, what, nothing, ctx=None):
     """Review on ``problems`` (rows), else pass; "Not applicable" when nothing was compared."""
+    prefilled = _mark_prefilled(ctx, rows) if ctx is not None else 0
     evidence = {"matches": rows}
     if not_read:
         evidence["not_read"] = not_read
@@ -146,6 +160,9 @@ def _compared(rows, not_read, *, problems, what, nothing):
         note += f" Not printed on the document: {', '.join(unfound)}."
     if unread:
         note += f" Not read: {unread}."
+    if prefilled:
+        note += (f" {prefilled} match(es) were pre-filled from the documents and left as read: they prove nothing "
+                 "on their own; the checks between documents and against other vendors carry the weight.")
     return passed(note, **evidence)
 
 
@@ -167,7 +184,7 @@ def doc_ids_match(ctx):
     # The bank identifier and MICR only count when the document prints them: a letter may name just the account.
     problems = [r for r in rows if r["result"] != compare.MATCH
                 and not (r["field"] in ("bank_id_value", "micr") and r["result"] == compare.NOT_FOUND)]
-    return _compared(rows, not_read, problems=problems, what="Declared identifiers",
+    return _compared(rows, not_read, problems=problems, what="Declared identifiers", ctx=ctx,
                      nothing="no identity, GST or bank document read")
 
 
@@ -252,7 +269,7 @@ def doc_details_match(ctx):
     for doc_type, _document, reading in found:
         rows += compare.details(doc_type, reading, ctx.submission)
     problems = [r for r in rows if r["result"] == compare.MISMATCH]
-    return _compared(rows, not_read, problems=problems, what="Declared details", nothing="no document read")
+    return _compared(rows, not_read, problems=problems, what="Declared details", ctx=ctx, nothing="no document read")
 
 
 @check("DOC_EXPIRY_MATCH", Stage.DOCUMENTS, title="Expiry dates match the documents", needs_documents=True)
@@ -264,7 +281,7 @@ def doc_expiry_match(ctx):
     for doc_type, _document, reading in found:
         rows += compare.expiry(doc_type, reading, ctx.submission)
     problems = [r for r in rows if r["result"] == compare.MISMATCH]
-    return _compared(rows, not_read, problems=problems, what="Declared expiry dates",
+    return _compared(rows, not_read, problems=problems, what="Declared expiry dates", ctx=ctx,
                      nothing="no dated document read")
 
 
