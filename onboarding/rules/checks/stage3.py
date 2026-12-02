@@ -3,6 +3,7 @@
 Each check compares only well-formed values; a malformed one is stage 2's fix.
 """
 
+from django.utils import translation
 from django.utils.translation import gettext as _
 from django_countries import countries
 
@@ -132,7 +133,14 @@ BANK_ID_COUNTRY = {"ifsc": "IN", "routing": "US", "sort_code": "GB"}
 
 
 def _country(code: str) -> str:
+    """The country's name in the vendor's language (checks run under it), for vendor messages."""
     return str(countries.name(code) or code)
+
+
+def _country_en(code: str) -> str:
+    """The country's name in English, for internal notes (the team UI is always English)."""
+    with translation.override("en"):
+        return _country(code)
 
 
 def _bank_points_to(sub) -> list[tuple[str, str, str]]:
@@ -181,8 +189,8 @@ def cross_bank_abroad(ctx):
         return passed("Nothing to compare: country of registration or bank country missing.")
     if sub.bank_country != sub.country:
         return review(
-            f"Bank account in {sub.bank_country} ({_country(sub.bank_country)}) for a company registered in "
-            f"{sub.country} ({_country(sub.country)}).",
+            f"Bank account in {sub.bank_country} ({_country_en(sub.bank_country)}) for a company registered in "
+            f"{sub.country} ({_country_en(sub.country)}).",
             fields=["bank_country"], bank_country=sub.bank_country, registered_in=sub.country,
         )
     return passed(f"Bank account and registration are both in {sub.country}.")

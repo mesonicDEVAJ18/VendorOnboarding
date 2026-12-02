@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 11:10+0530\n"
+"POT-Creation-Date: 2026-12-02 11:25+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: German\n"
@@ -16,20 +16,1016 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: .\onboarding\expected.py:87
+#: .\onboarding\countries.py:12
+msgid "Andorra"
+msgstr "Andorra"
+
+#: .\onboarding\countries.py:13
+msgid "United Arab Emirates"
+msgstr "Vereinigte Arabische Emirate"
+
+#: .\onboarding\countries.py:14
+msgid "Afghanistan"
+msgstr "Afghanistan"
+
+#: .\onboarding\countries.py:15
+msgid "Antigua and Barbuda"
+msgstr "Antigua und Barbuda"
+
+#: .\onboarding\countries.py:16
+msgid "Anguilla"
+msgstr "Anguilla"
+
+#: .\onboarding\countries.py:17
+msgid "Albania"
+msgstr "Albanien"
+
+#: .\onboarding\countries.py:18
+msgid "Armenia"
+msgstr "Armenien"
+
+#: .\onboarding\countries.py:19
+msgid "Angola"
+msgstr "Angola"
+
+#: .\onboarding\countries.py:20
+msgid "Antarctica"
+msgstr "Antarktis"
+
+#: .\onboarding\countries.py:21
+msgid "Argentina"
+msgstr "Argentinien"
+
+#: .\onboarding\countries.py:22
+msgid "American Samoa"
+msgstr "Amerikanisch-Samoa"
+
+#: .\onboarding\countries.py:23
+msgid "Austria"
+msgstr "Österreich"
+
+#: .\onboarding\countries.py:24
+msgid "Australia"
+msgstr "Australien"
+
+#: .\onboarding\countries.py:25
+msgid "Aruba"
+msgstr "Aruba"
+
+#: .\onboarding\countries.py:26
+msgid "Åland Islands"
+msgstr "Ålandinseln"
+
+#: .\onboarding\countries.py:27
+msgid "Azerbaijan"
+msgstr "Aserbaidschan"
+
+#: .\onboarding\countries.py:28
+msgid "Bosnia and Herzegovina"
+msgstr "Bosnien und Herzegowina"
+
+#: .\onboarding\countries.py:29
+msgid "Barbados"
+msgstr "Barbados"
+
+#: .\onboarding\countries.py:30
+msgid "Bangladesh"
+msgstr "Bangladesch"
+
+#: .\onboarding\countries.py:31
+msgid "Belgium"
+msgstr "Belgien"
+
+#: .\onboarding\countries.py:32
+msgid "Burkina Faso"
+msgstr "Burkina Faso"
+
+#: .\onboarding\countries.py:33
+msgid "Bulgaria"
+msgstr "Bulgarien"
+
+#: .\onboarding\countries.py:34
+msgid "Bahrain"
+msgstr "Bahrain"
+
+#: .\onboarding\countries.py:35
+msgid "Burundi"
+msgstr "Burundi"
+
+#: .\onboarding\countries.py:36
+msgid "Benin"
+msgstr "Benin"
+
+#: .\onboarding\countries.py:37
+msgid "Saint Barthélemy"
+msgstr "St. Barthélemy"
+
+#: .\onboarding\countries.py:38
+msgid "Bermuda"
+msgstr "Bermuda"
+
+#: .\onboarding\countries.py:39
+msgid "Brunei"
+msgstr "Brunei Darussalam"
+
+#: .\onboarding\countries.py:40
+msgid "Bolivia"
+msgstr "Bolivien"
+
+#: .\onboarding\countries.py:41
+msgid "Bonaire, Sint Eustatius and Saba"
+msgstr "Karibische Niederlande"
+
+#: .\onboarding\countries.py:42
+msgid "Brazil"
+msgstr "Brasilien"
+
+#: .\onboarding\countries.py:43
+msgid "Bahamas (The)"
+msgstr "Bahamas"
+
+#: .\onboarding\countries.py:44
+msgid "Bhutan"
+msgstr "Bhutan"
+
+#: .\onboarding\countries.py:45
+msgid "Bouvet Island"
+msgstr "Bouvetinsel"
+
+#: .\onboarding\countries.py:46
+msgid "Botswana"
+msgstr "Botsuana"
+
+#: .\onboarding\countries.py:47
+msgid "Belarus"
+msgstr "Belarus"
+
+#: .\onboarding\countries.py:48
+msgid "Belize"
+msgstr "Belize"
+
+#: .\onboarding\countries.py:49
+msgid "Canada"
+msgstr "Kanada"
+
+#: .\onboarding\countries.py:50
+msgid "Cocos (Keeling) Islands"
+msgstr "Kokosinseln"
+
+#: .\onboarding\countries.py:51
+msgid "Democratic Republic of the Congo"
+msgstr "Kongo-Kinshasa"
+
+#: .\onboarding\countries.py:52
+msgid "Central African Republic"
+msgstr "Zentralafrikanische Republik"
+
+#: .\onboarding\countries.py:53
+msgid "Congo"
+msgstr "Kongo-Brazzaville"
+
+#: .\onboarding\countries.py:54
+msgid "Switzerland"
+msgstr "Schweiz"
+
+#: .\onboarding\countries.py:55
+msgid "Côte d'Ivoire"
+msgstr "Côte d’Ivoire"
+
+#: .\onboarding\countries.py:56
+msgid "Cook Islands"
+msgstr "Cookinseln"
+
+#: .\onboarding\countries.py:57
+msgid "Chile"
+msgstr "Chile"
+
+#: .\onboarding\countries.py:58
+msgid "Cameroon"
+msgstr "Kamerun"
+
+#: .\onboarding\countries.py:59
+msgid "China"
+msgstr "China"
+
+#: .\onboarding\countries.py:60
+msgid "Colombia"
+msgstr "Kolumbien"
+
+#: .\onboarding\countries.py:61
+msgid "Costa Rica"
+msgstr "Costa Rica"
+
+#: .\onboarding\countries.py:62
+msgid "Cuba"
+msgstr "Kuba"
+
+#: .\onboarding\countries.py:63
+msgid "Cabo Verde"
+msgstr "Cabo Verde"
+
+#: .\onboarding\countries.py:64
+msgid "Curaçao"
+msgstr "Curaçao"
+
+#: .\onboarding\countries.py:65
+msgid "Christmas Island"
+msgstr "Weihnachtsinsel"
+
+#: .\onboarding\countries.py:66
+msgid "Cyprus"
+msgstr "Zypern"
+
+#: .\onboarding\countries.py:67
+msgid "Czechia"
+msgstr "Tschechien"
+
+#: .\onboarding\countries.py:68
+msgid "Germany"
+msgstr "Deutschland"
+
+#: .\onboarding\countries.py:69
+msgid "Djibouti"
+msgstr "Dschibuti"
+
+#: .\onboarding\countries.py:70
+msgid "Denmark"
+msgstr "Dänemark"
+
+#: .\onboarding\countries.py:71
+msgid "Dominica"
+msgstr "Dominica"
+
+#: .\onboarding\countries.py:72
+msgid "Dominican Republic"
+msgstr "Dominikanische Republik"
+
+#: .\onboarding\countries.py:73
+msgid "Algeria"
+msgstr "Algerien"
+
+#: .\onboarding\countries.py:74
+msgid "Ecuador"
+msgstr "Ecuador"
+
+#: .\onboarding\countries.py:75
+msgid "Estonia"
+msgstr "Estland"
+
+#: .\onboarding\countries.py:76
+msgid "Egypt"
+msgstr "Ägypten"
+
+#: .\onboarding\countries.py:77
+msgid "Western Sahara"
+msgstr "Westsahara"
+
+#: .\onboarding\countries.py:78
+msgid "Eritrea"
+msgstr "Eritrea"
+
+#: .\onboarding\countries.py:79
+msgid "Spain"
+msgstr "Spanien"
+
+#: .\onboarding\countries.py:80
+msgid "Ethiopia"
+msgstr "Äthiopien"
+
+#: .\onboarding\countries.py:81
+msgid "Finland"
+msgstr "Finnland"
+
+#: .\onboarding\countries.py:82
+msgid "Fiji"
+msgstr "Fidschi"
+
+#: .\onboarding\countries.py:83
+msgid "Falkland Islands (Malvinas)"
+msgstr "Falklandinseln"
+
+#: .\onboarding\countries.py:84
+msgid "Micronesia"
+msgstr "Mikronesien"
+
+#: .\onboarding\countries.py:85
+msgid "Faroe Islands"
+msgstr "Färöer"
+
+#: .\onboarding\countries.py:86
+msgid "France"
+msgstr "Frankreich"
+
+#: .\onboarding\countries.py:87
+msgid "Gabon"
+msgstr "Gabun"
+
+#: .\onboarding\countries.py:88
+msgid "United Kingdom"
+msgstr "Vereinigtes Königreich"
+
+#: .\onboarding\countries.py:89
+msgid "Grenada"
+msgstr "Grenada"
+
+#: .\onboarding\countries.py:90
+msgid "Georgia"
+msgstr "Georgien"
+
+#: .\onboarding\countries.py:91
+msgid "French Guiana"
+msgstr "Französisch-Guayana"
+
+#: .\onboarding\countries.py:92
+msgid "Guernsey"
+msgstr "Guernsey"
+
+#: .\onboarding\countries.py:93
+msgid "Ghana"
+msgstr "Ghana"
+
+#: .\onboarding\countries.py:94
+msgid "Gibraltar"
+msgstr "Gibraltar"
+
+#: .\onboarding\countries.py:95
+msgid "Greenland"
+msgstr "Grönland"
+
+#: .\onboarding\countries.py:96
+msgid "Gambia"
+msgstr "Gambia"
+
+#: .\onboarding\countries.py:97
+msgid "Guinea"
+msgstr "Guinea"
+
+#: .\onboarding\countries.py:98
+msgid "Guadeloupe"
+msgstr "Guadeloupe"
+
+#: .\onboarding\countries.py:99
+msgid "Equatorial Guinea"
+msgstr "Äquatorialguinea"
+
+#: .\onboarding\countries.py:100
+msgid "Greece"
+msgstr "Griechenland"
+
+#: .\onboarding\countries.py:101
+msgid "South Georgia"
+msgstr "Südgeorgien und die Südlichen Sandwichinseln"
+
+#: .\onboarding\countries.py:102
+msgid "Guatemala"
+msgstr "Guatemala"
+
+#: .\onboarding\countries.py:103
+msgid "Guam"
+msgstr "Guam"
+
+#: .\onboarding\countries.py:104
+msgid "Guinea-Bissau"
+msgstr "Guinea-Bissau"
+
+#: .\onboarding\countries.py:105
+msgid "Guyana"
+msgstr "Guyana"
+
+#: .\onboarding\countries.py:106
+msgid "Hong Kong"
+msgstr "Sonderverwaltungsregion Hongkong"
+
+#: .\onboarding\countries.py:107
+msgid "Heard Island and McDonald Islands"
+msgstr "Heard und McDonaldinseln"
+
+#: .\onboarding\countries.py:108
+msgid "Honduras"
+msgstr "Honduras"
+
+#: .\onboarding\countries.py:109
+msgid "Croatia"
+msgstr "Kroatien"
+
+#: .\onboarding\countries.py:110
+msgid "Haiti"
+msgstr "Haiti"
+
+#: .\onboarding\countries.py:111
+msgid "Hungary"
+msgstr "Ungarn"
+
+#: .\onboarding\countries.py:112
+msgid "Indonesia"
+msgstr "Indonesien"
+
+#: .\onboarding\countries.py:113
+msgid "Ireland"
+msgstr "Irland"
+
+#: .\onboarding\countries.py:114
+msgid "Israel"
+msgstr "Israel"
+
+#: .\onboarding\countries.py:115
+msgid "Isle of Man"
+msgstr "Isle of Man"
+
+#: .\onboarding\countries.py:116
+msgid "India"
+msgstr "Indien"
+
+#: .\onboarding\countries.py:117
+msgid "British Indian Ocean Territory"
+msgstr "Britisches Territorium im Indischen Ozean"
+
+#: .\onboarding\countries.py:118
+msgid "Iraq"
+msgstr "Irak"
+
+#: .\onboarding\countries.py:119
+msgid "Iran"
+msgstr "Iran"
+
+#: .\onboarding\countries.py:120
+msgid "Iceland"
+msgstr "Island"
+
+#: .\onboarding\countries.py:121
+msgid "Italy"
+msgstr "Italien"
+
+#: .\onboarding\countries.py:122
+msgid "Jersey"
+msgstr "Jersey"
+
+#: .\onboarding\countries.py:123
+msgid "Jamaica"
+msgstr "Jamaika"
+
+#: .\onboarding\countries.py:124
+msgid "Jordan"
+msgstr "Jordanien"
+
+#: .\onboarding\countries.py:125
+msgid "Japan"
+msgstr "Japan"
+
+#: .\onboarding\countries.py:126
+msgid "Kenya"
+msgstr "Kenia"
+
+#: .\onboarding\countries.py:127
+msgid "Kyrgyzstan"
+msgstr "Kirgisistan"
+
+#: .\onboarding\countries.py:128
+msgid "Cambodia"
+msgstr "Kambodscha"
+
+#: .\onboarding\countries.py:129
+msgid "Kiribati"
+msgstr "Kiribati"
+
+#: .\onboarding\countries.py:130
+msgid "Comoros"
+msgstr "Komoren"
+
+#: .\onboarding\countries.py:131
+msgid "Saint Kitts and Nevis"
+msgstr "St. Kitts und Nevis"
+
+#: .\onboarding\countries.py:132
+msgid "North Korea"
+msgstr "Nordkorea"
+
+#: .\onboarding\countries.py:133
+msgid "South Korea"
+msgstr "Südkorea"
+
+#: .\onboarding\countries.py:134
+msgid "Kuwait"
+msgstr "Kuwait"
+
+#: .\onboarding\countries.py:135
+msgid "Cayman Islands"
+msgstr "Kaimaninseln"
+
+#: .\onboarding\countries.py:136
+msgid "Kazakhstan"
+msgstr "Kasachstan"
+
+#: .\onboarding\countries.py:137
+msgid "Laos"
+msgstr "Laos"
+
+#: .\onboarding\countries.py:138
+msgid "Lebanon"
+msgstr "Libanon"
+
+#: .\onboarding\countries.py:139
+msgid "Saint Lucia"
+msgstr "St. Lucia"
+
+#: .\onboarding\countries.py:140
+msgid "Liechtenstein"
+msgstr "Liechtenstein"
+
+#: .\onboarding\countries.py:141
+msgid "Sri Lanka"
+msgstr "Sri Lanka"
+
+#: .\onboarding\countries.py:142
+msgid "Liberia"
+msgstr "Liberia"
+
+#: .\onboarding\countries.py:143
+msgid "Lesotho"
+msgstr "Lesotho"
+
+#: .\onboarding\countries.py:144
+msgid "Lithuania"
+msgstr "Litauen"
+
+#: .\onboarding\countries.py:145
+msgid "Luxembourg"
+msgstr "Luxemburg"
+
+#: .\onboarding\countries.py:146
+msgid "Latvia"
+msgstr "Lettland"
+
+#: .\onboarding\countries.py:147
+msgid "Libya"
+msgstr "Libyen"
+
+#: .\onboarding\countries.py:148
+msgid "Morocco"
+msgstr "Marokko"
+
+#: .\onboarding\countries.py:149
+msgid "Monaco"
+msgstr "Monaco"
+
+#: .\onboarding\countries.py:150
+msgid "Moldova"
+msgstr "Republik Moldau"
+
+#: .\onboarding\countries.py:151
+msgid "Montenegro"
+msgstr "Montenegro"
+
+#: .\onboarding\countries.py:152
+msgid "Saint Martin (French part)"
+msgstr "St. Martin"
+
+#: .\onboarding\countries.py:153
+msgid "Madagascar"
+msgstr "Madagaskar"
+
+#: .\onboarding\countries.py:154
+msgid "Marshall Islands"
+msgstr "Marshallinseln"
+
+#: .\onboarding\countries.py:155
+msgid "North Macedonia"
+msgstr "Nordmazedonien"
+
+#: .\onboarding\countries.py:156
+msgid "Mali"
+msgstr "Mali"
+
+#: .\onboarding\countries.py:157
+msgid "Myanmar"
+msgstr "Myanmar"
+
+#: .\onboarding\countries.py:158
+msgid "Mongolia"
+msgstr "Mongolei"
+
+#: .\onboarding\countries.py:159
+msgid "Macao"
+msgstr "Sonderverwaltungsregion Macau"
+
+#: .\onboarding\countries.py:160
+msgid "Northern Mariana Islands"
+msgstr "Nördliche Marianen"
+
+#: .\onboarding\countries.py:161
+msgid "Martinique"
+msgstr "Martinique"
+
+#: .\onboarding\countries.py:162
+msgid "Mauritania"
+msgstr "Mauretanien"
+
+#: .\onboarding\countries.py:163
+msgid "Montserrat"
+msgstr "Montserrat"
+
+#: .\onboarding\countries.py:164
+msgid "Malta"
+msgstr "Malta"
+
+#: .\onboarding\countries.py:165
+msgid "Mauritius"
+msgstr "Mauritius"
+
+#: .\onboarding\countries.py:166
+msgid "Maldives"
+msgstr "Malediven"
+
+#: .\onboarding\countries.py:167
+msgid "Malawi"
+msgstr "Malawi"
+
+#: .\onboarding\countries.py:168
+msgid "Mexico"
+msgstr "Mexiko"
+
+#: .\onboarding\countries.py:169
+msgid "Malaysia"
+msgstr "Malaysia"
+
+#: .\onboarding\countries.py:170
+msgid "Mozambique"
+msgstr "Mosambik"
+
+#: .\onboarding\countries.py:171
+msgid "Namibia"
+msgstr "Namibia"
+
+#: .\onboarding\countries.py:172
+msgid "New Caledonia"
+msgstr "Neukaledonien"
+
+#: .\onboarding\countries.py:173
+msgid "Niger"
+msgstr "Niger"
+
+#: .\onboarding\countries.py:174
+msgid "Norfolk Island"
+msgstr "Norfolkinsel"
+
+#: .\onboarding\countries.py:175
+msgid "Nigeria"
+msgstr "Nigeria"
+
+#: .\onboarding\countries.py:176
+msgid "Nicaragua"
+msgstr "Nicaragua"
+
+#: .\onboarding\countries.py:177
+msgid "Netherlands"
+msgstr "Niederlande"
+
+#: .\onboarding\countries.py:178
+msgid "Norway"
+msgstr "Norwegen"
+
+#: .\onboarding\countries.py:179
+msgid "Nepal"
+msgstr "Nepal"
+
+#: .\onboarding\countries.py:180
+msgid "Naoero"
+msgstr "Nauru"
+
+#: .\onboarding\countries.py:181
+msgid "Niue"
+msgstr "Niue"
+
+#: .\onboarding\countries.py:182
+msgid "New Zealand"
+msgstr "Neuseeland"
+
+#: .\onboarding\countries.py:183
+msgid "Oman"
+msgstr "Oman"
+
+#: .\onboarding\countries.py:184
+msgid "Panama"
+msgstr "Panama"
+
+#: .\onboarding\countries.py:185
+msgid "Peru"
+msgstr "Peru"
+
+#: .\onboarding\countries.py:186
+msgid "French Polynesia"
+msgstr "Französisch-Polynesien"
+
+#: .\onboarding\countries.py:187
+msgid "Papua New Guinea"
+msgstr "Papua-Neuguinea"
+
+#: .\onboarding\countries.py:188
+msgid "Philippines"
+msgstr "Philippinen"
+
+#: .\onboarding\countries.py:189
+msgid "Pakistan"
+msgstr "Pakistan"
+
+#: .\onboarding\countries.py:190
+msgid "Poland"
+msgstr "Polen"
+
+#: .\onboarding\countries.py:191
+msgid "Saint Pierre and Miquelon"
+msgstr "St. Pierre und Miquelon"
+
+#: .\onboarding\countries.py:192
+msgid "Pitcairn"
+msgstr "Pitcairninseln"
+
+#: .\onboarding\countries.py:193
+msgid "Puerto Rico"
+msgstr "Puerto Rico"
+
+#: .\onboarding\countries.py:194
+msgid "Palestine"
+msgstr "Palästinensische Autonomiegebiete"
+
+#: .\onboarding\countries.py:195
+msgid "Portugal"
+msgstr "Portugal"
+
+#: .\onboarding\countries.py:196
+msgid "Palau"
+msgstr "Palau"
+
+#: .\onboarding\countries.py:197
+msgid "Paraguay"
+msgstr "Paraguay"
+
+#: .\onboarding\countries.py:198
+msgid "Qatar"
+msgstr "Katar"
+
+#: .\onboarding\countries.py:199
+msgid "Réunion"
+msgstr "Réunion"
+
+#: .\onboarding\countries.py:200
+msgid "Romania"
+msgstr "Rumänien"
+
+#: .\onboarding\countries.py:201
+msgid "Serbia"
+msgstr "Serbien"
+
+#: .\onboarding\countries.py:202
+msgid "Russia"
+msgstr "Russland"
+
+#: .\onboarding\countries.py:203
+msgid "Rwanda"
+msgstr "Ruanda"
+
+#: .\onboarding\countries.py:204
+msgid "Saudi Arabia"
+msgstr "Saudi-Arabien"
+
+#: .\onboarding\countries.py:205
+msgid "Solomon Islands"
+msgstr "Salomonen"
+
+#: .\onboarding\countries.py:206
+msgid "Seychelles"
+msgstr "Seychellen"
+
+#: .\onboarding\countries.py:207
+msgid "Sudan"
+msgstr "Sudan"
+
+#: .\onboarding\countries.py:208
+msgid "Sweden"
+msgstr "Schweden"
+
+#: .\onboarding\countries.py:209
+msgid "Singapore"
+msgstr "Singapur"
+
+#: .\onboarding\countries.py:210
+msgid "Saint Helena"
+msgstr "St. Helena"
+
+#: .\onboarding\countries.py:211
+msgid "Slovenia"
+msgstr "Slowenien"
+
+#: .\onboarding\countries.py:212
+msgid "Svalbard and Jan Mayen"
+msgstr "Spitzbergen und Jan Mayen"
+
+#: .\onboarding\countries.py:213
+msgid "Slovakia"
+msgstr "Slowakei"
+
+#: .\onboarding\countries.py:214
+msgid "Sierra Leone"
+msgstr "Sierra Leone"
+
+#: .\onboarding\countries.py:215
+msgid "San Marino"
+msgstr "San Marino"
+
+#: .\onboarding\countries.py:216
+msgid "Senegal"
+msgstr "Senegal"
+
+#: .\onboarding\countries.py:217
+msgid "Somalia"
+msgstr "Somalia"
+
+#: .\onboarding\countries.py:218
+msgid "Suriname"
+msgstr "Suriname"
+
+#: .\onboarding\countries.py:219
+msgid "South Sudan"
+msgstr "Südsudan"
+
+#: .\onboarding\countries.py:220
+msgid "Sao Tome and Principe"
+msgstr "São Tomé und Príncipe"
+
+#: .\onboarding\countries.py:221
+msgid "El Salvador"
+msgstr "El Salvador"
+
+#: .\onboarding\countries.py:222
+msgid "Sint Maarten (Dutch part)"
+msgstr "Sint Maarten"
+
+#: .\onboarding\countries.py:223
+msgid "Syria"
+msgstr "Syrien"
+
+#: .\onboarding\countries.py:224
+msgid "Eswatini"
+msgstr "Eswatini"
+
+#: .\onboarding\countries.py:225
+msgid "Turks and Caicos Islands"
+msgstr "Turks- und Caicosinseln"
+
+#: .\onboarding\countries.py:226
+msgid "Chad"
+msgstr "Tschad"
+
+#: .\onboarding\countries.py:227
+msgid "French Southern Territories"
+msgstr "Französische Süd- und Antarktisgebiete"
+
+#: .\onboarding\countries.py:228
+msgid "Togo"
+msgstr "Togo"
+
+#: .\onboarding\countries.py:229
+msgid "Thailand"
+msgstr "Thailand"
+
+#: .\onboarding\countries.py:230
+msgid "Tajikistan"
+msgstr "Tadschikistan"
+
+#: .\onboarding\countries.py:231
+msgid "Tokelau"
+msgstr "Tokelau"
+
+#: .\onboarding\countries.py:232
+msgid "Timor-Leste"
+msgstr "Timor-Leste"
+
+#: .\onboarding\countries.py:233
+msgid "Turkmenistan"
+msgstr "Turkmenistan"
+
+#: .\onboarding\countries.py:234
+msgid "Tunisia"
+msgstr "Tunesien"
+
+#: .\onboarding\countries.py:235
+msgid "Tonga"
+msgstr "Tonga"
+
+#: .\onboarding\countries.py:236
+msgid "Türkiye"
+msgstr "Türkei"
+
+#: .\onboarding\countries.py:237
+msgid "Trinidad and Tobago"
+msgstr "Trinidad und Tobago"
+
+#: .\onboarding\countries.py:238
+msgid "Tuvalu"
+msgstr "Tuvalu"
+
+#: .\onboarding\countries.py:239
+msgid "Taiwan"
+msgstr "Taiwan"
+
+#: .\onboarding\countries.py:240
+msgid "Tanzania"
+msgstr "Tansania"
+
+#: .\onboarding\countries.py:241
+msgid "Ukraine"
+msgstr "Ukraine"
+
+#: .\onboarding\countries.py:242
+msgid "Uganda"
+msgstr "Uganda"
+
+#: .\onboarding\countries.py:243
+msgid "United States Minor Outlying Islands"
+msgstr "Amerikanische Überseeinseln"
+
+#: .\onboarding\countries.py:244
+msgid "United States of America"
+msgstr "Vereinigte Staaten"
+
+#: .\onboarding\countries.py:245
+msgid "Uruguay"
+msgstr "Uruguay"
+
+#: .\onboarding\countries.py:246
+msgid "Uzbekistan"
+msgstr "Usbekistan"
+
+#: .\onboarding\countries.py:247
+msgid "Vatican City"
+msgstr "Vatikanstadt"
+
+#: .\onboarding\countries.py:248
+msgid "Saint Vincent and the Grenadines"
+msgstr "St. Vincent und die Grenadinen"
+
+#: .\onboarding\countries.py:249
+msgid "Venezuela"
+msgstr "Venezuela"
+
+#: .\onboarding\countries.py:250
+msgid "Virgin Islands (British)"
+msgstr "Britische Jungferninseln"
+
+#: .\onboarding\countries.py:251
+msgid "Virgin Islands (U.S.)"
+msgstr "Amerikanische Jungferninseln"
+
+#: .\onboarding\countries.py:252
+msgid "Vietnam"
+msgstr "Vietnam"
+
+#: .\onboarding\countries.py:253
+msgid "Vanuatu"
+msgstr "Vanuatu"
+
+#: .\onboarding\countries.py:254
+msgid "Wallis and Futuna"
+msgstr "Wallis und Futuna"
+
+#: .\onboarding\countries.py:255
+msgid "Samoa"
+msgstr "Samoa"
+
+#: .\onboarding\countries.py:256
+msgid "Yemen"
+msgstr "Jemen"
+
+#: .\onboarding\countries.py:257
+msgid "Mayotte"
+msgstr "Mayotte"
+
+#: .\onboarding\countries.py:258
+msgid "South Africa"
+msgstr "Südafrika"
+
+#: .\onboarding\countries.py:259
+msgid "Zambia"
+msgstr "Sambia"
+
+#: .\onboarding\countries.py:260
+msgid "Zimbabwe"
+msgstr "Simbabwe"
+
+#: .\onboarding\expected.py:100
 msgid "Your details, on the onboarding form"
 msgstr "Ihre Angaben im Onboarding-Formular"
 
-#: .\onboarding\expected.py:88
+#: .\onboarding\expected.py:101
 msgid "Your documents, as a reply to our email"
 msgstr "Ihre Dokumente, als Antwort auf unsere E-Mail"
 
-#: .\onboarding\expected.py:108 .\onboarding\vendor_forms.py:283
+#: .\onboarding\expected.py:121 .\onboarding\vendor_forms.py:283
 #, python-format
 msgid "New expiry date of your %(doc)s"
 msgstr "Neues Ablaufdatum: %(doc)s"
 
-#: .\onboarding\expected.py:110
+#: .\onboarding\expected.py:123
 #, python-format
 msgid "Your new %(doc)s, as a reply to our email"
 msgstr "Neue Datei (%(doc)s), als Antwort auf unsere E-Mail"
@@ -44,7 +1040,7 @@ msgid "Fix the flagged items"
 msgstr "Markierte Punkte korrigieren"
 
 #: .\onboarding\followup.py:127 .\onboarding\outcomes.py:71
-#: .\onboarding\views.py:80 .\onboarding\views.py:212
+#: .\onboarding\views.py:80 .\onboarding\views.py:216
 #: .\templates\email\reminder.html:30 .\templates\email\reminder.txt:21
 #: .\templates\email\renewal.html:18 .\templates\email\renewal.txt:14
 #: .\templates\vendor\form_done.html:33
@@ -514,166 +1510,166 @@ msgstr "Geben Sie ein Datum nach dem aktuellen Ablaufdatum und nach heute ein."
 msgid "Fix the flagged fields"
 msgstr "Markierte Felder korrigieren"
 
-#: .\onboarding\views.py:256
+#: .\onboarding\views.py:260
 msgid "Correction received."
 msgstr "Korrektur erhalten."
 
-#: .\onboarding\views.py:283
+#: .\onboarding\views.py:287
 msgid "Resubmission received."
 msgstr "Neueinreichung erhalten."
 
-#: .\onboarding\views.py:311
+#: .\onboarding\views.py:315
 msgid "Granted. The whole form is open: change what you need, then submit."
 msgstr "Freigegeben. Das ganze Formular ist offen: Ändern Sie, was nötig ist, und senden Sie es dann ab."
 
-#: .\onboarding\views.py:345
+#: .\onboarding\views.py:349
 msgid "New expiry date saved."
 msgstr "Neues Ablaufdatum gespeichert."
 
-#: .\onboarding\views.py:357
+#: .\onboarding\views.py:361
 msgid "Every stage ran again."
 msgstr "Alle Stufen wurden erneut ausgeführt."
 
-#: .\onboarding\views.py:358
+#: .\onboarding\views.py:362
 msgid "Every check runs again once everything on your list is in."
 msgstr "Alle Prüfungen laufen erneut, sobald alles auf Ihrer Liste da ist."
 
-#: .\onboarding\views.py:371
+#: .\onboarding\views.py:375
 msgid "Waiting for your details and documents."
 msgstr "Wir warten auf Ihre Angaben und Dokumente."
 
-#: .\onboarding\views.py:372
+#: .\onboarding\views.py:376
 msgid "Details in. Waiting for your documents."
 msgstr "Angaben erhalten. Wir warten auf Ihre Dokumente."
 
-#: .\onboarding\views.py:373
+#: .\onboarding\views.py:377
 msgid "A few things need fixing. They're listed below, and we've emailed you a link to fix them."
 msgstr "Einige Punkte müssen korrigiert werden. Sie stehen unten, und wir haben Ihnen einen Link zur Korrektur gemailt."
 
-#: .\onboarding\views.py:374
+#: .\onboarding\views.py:378
 msgid "Our team is checking a few details. Nothing is needed from you."
 msgstr "Unser Team prüft einige Angaben. Sie müssen nichts tun."
 
-#: .\onboarding\views.py:375
+#: .\onboarding\views.py:379
 msgid "Approved. Every check passed."
 msgstr "Genehmigt. Alle Prüfungen bestanden."
 
-#: .\onboarding\views.py:376
+#: .\onboarding\views.py:380
 msgid "We can't onboard this vendor. We've emailed you."
 msgstr "Wir können diesen Lieferanten nicht aufnehmen. Wir haben Ihnen eine E-Mail geschickt."
 
-#: .\onboarding\views.py:377
+#: .\onboarding\views.py:381
 msgid "Closed: we didn't hear back in time."
 msgstr "Geschlossen: Wir haben nicht rechtzeitig von Ihnen gehört."
 
-#: .\onboarding\views.py:380
+#: .\onboarding\views.py:384
 msgid "Approved. A document is due for renewal: enter its new expiry date and reply to our email with the new file."
 msgstr "Genehmigt. Ein Dokument muss erneuert werden: Geben Sie das neue Ablaufdatum ein und senden Sie die neue Datei als Antwort auf unsere E-Mail."
 
-#: .\onboarding\views.py:384
+#: .\onboarding\views.py:388
 msgid "Intake"
 msgstr "Eingang"
 
-#: .\onboarding\views.py:384
+#: .\onboarding\views.py:388
 msgid "Completeness"
 msgstr "Vollständigkeit"
 
-#: .\onboarding\views.py:384
+#: .\onboarding\views.py:388
 msgid "Format"
 msgstr "Format"
 
-#: .\onboarding\views.py:385
+#: .\onboarding\views.py:389
 msgid "Cross-field"
 msgstr "Abgleich"
 
-#: .\onboarding\views.py:385 .\templates\vendor\form.html:97
+#: .\onboarding\views.py:389 .\templates\vendor\form.html:97
 msgid "Documents"
 msgstr "Dokumente"
 
-#: .\onboarding\views.py:385
+#: .\onboarding\views.py:389
 msgid "Risk"
 msgstr "Risiko"
 
-#: .\onboarding\views.py:398
+#: .\onboarding\views.py:402
 msgid "Passed"
 msgstr "Bestanden"
 
-#: .\onboarding\views.py:398
+#: .\onboarding\views.py:402
 msgid "Fix"
 msgstr "Korrigieren"
 
-#: .\onboarding\views.py:399
+#: .\onboarding\views.py:403
 msgid "Checked"
 msgstr "Geprüft"
 
-#: .\onboarding\views.py:399 .\onboarding\views.py:426
+#: .\onboarding\views.py:403 .\onboarding\views.py:430
 #: .\templates\vendor\status.html:43
 msgid "Waiting"
 msgstr "Wartet"
 
-#: .\onboarding\views.py:404
+#: .\onboarding\views.py:408
 msgid "No checks at this stage yet."
 msgstr "Noch keine Prüfungen in dieser Stufe."
 
-#: .\onboarding\views.py:407
+#: .\onboarding\views.py:411
 msgid "Waiting for your form."
 msgstr "Wartet auf Ihr Formular."
 
-#: .\onboarding\views.py:408
+#: .\onboarding\views.py:412
 msgid "Runs when your documents arrive."
 msgstr "Läuft, sobald Ihre Dokumente eintreffen."
 
-#: .\onboarding\views.py:408
+#: .\onboarding\views.py:412
 msgid "Waiting."
 msgstr "Wartet."
 
-#: .\onboarding\views.py:410
+#: .\onboarding\views.py:414
 msgid "Checked."
 msgstr "Geprüft."
 
-#: .\onboarding\views.py:414
+#: .\onboarding\views.py:418
 msgid "Passed."
 msgstr "Bestanden."
 
-#: .\onboarding\views.py:424
+#: .\onboarding\views.py:428
 msgid "Decision"
 msgstr "Entscheidung"
 
-#: .\onboarding\views.py:427
+#: .\onboarding\views.py:431
 msgid "Decided once your details and documents are in."
 msgstr "Wird entschieden, sobald Ihre Angaben und Dokumente da sind."
 
-#: .\onboarding\views.py:441
+#: .\onboarding\views.py:445
 msgid "We couldn't check for new email just now. Try again in a minute."
 msgstr "Wir konnten gerade nicht nach neuen E-Mails sehen. Versuchen Sie es in einer Minute erneut."
 
-#: .\onboarding\views.py:446
+#: .\onboarding\views.py:450
 msgid "New email received."
 msgstr "Neue E-Mail erhalten."
 
-#: .\onboarding\views.py:502
+#: .\onboarding\views.py:506
 msgid "That question is already answered or has expired."
 msgstr "Diese Frage ist schon beantwortet oder abgelaufen."
 
-#: .\onboarding\views.py:506
+#: .\onboarding\views.py:510
 #, python-format
 msgid "Thanks. The files from %(sender)s are now with your documents."
 msgstr "Danke. Die Dateien von %(sender)s gehören jetzt zu Ihren Dokumenten."
 
-#: .\onboarding\views.py:509
+#: .\onboarding\views.py:513
 #, python-format
 msgid "Thanks for telling us. We won't use the files from %(sender)s, and our team will check your onboarding."
 msgstr "Danke für den Hinweis. Wir verwenden die Dateien von %(sender)s nicht, und unser Team prüft Ihr Onboarding."
 
-#: .\onboarding\views.py:545
+#: .\onboarding\views.py:549
 msgid "Your onboarding is finished, so documents can't change now."
 msgstr "Ihr Onboarding ist abgeschlossen, daher können Dokumente nicht mehr geändert werden."
 
-#: .\onboarding\views.py:548
+#: .\onboarding\views.py:552
 msgid "No document type changed."
 msgstr "Keine Dokumentart geändert."
 
-#: .\onboarding\views.py:550
+#: .\onboarding\views.py:554
 msgid "Document types saved."
 msgstr "Dokumentarten gespeichert."
 

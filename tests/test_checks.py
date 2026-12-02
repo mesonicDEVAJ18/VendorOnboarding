@@ -216,3 +216,11 @@ def test_an_account_abroad_goes_to_review(vendor):
     assert result.outcome == Outcome.REVIEW and result.vendor_message == ""
     assert result.evidence == {"bank_country": "DE", "registered_in": "AT"}
     assert vendor.status == S.UNDER_REVIEW
+
+
+def test_internal_notes_name_countries_in_english_whatever_the_vendor_language(vendor):
+    vendor.language = "hi"
+    vendor.save(update_fields=["language"])
+    values = samples.german_gmbh(country="AT", state_region="Wien")
+    result = run(vendor, values, samples.GENERIC_DOCUMENTS)["CROSS_BANK_ABROAD"]
+    assert "(Germany)" in result.internal_note and "(Austria)" in result.internal_note

@@ -299,7 +299,7 @@ DEPENDENCIES = [
     ("List sources", "US Treasury (OFAC), Ministry of Home Affairs (banned organisations), Razorpay IFSC releases (RBI data)", "Read only by the daily job; a failure keeps the last good version"),
     ("Python", "Django 5.2, psycopg 3, dj-database-url, django-countries, google-api-python-client, google-auth, gunicorn, whitenoise, python-dotenv, pypdf, pypdfium2", "Pinned in uv.lock; Python 3.12"),
     ("OCR", "Tesseract (LSTM, <code>eng</code>), version pinned in the image", "Local; no network"),
-    ("Development", "uv, pytest + pytest-django, google-auth-oauthlib (Gmail authorisation), GNU gettext and polib (translations, outside the project), headless Chrome (this document)", "Compiled .mo files are committed, so the build needs no gettext"),
+    ("Development", "uv, pytest + pytest-django, google-auth-oauthlib (Gmail authorisation), Babel (CLDR country names in Hindi, Tamil and German), GNU gettext and polib (translations, outside the project), headless Chrome (this document)", "Compiled .mo files are committed, so the build needs no gettext"),
     ("Assets", "Geist and Geist Mono fonts (SIL OFL, self-hosted)", "No CDN"),
 ]
 

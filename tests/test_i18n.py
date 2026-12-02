@@ -119,3 +119,44 @@ def test_team_templates_are_never_translated():
     for path in (Path(settings.BASE_DIR) / "templates" / "team").rglob("*.html"):
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"{%\s*(trans|translate|blocktrans|blocktranslate)\b", text), path.name
+
+
+# --- Country names (issue 7.4) ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize("code", VENDOR_LANGUAGES)
+def test_every_country_the_form_offers_is_translated(code):
+    from django.utils import translation
+    from django_countries import countries
+
+    from onboarding.countries import NAMES
+
+    assert set(NAMES) == {c.code for c in countries}  # countries.py is current (manage.py country_names)
+    msgstrs = {entry["msgid"]: entry.get("msgstr") for entry in catalogue(code)}
+    for country, name in NAMES.items():
+        assert msgstrs.get(name), (code, country, name)
+        if code != "de":  # German spells some names as English does (Afghanistan)
+            assert msgstrs[name] != name, (code, country, name)
+    with translation.override(code):
+        shown = dict(countries)
+    assert shown["IN"] == {"hi": "भारत", "ta": "இந்தியா", "de": "Indien"}[code]
+    assert shown["DE"] == {"hi": "जर्मनी", "ta": "ஜெர்மனி", "de": "Deutschland"}[code]
+
+
+def test_the_vendor_form_lists_countries_in_the_vendor_language():
+    from django.utils import translation
+
+    from onboarding.vendor_forms import VendorForm
+
+    with translation.override("ta"):
+        choices = dict(VendorForm().fields["country"].choices)
+        bank = dict(VendorForm().fields["bank_country"].choices)
+    assert choices["IN"] == "இந்தியா" and bank["GB"] == "யுனைடெட் கிங்டம்"
+
+
+@pytest.mark.parametrize("code, foreign", [("hi", r"[஀-௿]"), ("ta", r"[ऀ-ॿ]")])
+def test_a_catalogue_never_mixes_in_the_other_script(code, foreign):
+    """Hindi has no Tamil letters and Tamil no Devanagari (a slip when writing translations)."""
+    for entry in catalogue(code):
+        for _source, text in translations(entry):
+            assert not re.search(foreign, text), (code, text)
