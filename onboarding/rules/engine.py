@@ -8,11 +8,18 @@ one ``CheckResult`` per check, then decides the status:
 
 Writing a check::
 
-    @check("FORMAT_PAN", Stage.FORMAT, title="PAN format")
+    @check("FORMAT_PAN", Stage.FORMAT, title="PAN format",
+           rule="The PAN is 5 letters, 4 digits, 1 letter; otherwise → fix.",
+           authority="Income Tax Department (PAN structure)", kind="Structure",
+           outcomes=("pass", "na", "fix"), packs=("IN",))
     def format_pan(ctx):
         if ok:
             return passed("PAN is 10 characters in the right pattern.")
         return fix(_("Your PAN should look like ABCDE1234F."), "PAN fails the pattern.", fields=["tax_ids"])
+
+The catalogue fields (#93) say what the check tests and on whose authority; they are shown on
+``/checks/`` and beside every result. ``outcomes`` lists every outcome the check can return, and a
+run fails if it returns another, so the catalogue never drifts from the code.
 
 A check returns a ``Result``. ``vendor_message`` is shown to the vendor (fix items
 only, in their language); ``internal_note`` is for the team. Review and reject
@@ -81,6 +88,17 @@ def reject(note, *, fields=(), **evidence) -> Result:
 # --- Registry ---------------------------------------------------------------------------
 
 
+# What kind of evidence a check rests on (design.pdf §7). A check may combine two ("List / Structure").
+KINDS = {
+    "Structure": "The value is well formed by its issuer's published rules (pattern, check digit, checksum).",
+    "List": "The value is (or isn't) in a list an authority publishes, as of that list's dated version.",
+    "Document": "The value matches what the issuer printed on the vendor's own document, as read.",
+    "Own records": "The value is consistent with this vendor's earlier versions and every other vendor we hold.",
+    "Policy": "The buyer's rule pack: what is required, and which mismatches block or only warn.",
+}
+PACKS = ("IN", "GENERIC")  # rule pack codes (packs.INDIA, packs.GENERIC)
+
+
 @dataclass(frozen=True)
 class Check:
     code: str
@@ -88,18 +106,49 @@ class Check:
     func: object
     title: str
     needs_documents: bool = False
+    # The catalogue (#93): what the check tests, on whose authority, and what it can return.
+    rule: str = ""
+    authority: str = ""
+    kind: str = ""
+    outcomes: tuple = tuple(Outcome.values)
+    packs: tuple = PACKS
+
+    @property
+    def kinds(self) -> list[str]:
+        return [k.strip() for k in self.kind.split("/") if k.strip()]
+
+    @property
+    def fails_with(self) -> list[str]:
+        """The outcomes that stop an approval (fix, review, reject), most severe last."""
+        return [o for o in (Outcome.FIX, Outcome.REVIEW, Outcome.REJECT) if o in self.outcomes]
 
 
 REGISTRY: list[Check] = []
 
 
-def check(code: str, stage: int, *, title: str, needs_documents: bool = False):
-    """Register a check. Codes are unique, UPPER_SNAKE, and never reused for another meaning."""
+def check(code: str, stage: int, *, title: str, rule: str, authority: str, kind: str, outcomes,
+          packs=PACKS, needs_documents: bool = False):
+    """Register a check. Codes are unique, UPPER_SNAKE, and never reused for another meaning.
+
+    ``rule`` is the plain-language rule with what happens when it fails, ``authority`` the
+    authority or source behind it, ``kind`` one of ``KINDS`` (or two, "List / Structure"),
+    ``outcomes`` every outcome it can return and ``packs`` the rule packs it applies to.
+    """
+    outcomes = tuple(outcomes)
+    if not rule or not authority:
+        raise ValueError(f"Check {code} needs a rule and an authority.")
+    if unknown := [k for k in kind.split("/") if k.strip() not in KINDS]:
+        raise ValueError(f"Check {code}: unknown kind {unknown}.")
+    if not outcomes or any(o not in Outcome.values for o in outcomes):
+        raise ValueError(f"Check {code}: outcomes must be among {Outcome.values}.")
+    if not packs or any(p not in PACKS for p in packs):
+        raise ValueError(f"Check {code}: packs must be among {PACKS}.")
 
     def decorator(func):
         if any(existing.code == code for existing in REGISTRY):
             raise ValueError(f"Check {code} is registered twice.")
-        REGISTRY.append(Check(code, int(stage), func, title, needs_documents))
+        REGISTRY.append(Check(code, int(stage), func, title, needs_documents, rule, authority, kind, outcomes,
+                              tuple(packs)))
         return func
 
     return decorator
@@ -294,6 +343,9 @@ def _run_one(registered: Check, ctx: Context) -> CheckResult:
     elapsed = time.perf_counter() - started
     if not isinstance(result, Result) or result.outcome not in Outcome.values:
         raise TypeError(f"Check {registered.code} must return a Result, got {result!r}.")
+    if result.outcome not in registered.outcomes:
+        raise TypeError(f"Check {registered.code} returned {result.outcome!r}, which its catalogue entry doesn't "
+                        f"declare ({', '.join(registered.outcomes)}).")
     return CheckResult.objects.create(
         submission=ctx.submission,
         stage=registered.stage,

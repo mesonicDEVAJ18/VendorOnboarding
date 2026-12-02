@@ -1,0 +1,58 @@
+{% extends "team/base.html" %}
+{% load ui %}
+{% comment %}
+Check catalogue (#93, design.pdf §7, §11): every registered check with its rule, the authority or
+source behind it, its kind, the outcomes it can return and the rule packs it applies to.
+Context: stages [{counter, name, checks: [{check: engine.Check, packs: [names]}]}], total, kinds.
+Each entry is anchored by its code, so step-through and review pages link to /checks/#CODE.
+{% endcomment %}
+
+{% block page_title %}Checks{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="section-head">
+    <div class="stack-8">
+      <span class="label">Check catalogue</span>
+      <h1 class="h2-alt">{{ total }} checks in {{ stages|length }} stages</h1>
+    </div>
+  </div>
+  <p class="secondary">Every verification run executes all of them, in this order. Each returns one of the outcomes listed; a run stops if a check returns any other.</p>
+</section>
+
+{% for stage in stages %}
+<section class="section split-25-75" aria-labelledby="stage-{{ forloop.counter0 }}">
+  <div class="stack-8">
+    <h2 class="label label--lg" id="stage-{{ forloop.counter0 }}">{{ stage.counter }}</h2>
+    <p class="small secondary">{{ stage.checks|length }} check{{ stage.checks|length|pluralize }}</p>
+  </div>
+  <ul class="list">
+    {% for entry in stage.checks %}{% with c=entry.check %}
+    <li class="stack-8 catalogue__check" id="{{ c.code }}">
+      <div class="check-head">
+        <div class="stack-4"><span class="ink">{{ c.title }}</span><span class="mono small secondary">{{ c.code }}</span></div>
+        <span class="chip">{{ c.kind }}</span>
+      </div>
+      <p>{{ c.rule }}</p>
+      <dl class="pairs small">
+        <dt>Authority</dt><dd>{{ c.authority }}</dd>
+        <dt>Outcomes</dt><dd>{% for o in c.outcomes %}<span class="outcome outcome--{{ o }}">{{ o|outcome_label }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}</dd>
+        <dt>Rule packs</dt><dd>{{ entry.packs|join:", " }}</dd>
+        {% if c.needs_documents %}<dt>Runs</dt><dd>Once the vendor's documents are in</dd>{% endif %}
+      </dl>
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+</section>
+{% endfor %}
+
+<section class="section split-25-75" aria-labelledby="kinds-title">
+  <div class="stack-8">
+    <h2 class="label label--lg" id="kinds-title">Kinds</h2>
+    <p class="small secondary">What each check's evidence rests on.</p>
+  </div>
+  <dl class="pairs">
+    {% for kind, meaning in kinds.items %}<dt>{{ kind }}</dt><dd>{{ meaning }}</dd>{% endfor %}
+  </dl>
+</section>
+{% endblock %}

@@ -144,10 +144,13 @@ def test_bad_check_return_rolls_back_the_run(vendor, registry):
     assert not CheckResult.objects.exists() and not AuditEvent.objects.filter(action="pipeline.ran").exists()
 
 
+CATALOGUE = {"rule": "Always passes.", "authority": "Tests", "kind": "Policy", "outcomes": ("pass",)}
+
+
 def test_duplicate_codes_are_refused(registry):
-    engine.check("ONE", Stage.INTAKE, title="One")(lambda ctx: engine.passed())
+    engine.check("ONE", Stage.INTAKE, title="One", **CATALOGUE)(lambda ctx: engine.passed())
     with pytest.raises(ValueError):
-        engine.check("ONE", Stage.FORMAT, title="Again")(lambda ctx: engine.passed())
+        engine.check("ONE", Stage.FORMAT, title="Again", **CATALOGUE)(lambda ctx: engine.passed())
 
 
 def test_handlers_run_after_commit(vendor, registry, monkeypatch, django_capture_on_commit_callbacks):

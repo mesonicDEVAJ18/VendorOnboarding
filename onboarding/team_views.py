@@ -200,7 +200,7 @@ def step_through(request, reference, version):
             registered = engine.get_check(result.code)
             checks.append({
                 "code": result.code, "title": registered.title if registered else result.code,
-                "outcome": result.outcome, "note": result.internal_note, "vendor_message": result.vendor_message,
+                "rule": registered.rule if registered else "", "outcome": result.outcome, "note": result.internal_note, "vendor_message": result.vendor_message,
                 "fields": result.fields, "evidence": _evidence_pairs(result.evidence), "duration_us": result.duration_us,
             })
         ran = {r.code for r in view.results}
@@ -298,6 +298,23 @@ def tracker_view(request):
 def analytics_view(request):
     """Pipeline, speed, problems and telemetry metrics (issue 4.6, design.pdf §10)."""
     return render(request, "team/analytics.html", {"report": analytics.report()})
+
+
+PACK_NAMES = {"IN": "India", "GENERIC": "Other countries"}
+
+
+@team_required
+def check_catalogue(request):
+    """Every check (#93): its stage, rule, authority, kind, possible outcomes and rule packs."""
+    registered = engine.checks()
+    stages = [{
+        "counter": f"{stage.value + 1}/{len(engine.STAGE_ORDER)} {stage.label.upper()}",
+        "name": stage.label,
+        "checks": [{"check": c, "packs": [PACK_NAMES[p] for p in c.packs]} for c in registered if c.stage == stage],
+    } for stage in engine.STAGE_ORDER]
+    return render(request, "team/check_catalogue.html", {
+        "stages": stages, "total": len(registered), "kinds": engine.KINDS,
+    })
 
 
 @team_required
@@ -469,7 +486,7 @@ def flag_view(result) -> dict:
                                 "right": _shown(evidence.pop(f"{name}_after", ""))})
     return {
         "code": result.code, "title": registered.title if registered else result.code, "outcome": result.outcome,
-        "counter": tracker.stage_label(result.stage), "note": result.internal_note,
+        "rule": registered.rule if registered else "", "counter": tracker.stage_label(result.stage), "note": result.internal_note,
         "comparisons": comparisons, "left_heading": left, "right_heading": right,
         "other": _evidence_pairs(evidence),
     }

@@ -20,7 +20,10 @@ from ..packs import CERTIFICATE_TYPES, EDITORS
 RENEWAL_WINDOW = timedelta(days=30)
 
 
-@check("DOC_EXPIRY", Stage.DOCUMENTS, title="Documents in date", needs_documents=True)
+@check("DOC_EXPIRY", Stage.DOCUMENTS, title="Documents in date", needs_documents=True,
+       rule="Every document that needs a date has one on the form and is in date; expired or missing → fix; expiring within 30 days → warn, and the daily job sends the renewal notice.",
+       authority="The issuer (insurer, foreign tax authority), as declared", kind="Policy",
+       outcomes=("pass", "na", "warn", "fix"))
 def doc_expiry(ctx):
     today = ctx.now.date()
     fixes, warnings, notes, fields, evidence = [], [], [], [], {}
@@ -54,7 +57,10 @@ def doc_expiry(ctx):
     return passed(f"Every dated document is valid for 30+ days ({dated}).", **evidence)
 
 
-@check("DOC_REUSED", Stage.DOCUMENTS, title="Each document is its own file", needs_documents=True)
+@check("DOC_REUSED", Stage.DOCUMENTS, title="Each document is its own file", needs_documents=True,
+       rule="Each document type is its own file (SHA-256); one file sent as two types → fix for the later type.",
+       authority="Our own records (SHA-256)", kind="Own records",
+       outcomes=("pass", "na", "fix"))
 def doc_reused(ctx):
     """The same file (SHA-256) sent as two document types (issue 4.9).
 
@@ -170,7 +176,10 @@ def _compared(rows, not_read, *, problems, what, nothing, ctx=None):
     return passed(note, **evidence)
 
 
-@check("DOC_IDS_MATCH", Stage.DOCUMENTS, title="Declared identifiers appear in the documents", needs_documents=True)
+@check("DOC_IDS_MATCH", Stage.DOCUMENTS, title="Declared identifiers appear in the documents", needs_documents=True,
+       rule="The PAN card carries the declared PAN, the GST certificate the GSTIN, the bank proof the account number and (when printed) the IFSC or SWIFT; a MICR printed on the bank proof is the IFSC branch's MICR; a mismatch or a number not found → review.",
+       authority="The issuers (Income Tax Department, GSTN, the bank); RBI for the MICR", kind="Document / List",
+       outcomes=("pass", "na", "review"))
 def doc_ids_match(ctx):
     """The PAN card carries the declared PAN, the GST certificate the GSTIN, the bank proof the
     account number (and, when it prints one, the declared IFSC or SWIFT) (issue 11.2); a MICR on
@@ -202,7 +211,10 @@ def _doc_label(ctx, doc_type) -> str:
         return doc_type
 
 
-@check("DOC_TYPE_MATCH", Stage.DOCUMENTS, title="Each file is the document it claims to be", needs_documents=True)
+@check("DOC_TYPE_MATCH", Stage.DOCUMENTS, title="Each file is the document it claims to be", needs_documents=True,
+       rule="Each document read carries its type's markers (“Permanent Account Number”, “Form GST REG-06”, …); a file that reads as another type or as none → fix; a file re-typed at intake → warn, telling the vendor.",
+       authority="The issuer's document format: Income Tax Department, GSTN, the bank, Ministry of MSME, the insurer, the foreign tax authority", kind="Document",
+       outcomes=("pass", "na", "warn", "fix"))
 def doc_type_match(ctx):
     """Each document read carries its type's markers (the rule pack's DOCUMENT_MARKERS, issue 11.4).
 
@@ -250,7 +262,10 @@ def doc_type_match(ctx):
     return passed(note, **evidence)
 
 
-@check("DOC_DETAILS_MATCH", Stage.DOCUMENTS, title="Names and details match the documents", needs_documents=True)
+@check("DOC_DETAILS_MATCH", Stage.DOCUMENTS, title="Names and details match the documents", needs_documents=True,
+       rule="Names, constitution of business, address state, Udyam state, insured name, TRC country and tax ID read from the documents match the form; a mismatch → review.",
+       authority="The issuers, as printed on the documents", kind="Document",
+       outcomes=("pass", "na", "review"))
 def doc_details_match(ctx):
     """Names (normalised), business type, address state, Udyam state, TRC country and tax ID read from
     the documents against the form (issue 11.4). A mismatch is review; a detail not printed is noted."""
@@ -262,7 +277,10 @@ def doc_details_match(ctx):
     return _compared(rows, not_read, problems=problems, what="Declared details", ctx=ctx, nothing="no document read")
 
 
-@check("DOC_EXPIRY_MATCH", Stage.DOCUMENTS, title="Expiry dates match the documents", needs_documents=True)
+@check("DOC_EXPIRY_MATCH", Stage.DOCUMENTS, title="Expiry dates match the documents", needs_documents=True,
+       rule="The insurance end of cover and the TRC's validity read from the document equal the dates on the form; a difference → review.",
+       authority="The insurer; the foreign tax authority", kind="Document",
+       outcomes=("pass", "na", "review"))
 def doc_expiry_match(ctx):
     """The end of cover on the insurance certificate and the TRC's validity, read from the document,
     are the dates typed on the form (issue 11.4). A different date is review."""
@@ -275,7 +293,10 @@ def doc_expiry_match(ctx):
                      nothing="no dated document read")
 
 
-@check("DOC_CROSS_MATCH", Stage.DOCUMENTS, title="Documents agree with each other", needs_documents=True)
+@check("DOC_CROSS_MATCH", Stage.DOCUMENTS, title="Documents agree with each other", needs_documents=True,
+       rule="The PAN printed on the PAN card is inside the GSTIN printed on the GST certificate; otherwise → review.",
+       authority="Income Tax Department + GSTN", kind="Document",
+       outcomes=("pass", "na", "review"), packs=("IN",))
 def doc_cross_match(ctx):
     """The PAN printed on the PAN card is the PAN inside the GSTIN printed on the GST certificate
     (issue 11.4): the documents against each other, whatever the form says."""
@@ -298,7 +319,10 @@ def doc_cross_match(ctx):
                   matches=[row], **evidence)
 
 
-@check("DOC_METADATA", Stage.DOCUMENTS, title="Certificates not edited", needs_documents=True)
+@check("DOC_METADATA", Stage.DOCUMENTS, title="Certificates not edited", needs_documents=True,
+       rule="A PAN card, GST certificate, MSME or TRC PDF was not last saved by an image editor or an online PDF editor (Producer / Creator); otherwise → review.",
+       authority="The file itself (PDF metadata)", kind="Document",
+       outcomes=("pass", "na", "review"))
 def doc_metadata(ctx):
     """A government certificate (PAN card, GST certificate, Udyam, TRC) whose PDF was last saved by an
     image editor or an online PDF editor (the rule pack's EDITORS, in Producer or Creator) → review

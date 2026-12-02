@@ -11,7 +11,10 @@ def _empty(value) -> bool:
     return value in (None, "", [], {})
 
 
-@check("COMPLETE_FIELDS", Stage.COMPLETENESS, title="Required fields present")
+@check("COMPLETE_FIELDS", Stage.COMPLETENESS, title="Required fields present",
+       rule="Every field the rule pack requires is filled in (India: PAN, and a GSTIN or the not-registered declaration); a blank → fix.",
+       authority="Buyer's rule pack", kind="Policy",
+       outcomes=("pass", "fix"))
 def complete_fields(ctx):
     sub, pack = ctx.submission, ctx.pack
     missing = [name for name in pack.required_fields(sub) if _empty(getattr(sub, name))]
@@ -28,7 +31,10 @@ def complete_fields(ctx):
                   f"{len(pack.required_tax_types(sub))} tax ID(s) present ({pack.name} pack).", pack=pack.code)
 
 
-@check("COMPLETE_DOCUMENTS", Stage.COMPLETENESS, title="Required documents received", needs_documents=True)
+@check("COMPLETE_DOCUMENTS", Stage.COMPLETENESS, title="Required documents received", needs_documents=True,
+       rule="Every document the rule pack requires has arrived; a missing one → fix.",
+       authority="Buyer's rule pack", kind="Policy",
+       outcomes=("pass", "fix"))
 def complete_documents(ctx):
     missing = [rule for rule in ctx.pack.required_documents if rule.type not in ctx.documents]
     if missing:

@@ -124,7 +124,10 @@ def _tax_matches(pool, ctx) -> dict[str, tuple[str, list[Submission]]]:
     return found
 
 
-@check("RISK_DUPLICATE_BANK", Stage.RISK, title="Bank account not used by another vendor")
+@check("RISK_DUPLICATE_BANK", Stage.RISK, title="Bank account not used by another vendor",
+       rule="The bank account (the number at the same bank) belongs to no other submitted, pending or approved vendor; a duplicate → reject.",
+       authority="Our own records; RBI (bank code)", kind="Own records",
+       outcomes=("pass", "na", "reject"))
 def duplicate_bank(ctx):
     """The same account number at the same bank on another approved or in-progress vendor."""
     s = ctx.submission
@@ -143,7 +146,10 @@ def duplicate_bank(ctx):
     return passed(f"Bank account {s.account_number} belongs to no other approved or in-progress vendor.")
 
 
-@check("RISK_DUPLICATE_TAX_ID", Stage.RISK, title="PAN and GSTIN not used by another vendor")
+@check("RISK_DUPLICATE_TAX_ID", Stage.RISK, title="PAN and GSTIN not used by another vendor",
+       rule="The PAN, GSTIN or national tax ID (same country) belongs to no other submitted, pending or approved vendor; a duplicate → reject.",
+       authority="Our own records", kind="Own records",
+       outcomes=("pass", "na", "reject"))
 def duplicate_tax_id(ctx):
     """PAN or GSTIN (or a national tax ID in the same country) on another approved or in-progress vendor."""
     found = _tax_matches(_others_latest(ctx.vendor), ctx)
@@ -161,7 +167,10 @@ def duplicate_tax_id(ctx):
     return passed(f"{' and '.join(declared)} belong to no other approved or in-progress vendor.")
 
 
-@check("RISK_PREVIOUSLY_REJECTED", Stage.RISK, title="Details not from a rejected vendor")
+@check("RISK_PREVIOUSLY_REJECTED", Stage.RISK, title="Details not from a rejected vendor",
+       rule="The bank account, PAN, GSTIN or tax ID was not on a vendor rejected before this one was invited; otherwise → review.",
+       authority="Our own records", kind="Own records",
+       outcomes=("pass", "na", "review"))
 def previously_rejected(ctx):
     """A bank account, PAN, GSTIN or tax ID from a vendor rejected before this onboarding
     started: someone re-applying under a new name (issue 4.11). Review, not reject: duplicates
@@ -189,7 +198,10 @@ def previously_rejected(ctx):
     return passed("No bank account or tax ID from a previously rejected vendor.")
 
 
-@check("RISK_DOCUMENT_REUSED", Stage.RISK, title="Documents not used by another vendor", needs_documents=True)
+@check("RISK_DOCUMENT_REUSED", Stage.RISK, title="Documents not used by another vendor", needs_documents=True,
+       rule="No document file (SHA-256) was already sent by another vendor; otherwise → review.",
+       authority="Our own records (SHA-256)", kind="Own records",
+       outcomes=("pass", "na", "review"))
 def document_reused(ctx):
     """The same file (SHA-256) already sent by another vendor, at any status: recycled or forged
     documents (issue 4.9). Held files on either side don't count."""
@@ -216,7 +228,10 @@ REUSE_KINDS = ("PAN", "GSTIN", "ACCOUNT", "IBAN", "UDYAM")
 
 
 @check("RISK_DOCUMENT_IDS_REUSED", Stage.RISK, title="Identifiers read not on another vendor's documents",
-       needs_documents=True)
+       needs_documents=True,
+       rule="No PAN, GSTIN, account number, IBAN or Udyam number read from this vendor's documents was read from another vendor's documents; otherwise → review.",
+       authority="Our own records (document readings)", kind="Own records",
+       outcomes=("pass", "na", "review"))
 def document_ids_reused(ctx):
     """A PAN, GSTIN, labelled account number, IBAN or Udyam number read from this vendor's documents
     that was also read from another vendor's (non-held) documents, at any status (issue 11.4). Catches
@@ -263,7 +278,10 @@ CONTACT_FIELDS = {
 }
 
 
-@check("RISK_SHARED_CONTACT", Stage.RISK, title="Contact details not shared with another vendor")
+@check("RISK_SHARED_CONTACT", Stage.RISK, title="Contact details not shared with another vendor",
+       rule="The phone, contact email and address + postal code are not another approved or in-progress vendor's; shared → review.",
+       authority="Our own records", kind="Own records",
+       outcomes=("pass", "na", "review"))
 def shared_contact(ctx):
     """The same phone, contact email or address as another approved or in-progress vendor: shell
     or related companies (issue 4.10). Review, not reject: an accountant may serve several."""
@@ -300,7 +318,10 @@ def _dated(version) -> str:
     return version.published_on.isoformat() if version.published_on else ""
 
 
-@check("RISK_SANCTIONS", Stage.RISK, title="Names not on the OFAC sanctions list")
+@check("RISK_SANCTIONS", Stage.RISK, title="Names not on the OFAC sanctions list",
+       rule="The legal name, trade name and account holder are not on the OFAC SDN list in use (exact after normalising, word order ignored); a match → review.",
+       authority="US Treasury (OFAC SDN)", kind="List",
+       outcomes=("pass", "na", "review"))
 def sanctions_screen(ctx):
     """Legal name, trade name and account holder against the OFAC SDN list, after normalising
     (issues 4.12, #88). A hit goes to review: a person compares the entry with the vendor. The
@@ -346,7 +367,10 @@ SENSITIVE = {
 }
 
 
-@check("RISK_DETAILS_CHANGED", Stage.RISK, title="Bank, PAN and GSTIN unchanged")
+@check("RISK_DETAILS_CHANGED", Stage.RISK, title="Bank, PAN and GSTIN unchanged",
+       rule="The bank account, bank identifier, PAN and GSTIN are the same as in every earlier version; a change → review.",
+       authority="Our own records", kind="Own records",
+       outcomes=("pass", "na", "review"))
 def details_changed(ctx):
     """Review if a value differs from one declared in **any** earlier version.
 
@@ -380,7 +404,10 @@ def details_changed(ctx):
     return passed(f"Bank, PAN and GSTIN match all {len(earlier)} earlier version(s).")
 
 
-@check("RISK_RESUBMISSIONS", Stage.RISK, title="No more than 3 resubmissions")
+@check("RISK_RESUBMISSIONS", Stage.RISK, title="No more than 3 resubmissions",
+       rule="No more than 3 corrections and full resubmissions; more → review.",
+       authority="Buyer's policy", kind="Policy",
+       outcomes=("pass", "review"))
 def resubmissions(ctx):
     """Corrections and full resubmissions so far, this one included. More than 3 → review."""
     versions = list(ctx.vendor.submissions.filter(

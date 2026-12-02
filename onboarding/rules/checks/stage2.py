@@ -16,7 +16,10 @@ def _not_applicable(why):
     return na(f"Not applicable: {why}.")
 
 
-@check("FORMAT_PAN", Stage.FORMAT, title="PAN format")
+@check("FORMAT_PAN", Stage.FORMAT, title="PAN format",
+       rule="The PAN is 5 letters, 4 digits and 1 letter (AAAAA9999A); otherwise → fix.",
+       authority="Income Tax Department (PAN structure)", kind="Structure",
+       outcomes=("pass", "na", "fix"), packs=("IN",))
 def format_pan(ctx):
     if ctx.pack is not INDIA:
         return _not_applicable("PAN is for the India pack")
@@ -31,7 +34,10 @@ def format_pan(ctx):
     return passed(f"PAN {pan} matches AAAAA9999A.", value=pan)
 
 
-@check("FORMAT_GSTIN", Stage.FORMAT, title="GSTIN format and check digit")
+@check("FORMAT_GSTIN", Stage.FORMAT, title="GSTIN format and check digit",
+       rule="The GSTIN is 15 characters in the GSTIN pattern with a valid mod-36 check digit; otherwise → fix.",
+       authority="GSTN / CBIC (GSTIN structure)", kind="Structure",
+       outcomes=("pass", "na", "fix"), packs=("IN",))
 def format_gstin(ctx):
     if ctx.pack is not INDIA:
         return _not_applicable("GSTIN is for the India pack")
@@ -53,7 +59,10 @@ def format_gstin(ctx):
     return passed(f"GSTIN {gstin}: pattern and check digit valid.", value=gstin)
 
 
-@check("FORMAT_TAX_ID", Stage.FORMAT, title="National tax ID format")
+@check("FORMAT_TAX_ID", Stage.FORMAT, title="National tax ID format",
+       rule="The national tax ID is 4–30 English letters, digits and . / -; otherwise → fix.",
+       authority="The country's tax authority (generic pattern)", kind="Structure",
+       outcomes=("pass", "na", "fix"), packs=("GENERIC",))
 def format_tax_id(ctx):
     if ctx.pack is INDIA:
         return _not_applicable("India uses PAN and GSTIN")
@@ -68,7 +77,10 @@ def format_tax_id(ctx):
     return passed(f"Tax ID {value} uses allowed characters.", value=value)
 
 
-@check("FORMAT_BANK_ID", Stage.FORMAT, title="Bank identifier format")
+@check("FORMAT_BANK_ID", Stage.FORMAT, title="Bank identifier format",
+       rule="The bank identifier is a type the pack accepts and well formed (IFSC pattern, SWIFT 8 or 11 characters, ABA routing checksum, sort code); an IFSC must be a branch on the RBI IFSC list in use; otherwise → fix.",
+       authority="RBI (IFSC list); SWIFT (ISO 9362); ABA; Pay.UK", kind="List / Structure",
+       outcomes=("pass", "na", "fix"))
 def format_bank_id(ctx):
     sub = ctx.submission
     kind, value = sub.bank_id_type, sub.bank_id_value
@@ -115,7 +127,10 @@ def _ifsc_in_list(ctx, value):
                   micr=branch.micr)
 
 
-@check("FORMAT_ACCOUNT_NUMBER", Stage.FORMAT, title="Account number or IBAN format")
+@check("FORMAT_ACCOUNT_NUMBER", Stage.FORMAT, title="Account number or IBAN format",
+       rule="An Indian account number is 9–18 digits; in an IBAN country it is a valid IBAN (mod-97); elsewhere English letters and digits; otherwise → fix.",
+       authority="Indian bank practice; ISO 13616 / SWIFT IBAN registry", kind="Structure",
+       outcomes=("pass", "na", "fix"))
 def format_account_number(ctx):
     sub = ctx.submission
     number = sub.account_number
@@ -145,7 +160,10 @@ def format_account_number(ctx):
     return passed(f"Account number uses allowed characters ({sub.bank_country or 'no country'}).")
 
 
-@check("FORMAT_ACCOUNT_MATCH", Stage.FORMAT, title="Account number entered twice the same")
+@check("FORMAT_ACCOUNT_MATCH", Stage.FORMAT, title="Account number entered twice the same",
+       rule="Both account number entries are the same; otherwise → fix.",
+       authority="The vendor (typed twice)", kind="Own records",
+       outcomes=("pass", "na", "fix"))
 def format_account_match(ctx):
     sub = ctx.submission
     if not sub.account_number or not sub.account_number_confirm:
@@ -158,7 +176,10 @@ def format_account_match(ctx):
     return passed("Both account number entries match.")
 
 
-@check("FORMAT_EMAIL", Stage.FORMAT, title="Contact email format")
+@check("FORMAT_EMAIL", Stage.FORMAT, title="Contact email format",
+       rule="The contact email is a valid address; otherwise → fix.",
+       authority="RFC 5322", kind="Structure",
+       outcomes=("pass", "na", "fix"))
 def format_email(ctx):
     email = ctx.submission.contact_email
     if not email:
@@ -169,7 +190,10 @@ def format_email(ctx):
     return passed(f"{email} is a valid address.")
 
 
-@check("FORMAT_PHONE", Stage.FORMAT, title="Phone in international format")
+@check("FORMAT_PHONE", Stage.FORMAT, title="Phone in international format",
+       rule="The phone is in international format, + and the country code (E.164); otherwise → fix.",
+       authority="ITU-T E.164", kind="Structure",
+       outcomes=("pass", "na", "fix"))
 def format_phone(ctx):
     phone = ctx.submission.phone
     if not phone:

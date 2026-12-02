@@ -65,6 +65,7 @@ TEAM_NAV = [
     ("Tracker", ("tracker", "admin:index")),
     ("Review queue", ("review_queue",)),
     ("Analytics", ("analytics",)),
+    ("Checks", ("check_catalogue",)),
     ("Audit trail", ("audit_trail", "admin:onboarding_auditevent_changelist")),
     ("Team", ("team",), "admin"),
 ]

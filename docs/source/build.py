@@ -313,7 +313,7 @@ UI = [
     ("Header and footer", "The header shows the member's full email (12, 11 or 10 px as it gets longer, never truncated) above their role. The footer has no clock and credits Devaj Rathore with GitHub and LinkedIn links", "p.06"),
     ("Evidence table", "A <code>.compare</code> hairline table on the review page (label | left | right) for before/after and declared/found values", "Addition"),
     ("Language switcher", "A small grey pill select in the vendor header, beside the reference, each language in its own name. Without JS a \"Change\" button submits it; on form pages a script submits on change and keeps what was typed. Hindi and Tamil drop the letter-spacing and get taller heading lines", "Addition"),
-    ("Team nav", "An admin-only \"Team\" item for team members and vendor links, with the same guards and audit as the admin", "Addition"),
+    ("Team nav", "An admin-only \"Team\" item for team members and vendor links, with the same guards and audit as the admin; a \"Checks\" item (both roles) for the check catalogue", "Addition"),
     ("N/A outcome", "\"Not applicable\" has its own grey pill with the reason, so it never looks like a pass", "Addition"),
     ("Pre-filled fields", "A pre-filled form field shows its source (\"From your GST certificate\") beside the label and stays editable", "Addition"),
     ("Archive section", "The vendor page has an \"Archive\" section: one card per document with its file details, what it proves, what was read and whether it is still in Gmail", "Addition"),
