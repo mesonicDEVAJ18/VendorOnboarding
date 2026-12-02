@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 13:45+0530\n"
+"POT-Creation-Date: 2026-12-02 11:05+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Tamil\n"
@@ -34,15 +34,20 @@ msgstr "புதிய காலாவதி தேதி: %(doc)s"
 msgid "Your new %(doc)s, as a reply to our email"
 msgstr "புதிய கோப்பு (%(doc)s), எங்கள் மின்னஞ்சலுக்குப் பதிலாக"
 
-#: .\onboarding\followup.py:96 .\onboarding\invites.py:70 .\onboarding\views.py:78
+#: .\onboarding\followup.py:96 .\onboarding\invites.py:70
+#: .\onboarding\views.py:78
 msgid "Open the form"
 msgstr "படிவத்தைத் திறக்கவும்"
 
-#: .\onboarding\followup.py:99 .\onboarding\outcomes.py:152
+#: .\onboarding\followup.py:99 .\onboarding\outcomes.py:161
 msgid "Fix the flagged items"
 msgstr "குறிக்கப்பட்டவற்றைச் சரிசெய்யவும்"
 
-#: .\onboarding\followup.py:102 .\onboarding\views.py:80 .\onboarding\views.py:212 .\templates\email\reminder.html:28 .\templates\email\reminder.txt:19 .\templates\email\renewal.html:18 .\templates\email\renewal.txt:14 .\templates\vendor\form_done.html:33
+#: .\onboarding\followup.py:102 .\onboarding\outcomes.py:71
+#: .\onboarding\views.py:80 .\onboarding\views.py:212
+#: .\templates\email\reminder.html:28 .\templates\email\reminder.txt:19
+#: .\templates\email\renewal.html:18 .\templates\email\renewal.txt:14
+#: .\templates\vendor\form_done.html:33
 msgid "See your status"
 msgstr "உங்கள் நிலையைப் பார்க்கவும்"
 
@@ -50,7 +55,8 @@ msgstr "உங்கள் நிலையைப் பார்க்கவு�
 msgid "Confirm or decline"
 msgstr "உறுதிசெய்யவும் அல்லது மறுக்கவும்"
 
-#: .\onboarding\models.py:80 .\onboarding\rules\packs.py:112 .\templates\vendor\form.html:100
+#: .\onboarding\models.py:80 .\onboarding\rules\packs.py:112
+#: .\templates\vendor\form.html:100
 msgid "PAN card"
 msgstr "PAN அட்டை"
 
@@ -58,7 +64,8 @@ msgstr "PAN அட்டை"
 msgid "GST certificate or declaration"
 msgstr "GST சான்றிதழ் அல்லது உறுதிமொழி"
 
-#: .\onboarding\models.py:82 .\onboarding\rules\packs.py:114 .\templates\vendor\form.html:102
+#: .\onboarding\models.py:82 .\onboarding\rules\packs.py:114
+#: .\templates\vendor\form.html:102
 msgid "Cancelled cheque or bank letter"
 msgstr "ரத்து செய்யப்பட்ட காசோலை அல்லது வங்கிக் கடிதம்"
 
@@ -70,7 +77,8 @@ msgstr "MSME சான்றிதழ்"
 msgid "Insurance certificate"
 msgstr "காப்பீட்டுச் சான்றிதழ்"
 
-#: .\onboarding\models.py:85 .\onboarding\rules\packs.py:130 .\templates\vendor\form.html:106
+#: .\onboarding\models.py:85 .\onboarding\rules\packs.py:130
+#: .\templates\vendor\form.html:106
 msgid "Tax residency certificate"
 msgstr "வரி வதிவிடச் சான்றிதழ்"
 
@@ -206,15 +214,18 @@ msgstr "காப்பீட்டின் காலாவதி தேதி"
 msgid "Tax residency certificate expiry date"
 msgstr "வரி வதிவிடச் சான்றிதழின் காலாவதி தேதி"
 
-#: .\onboarding\rules\checks\labels.py:27 .\onboarding\rules\packs.py:108 .\onboarding\vendor_forms.py:56
+#: .\onboarding\rules\checks\labels.py:27 .\onboarding\rules\packs.py:108
+#: .\onboarding\vendor_forms.py:56
 msgid "PAN"
 msgstr "PAN"
 
-#: .\onboarding\rules\checks\labels.py:28 .\onboarding\rules\packs.py:109 .\onboarding\vendor_forms.py:57
+#: .\onboarding\rules\checks\labels.py:28 .\onboarding\rules\packs.py:109
+#: .\onboarding\vendor_forms.py:57
 msgid "GSTIN"
 msgstr "GSTIN"
 
-#: .\onboarding\rules\checks\labels.py:29 .\onboarding\rules\packs.py:128 .\onboarding\vendor_forms.py:64
+#: .\onboarding\rules\checks\labels.py:29 .\onboarding\rules\packs.py:128
+#: .\onboarding\vendor_forms.py:64
 msgid "National tax ID"
 msgstr "தேசிய வரி அடையாள எண்"
 
@@ -394,7 +405,8 @@ msgstr "உங்கள் வரி மற்றும் வங்கிப்
 msgid "As registered. Use English letters."
 msgstr "பதிவு செய்தபடி. ஆங்கில எழுத்துகளைப் பயன்படுத்தவும்."
 
-#: .\onboarding\vendor_forms.py:37 .\onboarding\vendor_forms.py:40 .\onboarding\vendor_forms.py:80 .\onboarding\vendor_forms.py:97
+#: .\onboarding\vendor_forms.py:37 .\onboarding\vendor_forms.py:40
+#: .\onboarding\vendor_forms.py:80 .\onboarding\vendor_forms.py:97
 msgid "Choose…"
 msgstr "தேர்ந்தெடுக்கவும்…"
 
@@ -594,7 +606,8 @@ msgstr "சரிசெய்"
 msgid "Checked"
 msgstr "சரிபார்க்கப்பட்டது"
 
-#: .\onboarding\views.py:399 .\onboarding\views.py:426 .\templates\vendor\status.html:43
+#: .\onboarding\views.py:399 .\onboarding\views.py:426
+#: .\templates\vendor\status.html:43
 msgid "Waiting"
 msgstr "காத்திருக்கிறது"
 
@@ -676,7 +689,8 @@ msgstr "மொழி"
 msgid "Change"
 msgstr "மாற்று"
 
-#: .\templates\components\site_footer.html:16 .\templates\email\base.html:48 .\templates\email\base.txt:8
+#: .\templates\components\site_footer.html:16 .\templates\email\base.html:48
+#: .\templates\email\base.txt:8
 #, python-format
 msgid "Reference %(reference)s"
 msgstr "குறிப்பு எண் %(reference)s"
@@ -766,12 +780,14 @@ msgid_plural "We didn't hear from you for %(n)s days, so onboarding %(reference)
 msgstr[0] "%(n)s நாள் உங்களிடமிருந்து பதில் வரவில்லை, எனவே ஆன்போர்டிங் %(reference)s இப்போது மூடப்பட்டது."
 msgstr[1] "%(n)s நாட்கள் உங்களிடமிருந்து பதில் வரவில்லை, எனவே ஆன்போர்டிங் %(reference)s இப்போது மூடப்பட்டது."
 
-#: .\templates\email\auto_closed_subject.txt:1 .\templates\email\rejection_subject.txt:1
+#: .\templates\email\auto_closed_subject.txt:1
+#: .\templates\email\rejection_subject.txt:1
 #, python-format
 msgid "%(reference)s · Onboarding closed"
 msgstr "%(reference)s · ஆன்போர்டிங் மூடப்பட்டது"
 
-#: .\templates\email\base.html:15 .\templates\email\base.txt:8 .\templates\vendor\base.html:9
+#: .\templates\email\base.html:15 .\templates\email\base.txt:8
+#: .\templates\vendor\base.html:10
 msgid "Vendor Onboarding"
 msgstr "Vendor Onboarding"
 
@@ -787,7 +803,8 @@ msgstr "பதிலளிக்கும்போது தலைப்பி�
 msgid "Reply with your documents attached."
 msgstr "உங்கள் ஆவணங்களை இணைத்துப் பதிலளிக்கவும்."
 
-#: .\templates\email\form_received.html:6 .\templates\email\form_received.txt:3 .\templates\vendor\form_done.html:6 .\templates\vendor\form_done.html:12
+#: .\templates\email\form_received.html:6 .\templates\email\form_received.txt:3
+#: .\templates\vendor\form_done.html:6 .\templates\vendor\form_done.html:12
 msgid "Details received"
 msgstr "விவரங்கள் பெறப்பட்டன"
 
@@ -796,19 +813,25 @@ msgstr "விவரங்கள் பெறப்பட்டன"
 msgid "Thanks. We have the details for %(name)s."
 msgstr "நன்றி. %(name)s-இன் விவரங்கள் எங்களிடம் உள்ளன."
 
-#: .\templates\email\form_received.html:9 .\templates\email\form_received.txt:6 .\templates\email\reminder.html:20 .\templates\email\reminder.txt:13
+#: .\templates\email\form_received.html:9 .\templates\email\form_received.txt:6
+#: .\templates\email\reminder.html:20 .\templates\email\reminder.txt:13
 msgid "Reply to this email with these files attached. Put each file's type in its name:"
 msgstr "இந்தக் கோப்புகளை இணைத்து இந்த மின்னஞ்சலுக்குப் பதிலளிக்கவும். ஒவ்வொரு கோப்பின் பெயரிலும் அதன் வகையைச் சேர்க்கவும்:"
 
-#: .\templates\email\form_received.html:11 .\templates\email\form_received.txt:7 .\templates\email\reminder.html:22 .\templates\email\reminder.txt:14 .\templates\vendor\_field.html:7 .\templates\vendor\form.html:103 .\templates\vendor\form_done.html:20
+#: .\templates\email\form_received.html:11
+#: .\templates\email\form_received.txt:7 .\templates\email\reminder.html:22
+#: .\templates\email\reminder.txt:14 .\templates\vendor\_field.html:7
+#: .\templates\vendor\form.html:103 .\templates\vendor\form_done.html:20
 msgid "optional"
 msgstr "விருப்பத்துக்குரியது"
 
-#: .\templates\email\form_received.html:13 .\templates\email\form_received.txt:9
+#: .\templates\email\form_received.html:13
+#: .\templates\email\form_received.txt:9
 msgid "The checks start as soon as the files arrive."
 msgstr "கோப்புகள் வந்தவுடன் சரிபார்ப்புகள் தொடங்கும்."
 
-#: .\templates\email\form_received.html:13 .\templates\email\form_received.txt:9
+#: .\templates\email\form_received.html:13
+#: .\templates\email\form_received.txt:9
 #, python-format
 msgid "The status link works for %(days)s day."
 msgid_plural "The status link works for %(days)s days."
@@ -970,12 +993,23 @@ msgid "We checked your details and documents for reference <span style=\"font-fa
 msgstr "குறிப்பு எண் <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span>-க்கான உங்கள் விவரங்களையும் ஆவணங்களையும் சரிபார்த்தோம், இந்த ஆன்போர்டிங்கை அங்கீகரிக்க முடியாது. ஆன்போர்டிங் இப்போது மூடப்பட்டது."
 
 #: .\templates\email\rejection.html:9 .\templates\email\rejection.txt:6
+msgid "Reason: your application doesn't meet our vendor onboarding requirements."
+msgstr "காரணம்: உங்கள் விண்ணப்பம் எங்கள் விற்பனையாளர் ஆன்போர்டிங் தேவைகளைப் பூர்த்தி செய்யவில்லை."
+
+#: .\templates\email\rejection.html:10 .\templates\email\rejection.txt:8
 msgid "Every application goes through the same checks, and we don't share which ones an application didn't meet."
 msgstr "ஒவ்வொரு விண்ணப்பமும் ஒரே சரிபார்ப்புகளைக் கடந்து செல்கிறது, எந்தச் சரிபார்ப்புகளை ஒரு விண்ணப்பம் பூர்த்தி செய்யவில்லை என்பதை நாங்கள் பகிர்வதில்லை."
 
-#: .\templates\email\rejection.html:10 .\templates\email\rejection.txt:8
+#: .\templates\email\rejection.html:11 .\templates\email\rejection.txt:10
 msgid "If you think this is a mistake, contact the person who invited you."
 msgstr "இது தவறு என்று நீங்கள் நினைத்தால், உங்களை அழைத்தவரைத் தொடர்புகொள்ளவும்."
+
+#: .\templates\email\rejection.html:12 .\templates\email\rejection.txt:12
+#, python-format
+msgid "The link below shows your onboarding's status. It works for %(days)s day."
+msgid_plural "The link below shows your onboarding's status. It works for %(days)s days."
+msgstr[0] "கீழே உள்ள இணைப்பு உங்கள் ஆன்போர்டிங்கின் நிலையைக் காட்டும். இது %(days)s நாள் செல்லுபடியாகும்."
+msgstr[1] "கீழே உள்ள இணைப்பு உங்கள் ஆன்போர்டிங்கின் நிலையைக் காட்டும். இது %(days)s நாட்கள் செல்லுபடியாகும்."
 
 #: .\templates\email\rejection.txt:4
 #, python-format
@@ -1103,7 +1137,8 @@ msgstr "%(reference)s · புதுப்பிக்க வேண்டிய
 msgid "Files from %(sender)s are on hold until you answer."
 msgstr "நீங்கள் பதிலளிக்கும் வரை %(sender)s அனுப்பிய கோப்புகள் நிறுத்தி வைக்கப்பட்டுள்ளன."
 
-#: .\templates\email\sender_confirm.html:6 .\templates\email\sender_confirm.txt:3
+#: .\templates\email\sender_confirm.html:6
+#: .\templates\email\sender_confirm.txt:3
 msgid "Did you send these documents?"
 msgstr "இந்த ஆவணங்களை நீங்கள் அனுப்பினீர்களா?"
 
@@ -1112,11 +1147,13 @@ msgstr "இந்த ஆவணங்களை நீங்கள் அனுப
 msgid "An email with your reference <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> came from <strong style=\"font-weight:500;color:#171717;\">%(sender)s</strong>, not from this address. We're holding its files and haven't checked them:"
 msgstr "உங்கள் குறிப்பு எண் <span style=\"font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#171717;\">%(reference)s</span> கொண்ட ஒரு மின்னஞ்சல் இந்த முகவரியிலிருந்து அல்லாமல் <strong style=\"font-weight:500;color:#171717;\">%(sender)s</strong>-இடமிருந்து வந்தது. அதன் கோப்புகளை நிறுத்தி வைத்துள்ளோம், அவற்றைச் சரிபார்க்கவில்லை:"
 
-#: .\templates\email\sender_confirm.html:10 .\templates\email\sender_confirm.txt:7
+#: .\templates\email\sender_confirm.html:10
+#: .\templates\email\sender_confirm.txt:7
 msgid "Open your status page to confirm the sender or to tell us you don't know them. Confirm only if you know who sent them."
 msgstr "அனுப்புநரை உறுதிசெய்ய அல்லது அவர்களை உங்களுக்குத் தெரியாது என்று சொல்ல, உங்கள் நிலைப் பக்கத்தைத் திறக்கவும். அவற்றை யார் அனுப்பினார்கள் என்று தெரிந்தால் மட்டுமே உறுதிசெய்யவும்."
 
-#: .\templates\email\sender_confirm.html:11 .\templates\email\sender_confirm.txt:9
+#: .\templates\email\sender_confirm.html:11
+#: .\templates\email\sender_confirm.txt:9
 #, python-format
 msgid "Without an answer in %(days)s day, our team checks your onboarding."
 msgid_plural "Without an answer in %(days)s days, our team checks your onboarding."
@@ -1133,7 +1170,7 @@ msgstr "உங்கள் குறிப்பு எண் %(reference)s க�
 msgid "%(reference)s · Did you send these documents?"
 msgstr "%(reference)s · இந்த ஆவணங்களை நீங்கள் அனுப்பினீர்களா?"
 
-#: .\templates\vendor\base.html:9
+#: .\templates\vendor\base.html:10
 msgid "Vendor onboarding"
 msgstr "விற்பனையாளர் ஆன்போர்டிங்"
 
@@ -1157,7 +1194,8 @@ msgstr[1] "%(n)s விஷயங்களைச் சரிசெய்ய வ�
 msgid "Nothing changed yet. Edit the flagged fields, then submit."
 msgstr "இன்னும் எதுவும் மாறவில்லை. குறிக்கப்பட்ட புலங்களைத் திருத்தி, பின்னர் சமர்ப்பிக்கவும்."
 
-#: .\templates\vendor\correction.html:26 .\templates\vendor\form.html:32 .\templates\vendor\renewal.html:19 .\templates\vendor\resubmit.html:19
+#: .\templates\vendor\correction.html:26 .\templates\vendor\form.html:32
+#: .\templates\vendor\renewal.html:19 .\templates\vendor\resubmit.html:19
 msgid "Some answers need another look. They're marked below."
 msgstr "சில பதில்களை மீண்டும் பார்க்க வேண்டும். அவை கீழே குறிக்கப்பட்டுள்ளன."
 
@@ -1176,7 +1214,8 @@ msgstr[1] "சரிசெய்ய %(n)s புலங்கள்"
 msgid "Submit corrections"
 msgstr "திருத்தங்களைச் சமர்ப்பிக்கவும்"
 
-#: .\templates\vendor\correction.html:46 .\templates\vendor\correction.html:50 .\templates\vendor\resubmit.html:8 .\templates\vendor\resubmit.html:14
+#: .\templates\vendor\correction.html:46 .\templates\vendor\correction.html:50
+#: .\templates\vendor\resubmit.html:8 .\templates\vendor\resubmit.html:14
 msgid "Request a full resubmission"
 msgstr "முழு மறுசமர்ப்பிப்பைக் கோரவும்"
 
@@ -1286,11 +1325,13 @@ msgstr "%(masked_email)s-க்கு உறுதிப்படுத்தல
 msgid "Bookmark it: the page shows each check as it runs."
 msgstr "இதைப் புக்மார்க் செய்யவும்: ஒவ்வொரு சரிபார்ப்பும் இயங்கும்போதே இந்தப் பக்கம் காட்டும்."
 
-#: .\templates\vendor\link_expired.html:10 .\templates\vendor\link_expired.html:15
+#: .\templates\vendor\link_expired.html:10
+#: .\templates\vendor\link_expired.html:15
 msgid "Link already used"
 msgstr "இணைப்பு ஏற்கெனவே பயன்படுத்தப்பட்டது"
 
-#: .\templates\vendor\link_expired.html:10 .\templates\vendor\link_expired.html:15
+#: .\templates\vendor\link_expired.html:10
+#: .\templates\vendor\link_expired.html:15
 msgid "Link expired"
 msgstr "இணைப்பு காலாவதியானது"
 
@@ -1328,7 +1369,8 @@ msgstr[1] "நாங்கள் அழைத்த முகவரியான 
 msgid "Email me a new link"
 msgstr "புதிய இணைப்பை எனக்கு மின்னஞ்சல் செய்யவும்"
 
-#: .\templates\vendor\link_invalid.html:6 .\templates\vendor\link_invalid.html:11
+#: .\templates\vendor\link_invalid.html:6
+#: .\templates\vendor\link_invalid.html:11
 msgid "Link not valid"
 msgstr "இணைப்பு செல்லாது"
 

@@ -49,7 +49,7 @@ def send_approval(vendor, decision) -> EmailLog:
 
 @on_decision(Decision.Status.REJECTED)
 def rejected(vendor, decision):
-    """Rejection email with a generic reason, then archive (issue 4.2).
+    """Rejection email with the fixed generic reason and a status link, then archive (issues 4.2, 7.1).
 
     Serves a system rejection (a duplicate) and a reviewer's reject alike.
     """
@@ -58,10 +58,19 @@ def rejected(vendor, decision):
 
 
 def send_rejection(vendor, decision) -> EmailLog:
-    """Never says which check fired: no codes, notes or evidence (invariant 5). No link either:
-    after a rejection the status page shows nothing more."""
+    """One fixed generic reason, the same for every rejection, and a status link (issue 7.1).
+
+    Never says which check fired: the context holds no code, note or evidence, and nothing
+    from ``decision`` (invariant 5). After a rejection the status page shows no detail either.
+    """
+    link = access.issue(vendor, access.Purpose.STATUS, actor="system")
     with translation.override(vendor.language):
-        email = render_email("email/rejection", {"vendor": vendor})
+        email = render_email("email/rejection", {
+            "vendor": vendor,
+            "cta_url": link.url,
+            "cta_label": translation.gettext("See your status"),
+            "days": settings.VENDOR_LINK_TTL.days,
+        })
     return get_gmail_service().send(
         to=vendor.invited_email, subject=email.subject, text=email.text, html=email.html,
         kind=EmailLog.Kind.REJECTION, vendor=vendor,

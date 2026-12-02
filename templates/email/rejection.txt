@@ -3,6 +3,10 @@
 {% block heading %}{% blocktranslate with name=vendor.name %}We can't onboard {{ name }}{% endblocktranslate %}{% endblock %}
 {% block content %}{% blocktranslate with reference=vendor.reference %}We checked your details and documents for reference {{ reference }} and can't approve this onboarding. The onboarding is now closed.{% endblocktranslate %}
 
+{% translate "Reason: your application doesn't meet our vendor onboarding requirements." %}
+
 {% translate "Every application goes through the same checks, and we don't share which ones an application didn't meet." %}
 
-{% translate "If you think this is a mistake, contact the person who invited you." %}{% endblock %}
+{% translate "If you think this is a mistake, contact the person who invited you." %}
+
+{% blocktranslate count days=days %}The link below shows your onboarding's status. It works for {{ days }} day.{% plural %}The link below shows your onboarding's status. It works for {{ days }} days.{% endblocktranslate %}{% endblock %}
