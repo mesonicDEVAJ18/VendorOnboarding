@@ -14,9 +14,11 @@ import re
 from ..rules import validators
 
 # Text is upper-cased first; OCR confusions are not corrected (a mismatch is review, never reject).
-PAN_RE = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
-GSTIN_RE = re.compile(r"\b[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b")
-IFSC_RE = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b")
+# OCR sometimes splits a token with a space ("AAACA1 234F"), so PAN, GSTIN and IFSC allow a single
+# space between characters, removed afterwards.
+PAN_RE = re.compile(r"\b[A-Z](?: ?[A-Z]){4}(?: ?[0-9]){4} ?[A-Z]\b")
+GSTIN_RE = re.compile(r"\b[0-9] ?[0-9](?: ?[A-Z]){5}(?: ?[0-9]){4} ?[A-Z] ?[1-9A-Z] ?Z ?[0-9A-Z]\b")
+IFSC_RE = re.compile(r"\b[A-Z](?: ?[A-Z]){3} ?0(?: ?[A-Z0-9]){6}\b")
 UDYAM_RE = re.compile(r"\bUDYAM-[A-Z]{2}-[0-9]{2}-[0-9]{7}\b")
 MICR_RE = re.compile(r"\bMICR(?:\s*CODE)?\s*(?:NO\.?|NUMBER)?\s*[:\-]?\s*([0-9]{9})\b")
 ACCOUNT_RE = re.compile(
@@ -30,6 +32,10 @@ DIGITS_RE = re.compile(r"(?<![0-9])[0-9]{9,18}(?![0-9])")
 
 def _unique(values) -> list[str]:
     return list(dict.fromkeys(v for v in values if v))
+
+
+def _compact(values) -> list[str]:
+    return [v.replace(" ", "") for v in values]
 
 
 def _digits(value: str) -> str:
@@ -47,9 +53,9 @@ def identifiers(text: str) -> dict[str, list[str]]:
     ibans += IBAN_RE.findall(upper)
     accounts = [_digits(m) for m in ACCOUNT_RE.findall(upper)]
     return {
-        "PAN": _unique(PAN_RE.findall(upper)),
-        "GSTIN": _unique(g for g in GSTIN_RE.findall(upper) if validators.is_gstin(g)),
-        "IFSC": _unique(IFSC_RE.findall(upper)),
+        "PAN": _unique(_compact(PAN_RE.findall(upper))),
+        "GSTIN": _unique(g for g in _compact(GSTIN_RE.findall(upper)) if validators.is_gstin(g)),
+        "IFSC": _unique(_compact(IFSC_RE.findall(upper))),
         "MICR": _unique(MICR_RE.findall(upper)),
         "ACCOUNT": _unique(a for a in accounts if 6 <= len(a) <= 20),
         "IBAN": _unique(i for i in ibans if validators.is_iban(i)),

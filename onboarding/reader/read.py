@@ -1,4 +1,5 @@
-"""Read one attachment (issue 11.2): its text layer, then the identifiers in it.
+"""Read one attachment: its PDF text layer (issue 11.2), or OCR for scans and photos (11.3),
+then the identifiers in it.
 
 ``read(data, fmt)`` never raises. A file that can't be read is ``not_read`` with the
 reason, so every document check that needs it is "not applicable", never a silent pass.
@@ -8,7 +9,7 @@ Only the identifiers, numbers and metadata are kept; the text is dropped here.
 import time
 from dataclasses import dataclass, field
 
-from . import extract, sniff, text
+from . import extract, ocr, sniff, text
 
 READ, NOT_READ = "read", "not_read"
 TEXT_LAYER, OCR = "text_layer", "ocr"
@@ -51,12 +52,24 @@ def _read(data: bytes, fmt: str) -> Reading:
     if fmt not in sniff.FORMATS:
         return Reading(NOT_READ, "not a PDF, JPEG or PNG")
     if fmt != sniff.PDF:
-        return Reading(NOT_READ, "image: no text layer (needs OCR)")
+        return _ocr(data, fmt, {})
     try:
         content, metadata, pages = text.read_pdf(data)
     except text.Unreadable as exc:
         return Reading(NOT_READ, str(exc), source=TEXT_LAYER, engine=text.ENGINE)
     if not content.strip():
-        return Reading(NOT_READ, "no text layer (a scan; needs OCR)", source=TEXT_LAYER, engine=text.ENGINE,
-                       pages=pages, metadata=metadata)
+        return _ocr(data, fmt, metadata)  # a scanned PDF: no text layer
     return from_text(content, source=TEXT_LAYER, engine=text.ENGINE, pages=pages, metadata=metadata)
+
+
+def _ocr(data: bytes, fmt: str, metadata: dict) -> Reading:
+    """Tesseract (11.3). Anything that stops it (not installed, timeout, nothing legible) is "not read"."""
+    engine = ocr.version()
+    try:
+        content, pages = ocr.read_text(data, fmt)
+    except ocr.OcrError as exc:
+        return Reading(NOT_READ, str(exc), source=OCR, engine=engine, metadata=metadata)
+    if len(content.strip()) < 3:
+        return Reading(NOT_READ, "no legible text (blank, blurry or handwritten)", source=OCR, engine=engine,
+                       pages=pages, metadata=metadata)
+    return from_text(content, source=OCR, engine=engine, pages=pages, metadata=metadata)

@@ -11,6 +11,12 @@ from onboarding.reader.extract import identifiers, numbers
 PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
 
 
+@pytest.fixture
+def no_ocr(monkeypatch):
+    """As on a machine without Tesseract (OCR itself is tested in test_ocr.py)."""
+    monkeypatch.setattr("onboarding.reader.ocr.command", lambda: None)
+
+
 def form_in(vendor, **overrides):
     values = {**samples.india_company(**overrides), "contact_email": vendor.invited_email}
     return pipeline.new_version(vendor, kind=Submission.Kind.INITIAL, values=values, actor="vendor")
@@ -48,6 +54,12 @@ def test_identifiers_by_kind():
     assert numbers("cheque 000123456789 and 12345") == ["000123456789"]
 
 
+def test_ocr_split_tokens_are_joined():
+    found = identifiers("Permanent Account Number: AAACA1 234F | IFSC HDFC 0001234 | GSTIN 27AAACA1234F 1ZA")
+    assert found["PAN"] == ["AAACA1234F"] and found["IFSC"] == ["HDFC0001234"]
+    assert found["GSTIN"] == ["27AAACA1234F1ZA"]
+
+
 def test_reading_keeps_identifiers_never_the_text():
     data = samples.pdf_document(samples.document_lines("PAN", samples.india_company()))
     reading = reader.read(data)
@@ -60,10 +72,10 @@ def test_reading_keeps_identifiers_never_the_text():
 @pytest.mark.parametrize("data, reason", [
     (b"", "empty file"),
     (b"%PDF-1.4 not really a pdf", "not a readable PDF"),
-    (PNG, "image: no text layer"),
-    (samples.pdf_document([]), "no text layer"),
+    (PNG, "OCR not available"),
+    (samples.pdf_document([]), "OCR not available"),
 ])
-def test_unreadable_files_say_why(data, reason):
+def test_unreadable_files_say_why(no_ocr, data, reason):
     reading = reader.read(data)
     assert reading.status == reader.NOT_READ and reason in reading.reason
 
@@ -132,12 +144,12 @@ def test_bank_letter_without_an_ifsc_still_passes_on_the_account(vendor, fake_gm
     assert result(vendor).outcome == Outcome.PASS
 
 
-def test_unread_files_are_not_applicable_with_the_reason(vendor, fake_gmail):
+def test_unread_files_are_not_applicable_with_the_reason(vendor, fake_gmail, no_ocr):
     form_in(vendor)
     deliver(fake_gmail, vendor, {"PAN_a.png": PNG + b"p", "GST_a.pdf": b"%PDF-1.4 g", "BANK_a.png": PNG + b"b"})
     check = result(vendor)
     assert check.outcome == Outcome.PASS and check.internal_note.startswith("Not applicable")
-    assert check.evidence["not_read"]["PAN"].startswith("image")
+    assert check.evidence["not_read"]["PAN"].startswith("OCR not available")
     assert "not a readable PDF" in check.evidence["not_read"]["GST"]
 
 

@@ -147,6 +147,13 @@ SENDER_CONFIRM_TTL = VENDOR_LINK_TTL
 # Attachments (issue 11.1): PDF, JPEG or PNG by their bytes, not empty and at most this size.
 DOCUMENT_MAX_BYTES = int(os.environ.get("DOCUMENT_MAX_BYTES") or 10 * 1024 * 1024)
 
+# OCR for scans and photos (issue 11.3): the local Tesseract binary (pinned in the Docker image),
+# at most OCR_MAX_PAGES pages a file, each downscaled to OCR_MAX_SIDE px, OCR_TIMEOUT seconds a file.
+TESSERACT_CMD = os.environ.get("TESSERACT_CMD", "").strip() or "tesseract"
+OCR_TIMEOUT = int(os.environ.get("OCR_TIMEOUT") or 20)
+OCR_MAX_PAGES = int(os.environ.get("OCR_MAX_PAGES") or 3)
+OCR_MAX_SIDE = int(os.environ.get("OCR_MAX_SIDE") or 2000)
+
 # Silent pending vendors (issue 5.3): one reminder after REMINDER_AFTER, with fresh links
 # (the old ones expire then), a final warning FINAL_WARNING_BEFORE the close (day 12, issue 7.2)
 # and auto-close after AUTO_CLOSE_AFTER.
