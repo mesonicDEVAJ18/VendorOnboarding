@@ -10,6 +10,7 @@ from .models import (
     CheckResult,
     Decision,
     Document,
+    DocumentReading,
     EmailLog,
     ReferenceList,
     ResubmissionRequest,
@@ -130,9 +131,18 @@ class DecisionAdmin(ReadOnlyAdmin):
 
 @admin.register(Document)
 class DocumentAdmin(AuditedAdmin):
-    list_display = ("vendor", "doc_type", "filename", "expiry_date", "held", "archived_at")
+    list_display = ("vendor", "doc_type", "filename", "file_format", "expiry_date", "held", "archived_at")
     list_filter = ("doc_type", "held")
     search_fields = ("vendor__reference", "filename")
+
+
+@admin.register(DocumentReading)
+class DocumentReadingAdmin(ReadOnlyAdmin):
+    """What intake read from each document (epic #84); only intake writes it. Never the text."""
+
+    list_display = ("document", "status", "source", "engine", "reason", "created_at")
+    list_filter = ("status", "source")
+    search_fields = ("document__vendor__reference", "document__filename")
 
 
 @admin.register(EmailLog)

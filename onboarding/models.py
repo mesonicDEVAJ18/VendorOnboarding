@@ -11,6 +11,7 @@ Invariants enforced here rather than left to callers:
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models, transaction
@@ -381,6 +382,48 @@ class Document(models.Model):
 
     def __str__(self):
         return f"{self.vendor.reference} {self.doc_type}: {self.filename}"
+
+
+class DocumentReading(models.Model):
+    """What was read from one document at intake (issues 11.2–11.4), once per document.
+
+    The text layer (pypdf) or OCR (Tesseract): how it was read, whether it could be, the PDF
+    metadata, and only the fields and identifiers found, never the image or the full text.
+    ``identifiers`` ("PAN:ABCDE1234F", "ACCOUNT:…") is what stage 5 compares across vendors.
+    """
+
+    class Status(models.TextChoices):
+        READ = "read", "Read"
+        NOT_READ = "not_read", "Not read"
+
+    class Source(models.TextChoices):
+        TEXT_LAYER = "text_layer", "PDF text layer"
+        OCR = "ocr", "OCR"
+
+    document = models.OneToOneField(Document, on_delete=models.PROTECT, related_name="reading")
+    status = models.CharField(max_length=16, choices=Status.choices)
+    reason = models.CharField(max_length=200, blank=True, help_text="Why it wasn't read.")
+    source = models.CharField(max_length=16, choices=Source.choices, blank=True)
+    engine = models.CharField(max_length=64, blank=True, help_text="Reader and version, e.g. pypdf 7.2.0.")
+    pages = models.PositiveIntegerField(default=0)
+    metadata = models.JSONField(default=dict, blank=True, help_text="PDF producer, creator, created, modified, pages.")
+    fields = models.JSONField(default=dict, blank=True, help_text="Identifiers and fields read; never the text.")
+    identifiers = ArrayField(models.CharField(max_length=64), default=list, blank=True)
+    duration_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(default=clock.now, editable=False)
+
+    class Meta:
+        indexes = [GinIndex(fields=["identifiers"], name="reading_identifiers_gin")]
+
+    def __str__(self):
+        return f"{self.document} ({self.get_status_display()})"
+
+    @property
+    def is_read(self) -> bool:
+        return self.status == self.Status.READ
+
+    def ids(self, kind: str) -> list[str]:
+        return list((self.fields or {}).get("ids", {}).get(kind, []))
 
 
 class SenderHold(models.Model):

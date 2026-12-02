@@ -13,7 +13,8 @@ through the Gmail service and processes every inbound message not yet processed:
    anything else is ``UNKNOWN`` and stage 0 asks for it again.
 4. Download each attachment once to hash it and take its format from its first bytes
    (PDF, JPEG or PNG, issue 11.1). Store the Gmail message and attachment IDs, the
-   SHA-256, the size and the format; never the file (archive = hashes).
+   SHA-256, the size and the format; never the file (archive = hashes). Read it then
+   too (``onboarding.reader``, epic #84): only the identifiers and fields found are kept.
 5. Hand the vendor's new documents to the pipeline, which re-runs every stage once
    the expected changes are all in (``onboarding.expected``).
 
@@ -38,7 +39,8 @@ from django.db import transaction
 from . import access, clock, expected, holds, pipeline
 from .audit import record, snapshot
 from .gmail import GmailError, get_gmail_service
-from .models import Document, DocumentType, EmailLog, Vendor
+from .models import Document, DocumentReading, DocumentType, EmailLog, Vendor
+from .reader import read as reader
 from .reader.sniff import file_format
 
 logger = logging.getLogger(__name__)
@@ -162,6 +164,20 @@ def _status_of(inbound) -> tuple[str, str] | None:
     return (ref, status) if status else None
 
 
+def save_reading(document, reading) -> DocumentReading:
+    """Store what was read from ``document`` (inside the caller's transaction) and audit it."""
+    row = DocumentReading.objects.create(
+        document=document, status=reading.status, reason=reading.reason[:200], source=reading.source,
+        engine=reading.engine, pages=reading.pages, metadata=reading.metadata, fields=reading.fields,
+        identifiers=reading.identifiers, duration_ms=reading.duration_ms,
+    )
+    record("document.read", target=document, after={
+        "status": reading.status, "reason": reading.reason, "source": reading.source, "engine": reading.engine,
+        "identifiers": len(reading.identifiers), "duration_ms": reading.duration_ms,
+    })
+    return row
+
+
 def process_message(service, log: EmailLog, inbound) -> bool:
     """Match one message, store its documents and feed the pipeline. False if already done."""
     ref = reference_in(inbound.subject)
@@ -174,7 +190,9 @@ def process_message(service, log: EmailLog, inbound) -> bool:
         for attachment in inbound.attachments:
             data = service.get_attachment(inbound.message_id, attachment.attachment_id,
                                           filename=attachment.filename)
-            downloads.append((attachment, hashlib.sha256(data).hexdigest(), len(data), file_format(data)))
+            fmt = file_format(data)
+            downloads.append((attachment, hashlib.sha256(data).hexdigest(), len(data), fmt, reader.read(data, fmt)))
+            del data  # never kept
 
     with transaction.atomic():
         locked = EmailLog.objects.select_for_update().get(pk=log.pk)
@@ -198,8 +216,10 @@ def process_message(service, log: EmailLog, inbound) -> bool:
                 gmail_attachment_id=attachment.attachment_id, sha256=digest, size=size,
                 file_format=fmt, held=not sender_ok,
             )
-            for attachment, digest, size, fmt in downloads
+            for attachment, digest, size, fmt, _reading in downloads
         ]
+        for document, (*_, reading) in zip(documents, downloads):
+            save_reading(document, reading)
         record("email.matched", target=locked, vendor=vendor, after={
             "reference": ref, "sender": inbound.from_address, "sender_matched": sender_ok,
             "documents": [f"{d.doc_type}:{d.filename}" for d in documents],

@@ -1,4 +1,5 @@
-"""Stage 4 · Documents: expired, missing an expiry date, expiring soon, or one file sent as two documents.
+"""Stage 4 · Documents: expired, missing an expiry date, expiring soon, one file sent as two documents,
+or what a document says differs from what was declared (epic #84).
 
 Expiry dates are entered on the form; the rule pack says which documents need one.
 Expiring within 30 days passes with a warning, and the daily job sends the
@@ -11,7 +12,8 @@ from django.utils import formats
 from django.utils.translation import gettext as _
 
 from ...models import Outcome, Stage
-from ..engine import Result, check, passed
+from ...reader import compare
+from ..engine import Result, check, passed, review
 
 RENEWAL_WINDOW = timedelta(days=30)
 
@@ -84,3 +86,50 @@ def doc_reused(ctx):
 def _label(ctx, doc_type) -> str:
     rule = ctx.pack.document_rule(doc_type)
     return str(rule.label) if rule else doc_type
+
+
+ID_DOCUMENTS = ("PAN", "GST", "BANK")
+
+
+@check("DOC_IDS_MATCH", Stage.DOCUMENTS, title="Declared identifiers appear in the documents", needs_documents=True)
+def doc_ids_match(ctx):
+    """The PAN card carries the declared PAN, the GST certificate the GSTIN, the bank proof the
+    account number (and, when it prints one, the declared IFSC or SWIFT) (issue 11.2).
+
+    Read at intake from the text layer (or OCR, 11.3). A difference is review, never reject: a
+    reader can confuse 0/O and 1/I. A file that wasn't read is not applicable, with the reason.
+    """
+    rows, not_read, flagged = [], {}, []
+    for doc_type in ID_DOCUMENTS:
+        document = ctx.documents.get(doc_type)
+        if document is None:
+            continue
+        reading = ctx.reading(document)
+        if reading is None:
+            not_read[doc_type] = "not read at intake"
+            continue
+        if not reading.is_read:
+            not_read[doc_type] = reading.reason or "not read"
+            continue
+        rows += compare.identifiers(doc_type, reading, ctx.submission)
+    # The bank identifier only counts when the document prints one: a letter may name just the account.
+    problems = [r for r in rows if r["result"] != compare.MATCH
+                and not (r["field"] == "bank_id_value" and r["result"] == compare.NOT_FOUND)]
+    evidence = {"matches": rows}
+    if not_read:
+        evidence["not_read"] = not_read
+    unread = "; ".join(f"{t}: {why}" for t, why in not_read.items())
+    if problems:
+        flagged = list(dict.fromkeys(r["field"] for r in problems))
+        described = "; ".join(
+            f"{r['label']}: declared {r['declared']}, "
+            + ("not found in the document" if r["result"] == compare.NOT_FOUND else f"document shows {', '.join(r['read'])}")
+            for r in problems)
+        return review(f"Declared identifiers differ from the documents: {described}.", fields=flagged, **evidence)
+    if not rows:
+        return passed(f"Not applicable: no identity, GST or bank document read{f' ({unread})' if unread else ''}.",
+                      **evidence)
+    note = f"{len(rows)} identifier(s) found as declared: " + ", ".join(r["label"] for r in rows) + "."
+    if unread:
+        note += f" Not read: {unread}."
+    return passed(note, **evidence)

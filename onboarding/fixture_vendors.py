@@ -21,7 +21,6 @@ from .audit import record
 from .gmail.fake import FakeGmailService
 from .models import Vendor
 
-PDF = b"%PDF-1.4\n% fixture document (fictional)\n"
 
 
 @dataclass
@@ -92,7 +91,7 @@ def fixtures() -> list[Fixture]:
                 "values": {"account_number": samples.india_ids(16)["account_number"],
                            "account_number_confirm": samples.india_ids(16)["account_number"]},
             },
-            later_documents=("GST_orbit.pdf",),
+            later_documents=("GST_orbit.pdf", "BANK_orbit_new_account.pdf"),
         ),
         Fixture(
             "edge4_unknown_sender", "Saffron Textiles", "owner@saffrontextiles.example",
@@ -188,11 +187,14 @@ def _load_one(fixture: Fixture) -> Vendor:
 
 
 def _email_documents(vendor, names, *, sender=None):
+    """Fictional documents with a real text layer, printing the vendor's details as they stand (epic #84)."""
+    vendor.refresh_from_db()  # its status decides whether a staged correction is "as they stand"
     FakeGmailService.deliver(
         sender=sender or vendor.invited_email,
         subject=f"Re: {vendor.reference} · Details received: now send your documents",
         # Each vendor's files are its own: the same bytes on two vendors is RISK_DOCUMENT_REUSED.
-        attachments={name: PDF + f"{vendor.reference} {name}".encode() for name in names},
+        attachments=samples.document_files(pipeline.current_values(vendor), names,
+                                           tag=f"{vendor.reference} {sender or ''} {len(names)}"),
     )
     intake.poll(reference=vendor.reference, throttle=False)
 

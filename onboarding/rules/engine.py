@@ -26,6 +26,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.utils import translation
 
@@ -131,10 +132,22 @@ class Context:
     def previous_tax(self, tax_type: str) -> str:
         return tax_value(self.previous, tax_type) if self.previous else ""
 
+    @staticmethod
+    def reading(document):
+        """What was read from ``document`` at intake (11.2), or None (made outside intake)."""
+        return reading_of(document)
+
+
+def reading_of(document):
+    try:
+        return document.reading
+    except ObjectDoesNotExist:
+        return None
+
 
 def build_context(submission: Submission) -> Context:
     vendor = submission.vendor
-    docs = list(vendor.documents.order_by("-created_at", "-pk"))
+    docs = list(vendor.documents.select_related("reading").order_by("-created_at", "-pk"))
     latest = {}
     for doc in docs:
         if not doc.held and doc.doc_type != DocumentType.UNKNOWN and doc.doc_type not in latest:

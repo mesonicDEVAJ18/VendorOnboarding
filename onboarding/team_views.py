@@ -149,7 +149,16 @@ def record_pack(request, reference):
 def _evidence_pairs(evidence: dict) -> list[tuple[str, str]]:
     pairs = []
     for key, value in (evidence or {}).items():
-        if isinstance(value, list):
+        if key == "matches" and isinstance(value, list):
+            # Document checks (epic #84): one line per comparison.
+            for row in value:
+                read = _shown(row.get("read")) or "nothing read"
+                pairs.append((row.get("label", ""), f"declared {_shown(row.get('declared'))} · read {read} · "
+                              f"{MATCH_STATES.get(row.get('result'), row.get('result', ''))}"))
+            continue
+        if isinstance(value, dict):
+            value = "; ".join(f"{k}: {_shown(v)}" for k, v in value.items()) or "—"
+        elif isinstance(value, list):
             value = ", ".join(str(v) for v in value) or "—"
         pairs.append((key.replace("_", " "), "—" if value in (None, "") else str(value)))
     return pairs
@@ -403,6 +412,7 @@ SIDE_BY_SIDE = {
     "CROSS_BANK_ABROAD": ("Bank account", "Company", [("Country", "bank_country", "registered_in")]),
     "CROSS_PAN_NAME": ("PAN", "Legal name", [("Letter", "pan_letter", "name_letter"), ("Value", "pan", "legal_name")]),
 }
+MATCH_STATES = {"match": "match", "mismatch": "mismatch", "not_found": "not found"}
 REVIEW_HISTORY = 10
 
 
@@ -417,7 +427,14 @@ def flag_view(result) -> dict:
     registered = engine.get_check(result.code)
     evidence = dict(result.evidence or {})
     comparisons = []
-    if result.code in SIDE_BY_SIDE:
+    if isinstance(evidence.get("matches"), list):
+        # Document checks (epic #84): what was declared next to what the document says.
+        left, right = "Declared", "Read from the document"
+        for row in evidence.pop("matches"):
+            state = MATCH_STATES.get(row.get("result"), row.get("result", ""))
+            comparisons.append({"label": f"{row.get('label', '')} ({state})", "left": _shown(row.get("declared")),
+                                "right": _shown(row.get("read")) or "nothing read"})
+    elif result.code in SIDE_BY_SIDE:
         left, right, rows = SIDE_BY_SIDE[result.code]
         for label, left_key, right_key in rows:
             if left_key in evidence or right_key in evidence:
