@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 23:16+0530\n"
+"POT-Creation-Date: 2026-12-03 11:01+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Tamil\n"
@@ -1474,16 +1474,17 @@ msgstr ""
 "ஒரே கோப்பை (%(name)s) உங்கள் %(first)s ஆகவும் உங்கள் %(others)s ஆகவும் பெற்றோம். உங்கள் "
 "%(others)s-ஐத் தனிக் கோப்பாக அனுப்பவும்."
 
-#: .\onboarding\rules\checks\stage4.py:238
+#: .\onboarding\rules\checks\stage4.py:242
 #, python-format
 msgid ""
 "You sent %(name)s as your %(declared)s, but it is your %(doc)s, so we filed "
-"it as that."
+"it as that. Send your %(declared)s."
 msgstr ""
 "%(name)s ஐ உங்கள் %(declared)s ஆக அனுப்பினீர்கள், ஆனால் அது உங்கள் %(doc)s, எனவே அதை "
-"அவ்வாறே பதிவு செய்தோம்."
+"அவ்வாறே பதிவு செய்தோம். "
+"உங்கள் %(declared)s ஐ அனுப்பவும்."
 
-#: .\onboarding\rules\checks\stage4.py:244
+#: .\onboarding\rules\checks\stage4.py:252
 #, python-format
 msgid ""
 "%(name)s reads as your %(other)s, not your %(doc)s. Choose its type on your "
@@ -1492,7 +1493,7 @@ msgstr ""
 "%(name)s உங்கள் %(doc)s அல்ல, உங்கள் %(other)s போலத் தெரிகிறது. உங்கள் நிலைப் பக்கத்தில் "
 "அதன் வகையைத் தேர்ந்தெடுக்கவும், அல்லது உங்கள் %(doc)s ஐ அனுப்பவும்."
 
-#: .\onboarding\rules\checks\stage4.py:249
+#: .\onboarding\rules\checks\stage4.py:257
 #, python-format
 msgid ""
 "We couldn't recognise %(name)s as your %(doc)s. Send a clear copy of your "

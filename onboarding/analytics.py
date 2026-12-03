@@ -5,7 +5,8 @@ Four groups, every number read from the records as they are now:
 - Pipeline: onboardings by status, approval rate, first-time-right rate.
 - Speed: median time from invite to decision, vendor response time, reviewer response time.
 - Problems: most common failure reasons, fraud signals caught, resubmissions per vendor.
-- Telemetry: time per pipeline stage, emails sent and failed, Gmail API errors.
+- Telemetry: time per pipeline stage, emails sent and failed, Gmail API errors, documents read
+  vs not read, the reference lists.
 
 Definitions:
 
@@ -20,6 +21,9 @@ Definitions:
 - Fraud signals: vendors caught by a duplicate (RISK_DUPLICATE_BANK / _TAX_ID), a bank, PAN
   or GSTIN change (RISK_DETAILS_CHANGED) or documents from an unknown sender (SenderHold).
 - Gmail API errors: every EmailLog that failed, sending (out) or reading the inbox (in).
+- Documents read: every attachment is read at intake (epic #84) and keeps one DocumentReading:
+  read (by text layer or OCR) or not read with its reason. A document with no reading was
+  stored before reading existed or outside intake.
 """
 
 from collections import Counter, defaultdict
@@ -30,7 +34,19 @@ from statistics import mean, median
 from django.db.models import Count, Min, Sum
 
 from . import reference, tracker
-from .models import AuditEvent, CheckResult, Decision, EmailLog, Outcome, SenderHold, Stage, Submission, Vendor
+from .models import (
+    AuditEvent,
+    CheckResult,
+    Decision,
+    Document,
+    DocumentReading,
+    EmailLog,
+    Outcome,
+    SenderHold,
+    Stage,
+    Submission,
+    Vendor,
+)
 from .rules.checks.stage5 import RESUBMISSION_KINDS
 from .rules.engine import SEVERITY, STAGE_ORDER, get_check
 
@@ -38,6 +54,7 @@ S = Vendor.Status
 FAILING = (Outcome.FIX, Outcome.REVIEW, Outcome.REJECT)
 TOP_REASONS = 10
 RECENT_ERRORS = 5
+TOP_UNREAD_REASONS = 5
 
 DUPLICATE_CODES = ("RISK_DUPLICATE_BANK", "RISK_DUPLICATE_TAX_ID")
 BANK_SWAP_CODES = ("RISK_DETAILS_CHANGED",)
@@ -294,6 +311,19 @@ class EmailKind:
 
 
 @dataclass
+class DocumentsRead:
+    """Every document's reading at intake: read (by source) or not read (by reason)."""
+
+    total: int
+    read: int
+    not_read: int
+    text_layer: int
+    ocr: int
+    no_reading: int  # stored before reading existed, or outside intake
+    reasons: list[tuple[str, int]] = field(default_factory=list)  # top not-read reasons, most first
+
+
+@dataclass
 class Telemetry:
     stages: list[StageTime]
     emails: list[EmailKind]
@@ -304,6 +334,7 @@ class Telemetry:
     inbox_errors: int
     recent_errors: list[EmailLog] = field(default_factory=list)
     lists: list = field(default_factory=list)  # reference.ListStatus per reference list (#88)
+    documents: DocumentsRead | None = None
 
 
 def _ms(us: float) -> str:
@@ -331,6 +362,23 @@ def stage_times() -> list[StageTime]:
     return out
 
 
+def documents_read() -> DocumentsRead:
+    """How the attachments read at intake came out: read by text layer or OCR, or not read and why."""
+    R = DocumentReading
+    by = Counter({(status, source): n for status, source, n in
+                  R.objects.order_by().values_list("status", "source").annotate(n=Count("pk"))})
+    reasons = (R.objects.filter(status=R.Status.NOT_READ).order_by().values_list("reason")
+               .annotate(n=Count("pk")).order_by("-n", "reason")[:TOP_UNREAD_REASONS])
+    read = sum(n for (status, _), n in by.items() if status == R.Status.READ)
+    not_read = sum(n for (status, _), n in by.items() if status == R.Status.NOT_READ)
+    return DocumentsRead(
+        total=Document.objects.count(), read=read, not_read=not_read,
+        text_layer=by[(R.Status.READ, R.Source.TEXT_LAYER)], ocr=by[(R.Status.READ, R.Source.OCR)],
+        no_reading=Document.objects.filter(reading__isnull=True).count(),
+        reasons=[(reason or "No reason given", n) for reason, n in reasons],
+    )
+
+
 def telemetry() -> Telemetry:
     outbound = EmailLog.objects.filter(direction=EmailLog.Direction.OUT)
     by_kind: dict[str, Counter] = defaultdict(Counter)
@@ -350,6 +398,7 @@ def telemetry() -> Telemetry:
         inbox_errors=failed.filter(direction=EmailLog.Direction.IN).count(),
         recent_errors=list(failed.select_related("vendor").order_by("-created_at", "-pk")[:RECENT_ERRORS]),
         lists=reference.status(),
+        documents=documents_read(),
     )
 
 

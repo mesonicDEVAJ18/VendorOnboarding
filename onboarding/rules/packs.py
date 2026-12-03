@@ -212,6 +212,8 @@ FIELD_LABELS = {
     "country": ("COUNTRY OF RESIDENCE", "COUNTRY"),
     "tax_id": ("TAX ID", "TAX IDENTIFICATION NUMBER", "TIN", "TAX NUMBER", "STEUERNUMMER"),
     "valid_until": ("VALID UNTIL", "VALID TO", "VALID TILL", "VALIDITY"),
+    # The PAN card of a company, firm or trust (decided with the user: read, not compared).
+    "incorporated": ("DATE OF INCORPORATION/FORMATION", "DATE OF INCORPORATION", "DATE OF FORMATION"),
 }
 
 # GST REG-06 "Constitution of Business" → the entity types it fits.

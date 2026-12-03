@@ -66,8 +66,9 @@ def test_reading_keeps_identifiers_never_the_text():
     assert reading.is_read and reading.source == reader.TEXT_LAYER and reading.engine.startswith("pypdf ")
     assert reading.identifiers == ["PAN:AAACA1234F"]
     assert reading.metadata["producer"] == "Vendor Onboarding samples" and reading.metadata["pages"] == 1
-    assert "INCOME TAX" not in str(reading.fields)  # only the fields read: here the name
-    assert reading.fields["labels"] == {"name": "ACME TECHNOLOGIES PVT LTD"} and reading.type_read == "PAN"
+    assert "INCOME TAX" not in str(reading.fields)  # only the fields read: here the name and date of incorporation
+    assert reading.fields["labels"] == {"name": "ACME TECHNOLOGIES PVT LTD", "incorporated": "15/06/2015"}
+    assert reading.type_read == "PAN"
 
 
 @pytest.mark.parametrize("data, reason", [

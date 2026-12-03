@@ -67,11 +67,12 @@ def test_a_near_name_is_not_a_hit(db):
     assert result.outcome == Outcome.PASS
 
 
-def test_with_no_sanctions_list_the_names_are_not_screened(db):
+def test_with_no_sanctions_list_the_names_pass_noted(db):
+    """As a well-formed IFSC without the IFSC list: a pass whose note says nothing was screened."""
     clear_lists(ReferenceList.Kind.OFAC)
     _, result = screen(legal_name="Zephyr Northwind Trading Co Ltd")
-    assert result.outcome == Outcome.NA
-    assert result.internal_note == "Not screened: no sanctions list imported."
+    assert result.outcome == Outcome.PASS and result.evidence["lists"] == {}
+    assert result.internal_note == "Not screened against the OFAC SDN list: no list imported."
 
 
 def test_the_shipped_file_reads():

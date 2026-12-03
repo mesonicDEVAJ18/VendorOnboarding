@@ -215,30 +215,38 @@ def _doc_label(ctx, doc_type) -> str:
 
 
 @check("DOC_TYPE_MATCH", Stage.DOCUMENTS, title="Each file is the document it claims to be", needs_documents=True,
-       rule="Each document read carries its type's markers (“Permanent Account Number”, “Form GST REG-06”, …); a file that reads as another type or as none → fix; a file re-typed at intake → warn, telling the vendor.",
+       rule="Each document read carries its type's markers (“Permanent Account Number”, “Form GST REG-06”, …); a file that reads as another type or as none → fix; a file re-typed at intake → fix asking for the type its name claimed, unless a file of that type is already in.",
        authority="The issuer's document format: Income Tax Department, GSTN, the bank, Ministry of MSME, the insurer, the foreign tax authority", kind="Document",
-       outcomes=("pass", "na", "warn", "fix"),
+       outcomes=("pass", "na", "fix"),
        documents="*")
 def doc_type_match(ctx):
     """Each document read carries its type's markers (the rule pack's DOCUMENT_MARKERS, issue 11.4).
 
-    Intake already re-typed a file that reads as another type when its name said otherwise: the vendor
-    is told (warn). A file whose text carries none of its type's markers is asked for again (fix): it
-    reads as another type (the vendor picked this one on the status page) or as nothing we know.
+    Intake already re-typed a file that reads as another type when its name said otherwise: the type
+    its name claimed is asked for (fix), unless a file of that type is already in (then only noted;
+    decided with the user: this check fixes, never warns). A file whose text carries none of its
+    type's markers is asked for again (fix): it reads as another type (the vendor picked this one on
+    the status page) or as nothing we know.
     """
     found, not_read = _read(ctx, typed=False)
-    fixes, warnings, notes, fields, evidence = [], [], [], [], {}
+    fixes, notes, fields, evidence = [], [], [], {}
     for doc_type, document, reading in found:
         label = _doc_label(ctx, doc_type)
         evidence[document.filename] = {"type": doc_type, "type_read": reading.type_read or "none",
                                        "markers": (reading.fields or {}).get("markers", {})}
         if reading.markers(doc_type):
-            if reading.declared_type and reading.declared_type != doc_type:
-                if reading.declared_type != DocumentType.UNKNOWN:
-                    warnings.append(_("You sent %(name)s as your %(declared)s, but it is your %(doc)s, so we filed "
-                                      "it as that.") % {"name": document.filename, "doc": label,
-                                                        "declared": _doc_label(ctx, reading.declared_type)})
-                notes.append(f"{document.filename}: named {reading.declared_type}, reads as {doc_type}; re-typed")
+            declared = reading.declared_type
+            if declared and declared != doc_type:
+                note = f"{document.filename}: named {declared}, reads as {doc_type}; re-typed"
+                if declared in ctx.pack.document_types and declared not in ctx.documents:
+                    fixes.append(_("You sent %(name)s as your %(declared)s, but it is your %(doc)s, so we filed "
+                                   "it as that. Send your %(declared)s.")
+                                 % {"name": document.filename, "doc": label, "declared": _doc_label(ctx, declared)})
+                    fields.append(f"documents.{declared}")
+                    note += f"; no {declared} in, asked for"
+                elif declared in ctx.documents:
+                    note += f"; a {declared} is already in"
+                notes.append(note)
             continue
         if reading.type_read:
             fixes.append(_("%(name)s reads as your %(other)s, not your %(doc)s. Choose its type on your status "
@@ -254,8 +262,6 @@ def doc_type_match(ctx):
         evidence["not_read"] = not_read
     if fixes:
         return Result(Outcome.FIX, " ".join(fixes), "; ".join(notes) + ".", fields, evidence)
-    if warnings:
-        return Result(Outcome.WARN, " ".join(warnings), "; ".join(notes) + ".", [], evidence)
     if not found:
         return na(f"Not applicable: no document read{f' ({_unread(not_read)})' if not_read else ''}.", **evidence)
     note = f"{len(found)} document(s) read as their type: " + ", ".join(t for t, _d, _r in found) + "."

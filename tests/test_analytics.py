@@ -5,10 +5,10 @@ from datetime import timedelta
 import pytest
 from django.urls import reverse
 
-from onboarding import analytics
+from onboarding import analytics, intake, samples
 from onboarding.audit import record
 from onboarding.gmail import get_gmail_service
-from onboarding.models import Decision, EmailLog, Stage
+from onboarding.models import Decision, Document, EmailLog, Stage
 
 D = Decision.Status
 
@@ -109,6 +109,26 @@ def test_telemetry_times_every_stage_and_counts_emails(loaded):
     assert any(e.label == "Invite" and e.sent == 11 for e in t.emails)
 
 
+def test_every_fixture_document_was_read_from_its_text_layer(loaded):
+    d = analytics.telemetry().documents
+    assert d.total > 0 and d.read == d.total == d.text_layer
+    assert d.not_read == d.ocr == d.no_reading == 0 and d.reasons == []
+
+
+def test_documents_not_read_are_counted_by_reason(vendor, fake_gmail):
+    fake_gmail.deliver(sender=vendor.invited_email, subject=f"Re: {vendor.reference}", attachments={
+        "PAN_a.pdf": b"", "GST_a.pdf": b"plain text, not a PDF", "BANK_a.pdf": b"",
+        "MSME_a.pdf": samples.pdf_document(samples.document_lines("MSME", samples.india_company())),
+    })
+    intake.poll(throttle=False)
+    Document.objects.create(vendor=vendor, doc_type="TRC", filename="TRC.pdf", gmail_message_id="m",
+                            gmail_attachment_id="a")  # outside intake: never read
+
+    d = analytics.documents_read()
+    assert (d.total, d.read, d.text_layer, d.ocr, d.not_read, d.no_reading) == (5, 1, 1, 0, 3, 1)
+    assert d.reasons == [("empty file", 2), ("not a PDF, JPEG or PNG", 1)]
+
+
 def test_gmail_failures_are_counted_and_listed(db, fake_gmail):
     fake_gmail.fail.add("send")
     log = get_gmail_service().send(to="ops@acme.example", subject="Hello", text="Hi", kind=EmailLog.Kind.TEST)
@@ -125,7 +145,8 @@ def test_gmail_failures_are_counted_and_listed(db, fake_gmail):
 def test_page_shows_every_group(reviewer_client, loaded):
     html = reviewer_client.get(reverse("analytics")).content.decode()
     for text in ("Pipeline", "Speed", "Problems", "Telemetry", "Approval rate", "First-time-right",
-                 "Fraud signals caught", "CROSS_PAN_GSTIN", "Gmail API errors", "No Gmail API errors."):
+                 "Fraud signals caught", "CROSS_PAN_GSTIN", "Gmail API errors", "No Gmail API errors.",
+                 "Documents read", "PDF text layer"):
         assert text in html
     assert 'href="/analytics/" aria-current="page">Analytics</a>' in html
 
@@ -133,6 +154,7 @@ def test_page_shows_every_group(reviewer_client, loaded):
 def test_page_on_an_empty_database(reviewer_client):
     html = reviewer_client.get(reverse("analytics")).content.decode()
     assert "No vendors yet." in html and "No check has failed yet." in html and "No email sent yet." in html
+    assert "No document received yet." in html
 
 
 def test_page_is_team_only(client, db):

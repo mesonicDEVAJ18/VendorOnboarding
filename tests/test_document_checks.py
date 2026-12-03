@@ -54,6 +54,13 @@ def test_labels_take_the_value_after_the_label_or_on_the_next_line():
     assert dates("valid 2027-09-28 or 28.09.2027") == [date(2027, 9, 28), date(2027, 9, 28)]
 
 
+def test_the_pan_card_date_of_incorporation_is_read(vendor, fake_gmail):
+    run(vendor, fake_gmail, india(), samples.document_files(india(), IN_DOCS))
+    reading = Document.objects.get(filename="PAN_a.pdf").reading
+    assert reading.fields["labels"]["incorporated"] == "15/06/2015"
+    assert reading.label("incorporated_on") == "2015-06-15"
+
+
 @pytest.mark.parametrize("doc_type", ["PAN", "GST", "BANK", "MSME", "INSURANCE"])
 def test_each_india_document_reads_as_its_type(doc_type):
     assert type_read("\n".join(samples.document_lines(doc_type, india())))[0] == doc_type
@@ -174,7 +181,8 @@ def test_certificate_saved_by_an_editor_goes_to_review(vendor, fake_gmail, produ
 # --- Document type -----------------------------------------------------------------------------
 
 
-def test_a_file_named_as_one_type_but_reading_as_another_is_retyped_and_the_vendor_told(vendor, fake_gmail):
+def test_a_file_named_as_one_type_but_reading_as_another_is_retyped_and_noted(vendor, fake_gmail):
+    """The PAN card came too, so nothing is missing: re-typed and noted, no fix (DOC_TYPE_MATCH never warns)."""
     files = samples.document_files(india(), ["PAN_a.pdf", "BANK_a.pdf"])
     files["PAN_copy2.pdf"] = samples.pdf_document(samples.document_lines("GST", india()))  # the GST certificate
     results = run(vendor, fake_gmail, india(), files)
@@ -182,8 +190,20 @@ def test_a_file_named_as_one_type_but_reading_as_another_is_retyped_and_the_vend
     assert retyped.doc_type == "GST" and retyped.reading.declared_type == "PAN"
     assert AuditEvent.objects.filter(action="document.retyped", object_id=str(retyped.pk)).exists()
     result = results["DOC_TYPE_MATCH"]
-    assert result.outcome == Outcome.WARN and "PAN_copy2.pdf" in result.vendor_message
-    assert vendor.status == Vendor.Status.APPROVED  # a warning passes
+    assert result.outcome == Outcome.PASS and not result.vendor_message
+    assert "PAN_copy2.pdf: named PAN, reads as GST; re-typed; a PAN is already in" in result.internal_note
+    assert vendor.status == Vendor.Status.APPROVED
+
+
+def test_a_retyped_file_asks_for_the_type_its_name_claimed(vendor, fake_gmail):
+    """No PAN card came: the GST certificate named PAN is filed as GST and the PAN card asked for (fix)."""
+    files = samples.document_files(india(), ["BANK_a.pdf"])
+    files["PAN_a.pdf"] = samples.pdf_document(samples.document_lines("GST", india()))  # the GST certificate
+    result = run(vendor, fake_gmail, india(), files)["DOC_TYPE_MATCH"]
+    assert Document.objects.get(filename="PAN_a.pdf").doc_type == "GST"
+    assert result.outcome == Outcome.FIX and result.fields == ["documents.PAN"]
+    assert "PAN_a.pdf" in result.vendor_message and "so we filed it as that" in result.vendor_message
+    assert vendor.status == Vendor.Status.ACTION_NEEDED
 
 
 def test_an_unrecognised_name_is_typed_from_its_content(vendor, fake_gmail):

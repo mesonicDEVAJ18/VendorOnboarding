@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 23:16+0530\n"
+"POT-Creation-Date: 2026-12-03 11:01+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Hindi\n"
@@ -1462,16 +1462,17 @@ msgstr ""
 "हमें एक ही फ़ाइल (%(name)s) आपके %(first)s और आपके %(others)s के रूप में मिली। अपना "
 "%(others)s अलग फ़ाइल में भेजें।"
 
-#: .\onboarding\rules\checks\stage4.py:238
+#: .\onboarding\rules\checks\stage4.py:242
 #, python-format
 msgid ""
 "You sent %(name)s as your %(declared)s, but it is your %(doc)s, so we filed "
-"it as that."
+"it as that. Send your %(declared)s."
 msgstr ""
 "आपने %(name)s को अपने %(declared)s के रूप में भेजा, लेकिन यह आपका %(doc)s है, इसलिए "
-"हमने इसे उसी रूप में दर्ज किया।"
+"हमने इसे उसी रूप में दर्ज किया। "
+"अपना %(declared)s भेजें।"
 
-#: .\onboarding\rules\checks\stage4.py:244
+#: .\onboarding\rules\checks\stage4.py:252
 #, python-format
 msgid ""
 "%(name)s reads as your %(other)s, not your %(doc)s. Choose its type on your "
@@ -1480,7 +1481,7 @@ msgstr ""
 "%(name)s आपका %(other)s लगता है, आपका %(doc)s नहीं। अपने स्टेटस पेज पर इसका प्रकार "
 "चुनें, या अपना %(doc)s भेजें।"
 
-#: .\onboarding\rules\checks\stage4.py:249
+#: .\onboarding\rules\checks\stage4.py:257
 #, python-format
 msgid ""
 "We couldn't recognise %(name)s as your %(doc)s. Send a clear copy of your "

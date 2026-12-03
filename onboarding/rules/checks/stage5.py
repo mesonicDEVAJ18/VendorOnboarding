@@ -367,7 +367,9 @@ def sanctions_screen(ctx):
     if not screened:
         return na("Not applicable: no name to screen yet.")
     if not lists:
-        return na("Not screened: no sanctions list imported.", lists={})
+        # As FORMAT_BANK_ID without an IFSC list: a pass with a note (decided with the user); the
+        # telemetry shows the list missing.
+        return passed("Not screened against the OFAC SDN list: no list imported.", lists={})
     dates = {"lists": {v.label: _dated(v) for v in lists}}
     ofac = ctx.lists.get(ReferenceList.Kind.OFAC)
     if ofac is not None:

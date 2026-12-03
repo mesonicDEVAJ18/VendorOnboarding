@@ -148,7 +148,8 @@ def _starts_with_label(line: str, table) -> bool:
 
 def derived(fields: dict[str, str], ids: dict[str, list[str]]) -> dict[str, str]:
     """What the checks compare, worked out from the labelled fields: the address's state and
-    postal code, the end of cover, the validity date, the Udyam state (ISO dates as strings)."""
+    postal code, the end of cover, the validity date, the PAN card's date of incorporation, the Udyam
+    state (ISO dates as strings)."""
     from ..rules.packs import INDIA_STATES, UDYAM_STATES  # noqa: PLC0415
 
     out = {}
@@ -167,6 +168,9 @@ def derived(fields: dict[str, str], ids: dict[str, list[str]]) -> dict[str, str]
     valid = dates(fields.get("valid_until", ""))
     if valid:
         out["valid_until"] = valid[-1].isoformat()
+    incorporated = dates(fields.get("incorporated", ""))
+    if incorporated:
+        out["incorporated_on"] = incorporated[0].isoformat()
     udyam = ids.get("UDYAM", [])
     if udyam:
         out["udyam_state"] = UDYAM_STATES.get(udyam[0].split("-")[1], "")

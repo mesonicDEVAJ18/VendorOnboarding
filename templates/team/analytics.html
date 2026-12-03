@@ -157,7 +157,7 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
 <section class="section split-25-75" aria-labelledby="telemetry-title">
   <div class="stack-8">
     <h2 class="label label--lg" id="telemetry-title">Telemetry</h2>
-    <p class="small secondary">Check time per stage, email delivery, Gmail API errors and the reference lists checks read.</p>
+    <p class="small secondary">Check time per stage, email delivery, Gmail API errors, how the documents were read and the reference lists checks read.</p>
   </div>
   <div class="stack-48">
     <div class="stack-16">
@@ -220,6 +220,34 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
       <p class="secondary">No Gmail API errors.</p>
       {% endif %}
     </div>
+
+    {% with d=t.documents %}
+    <div class="stack-16">
+      <p class="label">Documents read · {{ d.read }} read · {{ d.not_read }} not read</p>
+      {% if d.total %}
+      <dl class="pairs">
+        <dt>PDF text layer</dt><dd class="mono">{{ d.text_layer }}</dd>
+        <dt>OCR</dt><dd class="mono">{{ d.ocr }}</dd>
+        <dt>Not read</dt><dd class="mono{% if d.not_read %} red-ink{% endif %}">{{ d.not_read }}</dd>
+        {% if d.no_reading %}<dt>No reading (stored before reading or outside intake)</dt><dd class="mono">{{ d.no_reading }}</dd>{% endif %}
+      </dl>
+      {% if d.reasons %}
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th scope="col">Why not read</th><th scope="col">Documents</th></tr></thead>
+          <tbody>
+            {% for reason, n in d.reasons %}
+            <tr><td>{{ reason|capfirst }}</td><td class="mono">{{ n }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+      {% else %}
+      <p class="secondary">No document received yet.</p>
+      {% endif %}
+    </div>
+    {% endwith %}
 
     <div class="stack-16">
       <p class="label">Reference lists · refreshed by the daily job</p>
