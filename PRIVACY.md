@@ -4,6 +4,8 @@ Effective 3 December 2026.
 
 Vendor Onboarding is a case-study project built by Devaj Rathore for the Zamp take-home (PS-2, Operations). It is not a commercial service. This policy covers the deployed app and the Gmail account it uses.
 
+**This is a demo.** Don't enter real company, tax or bank details. The database is wiped at least every 30 days, and every record goes with it.
+
 ## What we collect
 
 **Vendors** (people invited to onboard a company):
@@ -44,7 +46,7 @@ The app downloads public reference lists (the US Treasury's OFAC SDN list and Ra
 
 ## How long we keep it
 
-Records are append-only so the audit trail stays complete. The deployment runs on Render's free tier, whose database is deleted and re-created about once a month, and with it every record. The project is for demonstration and will be taken down after the case study.
+At most 30 days. Records are append-only while they exist, so the audit trail stays complete. The demo runs on Render's free tier, whose database expires 30 days after it's created; it is then deleted and a fresh, empty one takes its place, so every vendor, document record, email log and audit event is gone. It may be wiped sooner to reset the demo. Emails stay in the project's Gmail mailbox until they're deleted there. The project will be taken down after the case study.
 
 ## Your choices
 
