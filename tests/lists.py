@@ -8,8 +8,8 @@ pipeline always runs against known versions. A test that needs other entries cal
 from datetime import date
 
 from onboarding import samples
-from onboarding.models import IfscEntry, ReferenceList, SanctionEntry
-from onboarding.rules import sanctions
+from onboarding.models import GstinEntry, IfscEntry, ReferenceList, SanctionEntry
+from onboarding.rules import gst_registry, sanctions
 from onboarding.rules.sanctions import Entry
 
 K = ReferenceList.Kind
@@ -29,6 +29,7 @@ def clear_lists(*kinds):
     found = ReferenceList.objects.filter(kind__in=kinds or K.values)
     IfscEntry.objects.filter(list__in=found).delete()
     SanctionEntry.objects.filter(list__in=found).delete()
+    GstinEntry.objects.filter(list__in=found).delete()
     found.delete()
 
 
@@ -53,6 +54,33 @@ def install_sanctions(kind, entries, *, published_on=LIST_DATE):
     SanctionEntry.objects.bulk_create([
         SanctionEntry(list=version, ent_num=e.ent_num, type=e.type, program=e.program, name=e.name,
                       alias=e.alias, key=sanctions.key(e.name))
+        for e in entries
+    ])
+    return version
+
+
+def gst_entry(values, *, status=gst_registry.ACTIVE, legal_name=None, trade_name=None):
+    """A registry row for the GSTIN in form ``values`` (e.g. samples.india_company()), under the
+    form's names unless given."""
+    gstin = next(t["value"] for t in values["tax_ids"] if t["type"] == "GSTIN")
+    return gst_registry.Entry(gstin, values["legal_name"] if legal_name is None else legal_name,
+                              values.get("trade_name", "") if trade_name is None else trade_name,
+                              gst_registry.state_name(gstin), status, date(2019, 4, 1))
+
+
+def registry_entries(form_values):
+    """The rows of the committed registry file (rules/data/gst_registry.csv) for these forms' GSTINs."""
+    wanted = {t["value"] for values in form_values for t in values["tax_ids"] if t["type"] == "GSTIN"}
+    return [e for e in gst_registry.read()[0] if e.gstin in wanted]
+
+
+def install_gst(entries=None, *, published_on=LIST_DATE):
+    """The simulated GST registry (#99), not installed by default: Acme unless ``entries`` given."""
+    entries = [gst_entry(samples.india_company())] if entries is None else entries
+    version = _version(K.GST, f"sha-gst-{published_on}", published_on, len(entries))
+    GstinEntry.objects.bulk_create([
+        GstinEntry(list=version, gstin=e.gstin, legal_name=e.legal_name, trade_name=e.trade_name, state=e.state,
+                   status=e.status, registered_on=e.registered_on)
         for e in entries
     ])
     return version

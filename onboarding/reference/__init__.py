@@ -1,5 +1,5 @@
-"""Reference lists (issue #88, design.pdf §6 Reference lists, §15): the OFAC SDN list and the RBI
-IFSC list, stored in Postgres as dated versions.
+"""Reference lists (issue #88, design.pdf §6 Reference lists, §15): the OFAC SDN list, the RBI
+IFSC list and the simulated GST registry (#99, a CSV in the repo), stored in Postgres as dated versions.
 
     reference.refresh_all()   # the daily job's ``lists`` step
     reference.seed()          # a fresh database: import whatever is missing (OFAC falls back to the repo file)
@@ -22,14 +22,15 @@ from django.db import transaction
 
 from .. import clock
 from ..audit import record
-from ..models import AuditEvent, IfscEntry, ReferenceList, SanctionEntry
+from ..models import AuditEvent, GstinEntry, IfscEntry, ReferenceList, SanctionEntry
 from ..rules import sanctions
 from . import sources
 
 logger = logging.getLogger(__name__)
 
 K = ReferenceList.Kind
-KINDS = (K.OFAC, K.IFSC)
+KINDS = (K.OFAC, K.IFSC, K.GST)
+MODELS = {K.OFAC: SanctionEntry, K.IFSC: IfscEntry, K.GST: GstinEntry}
 SANCTION_KINDS = (K.OFAC,)
 BATCH = 5000
 
@@ -42,6 +43,10 @@ def current(kind) -> ReferenceList | None:
 
 
 def _row(version, item):
+    if version.kind == K.GST:
+        return GstinEntry(list=version, gstin=item.gstin, legal_name=item.legal_name[:300],
+                          trade_name=item.trade_name[:300], state=item.state[:100], status=item.status[:20],
+                          registered_on=item.registered_on)
     if version.kind == K.IFSC:
         return IfscEntry(list=version, ifsc=item.ifsc, bank=item.bank, branch=item.branch, city=item.city,
                          state=item.state, micr=item.micr)
@@ -51,7 +56,7 @@ def _row(version, item):
 
 def install(kind, release: sources.Release) -> ReferenceList:
     """Store ``release`` as the current version of ``kind``, in one transaction."""
-    model = IfscEntry if kind == K.IFSC else SanctionEntry
+    model = MODELS[kind]
     with transaction.atomic():
         previous = current(kind)
         if previous is not None:
@@ -82,6 +87,8 @@ def refresh(kind) -> str:
     """Import ``kind`` if its source changed. Returns what happened; raises if the source fails."""
     existing = current(kind)
     release = getattr(sources, kind)(existing)
+    if release is None and existing is None:
+        return "not imported (the source has nothing)"
     if release is None:
         existing.checked_at = clock.now()
         existing.save(update_fields=["checked_at"])
@@ -156,6 +163,13 @@ class Lists:
         if version is None or not code:
             return None
         return IfscEntry.objects.filter(list=version, ifsc=code.upper()).first()
+
+    def gstin(self, code: str) -> GstinEntry | None:
+        """The GSTIN's row on the simulated GST registry version in use (#99)."""
+        version = self.get(K.GST)
+        if version is None or not code:
+            return None
+        return GstinEntry.objects.filter(list=version, gstin=code.upper()).first()
 
     @property
     def sanction_lists(self) -> list[ReferenceList]:

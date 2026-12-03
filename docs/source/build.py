@@ -122,6 +122,7 @@ AUTH = [
     ("", "<code>FORMAT_EMAIL</code>, <code>FORMAT_PHONE</code>", "Address syntax; international number", "RFC 5322; ITU-T E.164", "Structure"),
     ("3 · Cross-field", "<code>CROSS_PAN_GSTIN</code>", "GSTIN characters 3–12 = PAN", "GSTN (the GSTIN embeds the PAN)", "Structure"),
     ("", "<code>CROSS_GSTIN_STATE</code>", "GSTIN state code = address state", "GSTN state codes", "Structure"),
+    ("", "<code>CROSS_GSTIN_REGISTRY</code>", "GSTIN on the register, active, under the declared name", "GSTN (simulated: a CSV registry in the repo)", "List"),
     ("", "<code>CROSS_PAN_ENTITY</code>, <code>CROSS_PAN_NAME</code>", "PAN 4th letter = holder type; 5th = name initial", "Income Tax Department (PAN structure)", "Structure"),
     ("", "<code>CROSS_HOLDER_NAME</code>", "Account holder = legal or trade name", "The vendor's bank (as declared)", "Own records"),
     ("", "<code>CROSS_BANK_COUNTRY</code>", "IBAN, SWIFT, IFSC country = bank country", "ISO 13616, ISO 9362, RBI", "Structure"),
@@ -180,11 +181,11 @@ DECISIONS = [
     ("Transparency", "Every check in every run is visible to the team: its rule, what it read, its outcome (including N/A) and evidence, and which checks set the status",
      "A reviewer can see exactly why a vendor is where it is"),
     ("Fields", "One generalised schema for all countries, with country rule packs (India first, generic for the rest)", "New countries are a rule pack, not a schema change"),
-    ("Reference lists", "OFAC SDN and the RBI IFSC list, refreshed by the daily job into Postgres as dated versions; runs never download",
+    ("Reference lists", "OFAC SDN, the RBI IFSC list and a simulated GST registry (a CSV in the repo), refreshed by the daily job into Postgres as dated versions; runs never download",
      "Every result is reproducible from the list version it used"),
     ("Sanctions matching", "Exact after normalising, then a near match word by word: each word of a listed name matches its own word of the vendor's name, as it is or by a Jaro-Winkler score of at least 0.92 (rapidfuzz) or one edit. A hit always goes to review, never rejection. Holder names are never matched fuzzily",
      "Whole-name Jaro-Winkler flagged 4–11 of 35 ordinary company names; word by word flagged 4 of 50 and still caught every attack tried. rapidfuzz scans the 36k OFAC names in about 6–9 ms a name (pure Python took about 0.5 s)"),
-    ("Verification limits", "A PAN, GSTIN or CIN is not confirmed against a government registry", "There is no free, open registry API; checks rely on consistency, documents and lists instead"),
+    ("Verification limits", "A GSTIN is looked up on a simulated GST registry: a CSV in the repo, imported like the other lists. Not on it → fix; cancelled, suspended or registered to another name → review. A PAN or CIN is not confirmed against a registry", "GSTN, the Income Tax Department and MCA offer no free, open API; the CSV shows where a real GSTIN lookup would plug in, with the same outcomes"),
     ("Languages", "English, Hindi, Tamil and German, country names included; identifiers and names entered in English letters (A–Z)", "Hindi and Tamil for the India pack, German for the generic pack; bank and tax records are in English"),
     ("Follow-up", "Daily job: reminder on day 5 of silence, final warning on day 12, auto-close on day 14; renewal notices 30 and 7 days before a document expires",
      "Day 5 is when links expire, so the reminder brings fresh ones; nobody chases vendors by hand"),
@@ -224,6 +225,7 @@ RULES = [
     ("", "<code>FORMAT_ACCOUNT_MATCH</code>, <code>FORMAT_EMAIL</code>, <code>FORMAT_PHONE</code>", R),
     ("3 · Cross-field", "<code>CROSS_PAN_GSTIN</code> PAN inside the GSTIN matches the declared PAN", RV),
     ("", "<code>CROSS_GSTIN_STATE</code> GSTIN state code matches the address state", R),
+    ("", "<code>CROSS_GSTIN_REGISTRY</code> GSTIN on the simulated GST registry, active, under the declared legal or trade name", R + " not listed; " + RV + " cancelled, suspended or another name"),
     ("", "<code>CROSS_PAN_ENTITY</code> PAN 4th letter fits the entity type (C, P, F, T, H, A, B, G, L, J)", R),
     ("", "<code>CROSS_HOLDER_NAME</code> Account holder matches legal or trade name after normalising (case, punctuation, legal suffixes, a fixed abbreviation list)", RV),
     ("", "<code>CROSS_PAN_NAME</code> A PAN held by anyone but a person (company, firm, trust, HUF, AOP, BOI, government, local authority, artificial juridical person) has its name's first letter as the 5th letter", RV),
@@ -262,7 +264,7 @@ MODEL = [
     ("ArchiveEntry", "The archive summary of one document for one run: file details, what the vendor declared it proves, what was read from it, each field read next to the declared value (match / mismatch / not found), checks across documents and other vendors. Append-only"),
     ("SenderHold", "Files from an unknown sender: who sent them, the invited address asked, answer, expiry"),
     ("Renewal", "An approved vendor's dated document: expiry on record, notices sent, new date, the renewal run"),
-    ("ReferenceList", "One dated version of a reference list (OFAC SDN, RBI IFSC) with its source, row count and import status; rows hold only the columns checks need"),
+    ("ReferenceList", "One dated version of a reference list (OFAC SDN, RBI IFSC, simulated GST registry) with its source, row count and import status; rows hold only the columns checks need"),
     ("EmailLog", "Direction, kind, Gmail message / thread ID, sender, recipients, subject, time, processed at, delivery status or error"),
     ("AccessToken", "Vendor, purpose (form / correction / status / renewal), hashed token, expiry, used at"),
     ("ResubmissionRequest", "Vendor, fields requested, reason, granted at, the run it opened"),
@@ -290,6 +292,7 @@ READING = [
 LISTS = [
     ("OFAC SDN", "US Treasury SDN and alias lists: entities and individuals, names and aliases", "<code>RISK_SANCTIONS</code>"),
     ("RBI IFSC", "RBI data via Razorpay's open IFSC dataset (public domain): IFSC, bank, branch, city, state, MICR", "<code>FORMAT_BANK_ID</code>, bank-level duplicates, <code>DOC_IDS_MATCH</code> (MICR); bank and branch shown to the reviewer"),
+    ("GST registry (simulated)", "A CSV in the repo standing in for GSTN's register, which has no open API: GSTIN, legal and trade name, state, status (active, cancelled, suspended), registration date. Fictional vendors only, written from the code by <code>manage.py gst_registry</code>; imported when its SHA-256 changes", "<code>CROSS_GSTIN_REGISTRY</code>; the registry entry shown to the reviewer"),
     ("In code, dated", "GST state codes, IBAN countries and lengths, PAN holder letters, GST constitutions → entity types, legal suffixes and name abbreviations, address abbreviations, Gmail domains (gmail.com, googlemail.com)", "Stages 2, 3, 4 and 5; each with its source"),
 ]
 
@@ -298,7 +301,7 @@ DEPENDENCIES = [
     ("", "Postgres 16: data, audit, reference lists. Tests run against a real Postgres, never SQLite", "Stage 5 results depend on the database at run time; the evidence names the vendors matched"),
     ("Email", "Gmail API + Google OAuth (web client, redirect http://localhost:8080/; scopes <code>gmail.send</code>, <code>gmail.readonly</code>)", "OAuth app published \"In production\"; Gmail sending limits apply"),
     ("Scheduling", "GitHub Actions: the daily job cron", "Repo secrets DAILY_JOB_URL, DAILY_JOB_TOKEN"),
-    ("List sources", "US Treasury (OFAC), Razorpay IFSC releases on GitHub (RBI data); the OFAC file in the repo is the fallback for a fresh database", "Read only by the daily job and the seed; a failure keeps the last good version"),
+    ("List sources", "US Treasury (OFAC), Razorpay IFSC releases on GitHub (RBI data); the OFAC file in the repo is the fallback for a fresh database; the simulated GST registry is a repo file", "Read only by the daily job and the seed; a failure keeps the last good version"),
     ("Python", "Django 5.2, psycopg 3, dj-database-url, django-countries, google-api-python-client, google-auth, gunicorn, whitenoise, python-dotenv, pypdf, pypdfium2, Pillow, rapidfuzz (Jaro-Winkler for the sanctions near match), phonenumbers (Google's libphonenumber: phones to E.164)", "Pinned in uv.lock; Python 3.12"),
     ("OCR", "Tesseract (LSTM, <code>eng</code>), 5.3.0 pinned in the image (Debian bookworm); called over stdin, one thread", "Local; no network; locally from PATH or the Windows installer's folder, tests skip without it"),
     ("Development", "uv, pytest + pytest-django (pytest-xdist runs it in parallel, pytest-testmon re-runs only the affected tests), google-auth-oauthlib (Gmail authorisation), Babel (CLDR country names in Hindi, Tamil and German), GNU gettext and polib (translations, outside the project), headless Chrome (this document)", "Compiled .mo files are committed, so the build needs no gettext"),
@@ -356,7 +359,8 @@ LOG = [
     ("Full transparency for reviewers", "§2, §6, §7, §11"),
     ("Every check mapped to the authority or source behind it", "§7"),
     ("Live database disposable: recreated monthly, seeded on deploy with an admin, the reference lists and fixture vendors", "§2, §4, §14"),
-    ("No external PAN, GSTIN or CIN verification; email bodies not read", "§2, §14"),
+    ("No external PAN or CIN verification; email bodies not read", "§2, §14"),
+    ("GSTINs looked up on a simulated GST registry (a CSV in the repo, a dated reference list): not listed → fix; cancelled, suspended or another name → review", "§2, §6, §7, §14"),
     ("Edge case 5 (a file nobody asked for) added after 12.1, with the user; covered by the end-to-end suite, no fixture vendor of its own", "§9, §12"),
 ]
 
@@ -478,7 +482,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 
 <h3>Reference lists</h3>
 {table(["List", "Source and content", "Used by"], LISTS, "wrap")}
-<p>The daily job imports a list only when its source changed (a new IFSC release tag, a different OFAC download) and stores each import as a dated version; only the current version keeps its rows. A failed refresh keeps the last good version and is audited. Checks record the version they used. With no list imported (a fresh database that couldn't reach the source), an IFSC is checked for its format only and names aren't screened; the check says so in its note and the telemetry shows the list missing. A PAN, GSTIN or CIN is not confirmed against a registry: no free, open registry API exists.</p>
+<p>The daily job imports a list only when its source changed (a new IFSC release tag, a different OFAC download) and stores each import as a dated version; only the current version keeps its rows. A failed refresh keeps the last good version and is audited. Checks record the version they used. With no list imported (a fresh database that couldn't reach the source), an IFSC is checked for its format only and names aren't screened; the check says so in its note and the telemetry shows the list missing. With no GST registry imported, a GSTIN isn't looked up, and the check says so. The GST registry is simulated: GSTN has no free, open API, so a CSV in the repo stands in for it. A PAN or CIN is not confirmed against a registry: no free, open registry API exists.</p>
 
 <h3>Matching rules</h3>
 <ul>
@@ -515,7 +519,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 {table(["Kind", "Proves", "Doesn't prove"], KINDS, "wrap")}
 <h3>Every check and the authority behind it</h3>
 {table(["Stage", "Check", "Verifies", "Authority or source", "Kind"], AUTH, "auth")}
-<p>No check asks an authority live. The Income Tax Department (PAN), GSTN (GSTIN) and MCA (CIN) registries are not queried, because none offers a free, open API: a PAN can be well formed, consistent with the GSTIN and printed on a matching PAN card, and still not be confirmed as issued and active.</p>
+<p>No check asks an authority live. The Income Tax Department (PAN), GSTN (GSTIN) and MCA (CIN) registries offer no free, open API. A GSTIN is looked up on a <b>simulated GST registry</b> instead: a CSV in the repo, imported like the other lists, listing fictional vendors with their names and status, so <code>CROSS_GSTIN_REGISTRY</code> behaves as a real lookup would. A PAN can still be well formed, consistent with the GSTIN and printed on a matching PAN card, and not be confirmed as issued and active.</p>
 
 <div class="eyebrow">• 08 · Workflows (in build order)</div><h2>Six flows, in build order.</h2>
 {flow_section(1, "Authentication", D_AUTH, [
@@ -634,7 +638,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 
 <div style="break-inside:avoid"><div class="eyebrow">• 14 · Known limits</div><h2>What this system can't prove.</h2>
 {table(["Limit", "What it means"], [
-    ("Registries", "A PAN, GSTIN or CIN is not confirmed against a government registry; checks rely on consistency, documents and reference lists"),
+    ("Registries", "A PAN or CIN is not confirmed against a government registry; a GSTIN is looked up only on a simulated registry (a CSV of fictional vendors), so a real GSTIN outside it is asked to be fixed"),
     ("Files", "Files live only in Gmail; if an email is deleted, the archive summary keeps the record but the file is gone"),
     ("Reading", "OCR misreads poor scans and can't read handwriting; such files are “not read” and their document checks are n/a"),
     ("Render free Postgres", "Expires 30 days after creation (14-day grace); 1 GB; no backups. Recreated monthly; the live data is disposable"),

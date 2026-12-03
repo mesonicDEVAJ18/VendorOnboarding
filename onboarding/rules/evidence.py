@@ -57,6 +57,13 @@ LABELS = {
     "points_to": "Countries the bank details point to",
     "details": "Bank details pointing elsewhere",
     "ifsc_list": "RBI IFSC list",
+    # The simulated GST registry (#99)
+    "gst_registry": "GST registry (simulated)",
+    "registry_status": "Status on the GST registry",
+    "registry_legal_name": "Legal name on the GST registry",
+    "registry_trade_name": "Trade name on the GST registry",
+    "registry_state": "State on the GST registry",
+    "registered_on": "GST registration date",
     "length": "IBAN length",
     "expected_length": "IBAN length for its country",
     "other_bank_details": "Other vendors' bank details",

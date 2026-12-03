@@ -51,8 +51,8 @@ def _isolate_global_state():
 @pytest.fixture(autouse=True)
 def _no_list_downloads(monkeypatch):
     """Reference list sources never touch the network in tests: each reports the installed
-    version unchanged (so the daily job's ``lists`` step is quiet). test_reference_lists
-    patches them with fixed inputs."""
+    version unchanged (so the daily job's ``lists`` step is quiet). test_reference_lists and
+    test_gst_registry patch them with fixed inputs."""
     from onboarding.reference import sources
 
     def offline(*args, **kwargs):
@@ -66,6 +66,9 @@ def _no_list_downloads(monkeypatch):
     monkeypatch.setattr(sources, "_open", offline)
     for kind in ("ofac", "ifsc"):
         monkeypatch.setattr(sources, kind, unchanged)
+    # The simulated GST registry is a repo file, not the network; tests run without it unless a
+    # test installs one (tests/lists.install_gst), so ad-hoc GSTINs aren't asked to be fixed.
+    monkeypatch.setattr(sources, "gst", lambda current: None)
 
 
 @pytest.fixture(autouse=True)
@@ -128,12 +131,14 @@ def fixture_vendor_rows(django_db_setup, django_db_blocker):
 
     from onboarding import fixture_vendors
 
-    from .lists import install_lists
+    from .lists import install_gst, install_lists, registry_entries
 
     fake = {"GMAIL_SERVICE": "onboarding.gmail.fake.FakeGmailService",
             "GMAIL_SENDER": "onboarding@example.com", "GMAIL_SENDER_NAME": "Vendor Onboarding"}
     with django_db_blocker.unblock(), override_settings(SITE_URL=SITE, **fake), transaction.atomic():
         install_lists()
+        # As on the live site, with the simulated GST registry (#99): the fixtures' own rows.
+        install_gst(registry_entries(f.values for f in fixture_vendors.fixtures() if f.values))
         with TestCase.captureOnCommitCallbacks(execute=True):
             rows = fixture_vendors.load()
         FakeGmailService.reset()

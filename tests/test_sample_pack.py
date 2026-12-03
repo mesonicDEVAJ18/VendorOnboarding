@@ -8,7 +8,9 @@ import pytest
 from django.urls import reverse
 
 from onboarding import sample_pack
-from onboarding.models import Vendor
+from onboarding.models import CheckResult, Outcome, Vendor
+
+from .lists import install_gst, registry_entries
 
 SITE = "https://onboarding.example"
 
@@ -74,6 +76,7 @@ def test_each_scenario_ends_as_the_readme_says(folder, status, client, team_admi
     name, data = sample_pack.build(n=500)
     archive = zipfile.ZipFile(io.BytesIO(data))
     values = next(v for f, _t, _e, v in sample_pack.scenarios(500) if f == folder)
+    install_gst(registry_entries([values]))  # the committed registry lists every sample GSTIN (#99)
     files = {n.split("/", 1)[1]: archive.read(n) for n in archive.namelist() if n.startswith(f"{folder}/")}
 
     with django_capture_on_commit_callbacks(execute=True):
@@ -89,3 +92,5 @@ def test_each_scenario_ends_as_the_readme_says(folder, status, client, team_admi
         client.post(link(invite, "status"))
     vendor.refresh_from_db()
     assert vendor.status == status
+    registry = CheckResult.objects.get(submission__vendor=vendor, code="CROSS_GSTIN_REGISTRY")
+    assert registry.outcome == Outcome.PASS and registry.evidence["registry_status"] == "Active"

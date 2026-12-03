@@ -29,7 +29,7 @@ def test_every_check_declares_what_it_reads():
         if not callable(c.reads):
             assert all(valid_name(n) for n in c.reads), c.code
         assert c.documents == "*" or set(c.documents) <= {"PAN", "GST", "BANK", "MSME", "INSURANCE", "TRC"}, c.code
-        assert set(c.lists) <= {"ifsc", "ofac"}, c.code
+        assert set(c.lists) <= {"ifsc", "ofac", "gst"}, c.code
     assert engine.get_check("RISK_DUPLICATE_BANK").database and engine.get_check("RISK_SANCTIONS").lists == ("ofac",)
 
 

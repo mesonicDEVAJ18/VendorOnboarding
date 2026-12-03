@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 14:20+0530\n"
+"POT-Creation-Date: 2026-12-03 16:15+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Hindi\n"
@@ -1407,7 +1407,7 @@ msgid ""
 msgstr ""
 "फ़ोन नंबर अंतरराष्ट्रीय प्रारूप में दें, + और देश के कोड से शुरू करके (जैसे +91 98765 43210)।"
 
-#: .\onboarding\rules\checks\stage3.py:72
+#: .\onboarding\rules\checks\stage3.py:73
 #, python-format
 msgid ""
 "Your GSTIN is registered in %(gst_state)s (code %(gst_code)s), but your "
@@ -1416,7 +1416,15 @@ msgstr ""
 "आपका GSTIN %(gst_state)s (कोड %(gst_code)s) में पंजीकृत है, लेकिन आपका पता "
 "%(state)s (कोड %(code)s) में है। GSTIN और राज्य जाँचें।"
 
-#: .\onboarding\rules\checks\stage3.py:95
+#: .\onboarding\rules\checks\stage3.py:103
+#, python-format
+msgid ""
+"We couldn't find GSTIN %(gstin)s on the GST register. Check it against your "
+"GST certificate."
+msgstr ""
+"हमें GSTIN %(gstin)s GST रजिस्टर में नहीं मिला। इसे अपने GST प्रमाणपत्र से मिलाएँ।"
+
+#: .\onboarding\rules\checks\stage3.py:141
 #, python-format
 msgid ""
 "For the entity type “%(entity)s”, the 4th letter of the PAN is %(expected)s, "
@@ -1425,7 +1433,7 @@ msgstr ""
 "इकाई प्रकार “%(entity)s” के लिए PAN का चौथा अक्षर %(expected)s होता है, लेकिन "
 "आपका %(actual)s है। PAN और इकाई का प्रकार जाँचें।"
 
-#: .\onboarding\rules\checks\stage3.py:206
+#: .\onboarding\rules\checks\stage3.py:252
 #, python-format
 msgid ""
 "Your bank details point to %(found)s, but you chose %(declared)s as the "

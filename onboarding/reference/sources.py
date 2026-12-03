@@ -4,6 +4,8 @@ Each source's ``latest(current)`` returns a ``Release`` when the source differs 
 version in use (``current``, a ReferenceList or None), else None:
 
 - OFAC SDN: SDN.CSV + ALT.CSV from the US Treasury; changed = their SHA-256 differs.
+- GST registry (simulated, #99): ``rules/data/gst_registry.csv`` in the repo; changed = its
+  SHA-256 differs (a deploy with a new file).
 - RBI IFSC: Razorpay's IFSC releases on GitHub (RBI data, public domain); changed = a new
   release tag. ``IFSC.csv`` (about 36 MB) is streamed row by row, never held in memory.
   The tag comes from the GitHub API; when it refuses (unauthenticated calls get 60 an hour per
@@ -21,7 +23,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from .. import clock
-from ..rules import sanctions
+from ..rules import gst_registry, sanctions
 
 USER_AGENT = "vendor-onboarding-reference-lists"
 TIMEOUT = 120  # seconds per network operation
@@ -34,7 +36,7 @@ class Release:
     source: str
     source_version: str
     published_on: date | None
-    rows: Iterable  # sanctions.Entry for OFAC; IfscRow for IFSC
+    rows: Iterable  # sanctions.Entry for OFAC; IfscRow for IFSC; gst_registry.Entry for GST
 
 
 @dataclass(frozen=True)
@@ -125,6 +127,19 @@ def ofac_fallback() -> Release:
     entries, dated = sanctions.read(sanctions.DATA_FILE)
     return Release(f"repo: onboarding/rules/data/{sanctions.DATA_FILE.name}",
                    sha256(sanctions.DATA_FILE.read_bytes()), date.fromisoformat(dated) if dated else None, entries)
+
+
+# --- GST registry (simulated; the repo file, #99) ------------------------------------------
+
+
+def gst(current) -> Release | None:
+    data = gst_registry.DATA_FILE.read_bytes()
+    digest = sha256(data)
+    if _unchanged(current, digest):
+        return None
+    entries, dated = gst_registry.read(gst_registry.DATA_FILE)
+    return Release(f"repo: onboarding/rules/data/{gst_registry.DATA_FILE.name}", digest,
+                   date.fromisoformat(dated) if dated else None, entries)
 
 
 # --- RBI IFSC (Razorpay releases) -----------------------------------------------------------

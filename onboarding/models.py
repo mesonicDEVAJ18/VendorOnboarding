@@ -699,6 +699,7 @@ class ReferenceList(models.Model):
     class Kind(models.TextChoices):
         OFAC = "ofac", "OFAC SDN"
         IFSC = "ifsc", "RBI IFSC"
+        GST = "gst", "GST registry (simulated)"
 
     class Status(models.TextChoices):
         CURRENT = "current", "Current"
@@ -726,7 +727,7 @@ class ReferenceList(models.Model):
 
     @property
     def label(self) -> str:
-        """E.g. "RBI IFSC v2.0.62 (2026-09-01)" or "OFAC SDN 2026-12-01"."""
+        """E.g. "RBI IFSC v2.0.62 (2026-09-01)", "OFAC SDN 2026-12-01" or "GST registry (simulated) 2026-12-03"."""
         name = self.get_kind_display()
         date = self.published_on.isoformat() if self.published_on else ""
         if self.kind == self.Kind.IFSC:
@@ -750,6 +751,24 @@ class SanctionEntry(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class GstinEntry(models.Model):
+    """One GSTIN on the simulated GST registry (issue #99): a CSV standing in for GSTN's register."""
+
+    list = models.ForeignKey(ReferenceList, on_delete=models.CASCADE, related_name="gstin_entries")
+    gstin = models.CharField(max_length=15)
+    legal_name = models.CharField(max_length=300)
+    trade_name = models.CharField(max_length=300, blank=True)
+    state = models.CharField(max_length=100, blank=True)
+    status = models.CharField(max_length=20, help_text="Active, Cancelled or Suspended.")
+    registered_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["list", "gstin"], name="unique_gstin_per_list")]
+
+    def __str__(self):
+        return self.gstin
 
 
 class IfscEntry(models.Model):

@@ -41,7 +41,7 @@ def feeds(monkeypatch):
 
     def source(kind):
         def latest(current):
-            answer = answers[kind]
+            answer = answers.get(kind)  # unset: unchanged (or nothing to import)
             if isinstance(answer, Exception):
                 raise answer
             if answer is not None and current is not None and current.source_version == answer.source_version:

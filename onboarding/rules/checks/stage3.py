@@ -8,7 +8,8 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 from django_countries import countries
 
-from ...models import Stage, Submission
+from ...models import ReferenceList, Stage, Submission
+from .. import gst_registry
 from .. import validators as v
 from ..engine import check, fix, na, passed, review
 from ..names import canonical, names_match, normalise
@@ -76,6 +77,51 @@ def cross_gstin_state(ctx):
             fields=["tax_ids.GSTIN", "state_region"], gstin_state=gstin[:2], address_state=code,
         )
     return passed(f"GSTIN state code {code} matches {state}.")
+
+
+@check("CROSS_GSTIN_REGISTRY", Stage.CROSS_FIELD, title="GSTIN on the GST registry",
+       rule="The GSTIN is on the GST registry in use, Active, under the declared legal or trade name; not on the "
+            "registry → fix; cancelled or suspended, or registered to another name → review.",
+       authority="GSTN (simulated registry: a CSV in the repo)", kind="List",
+       outcomes=("pass", "na", "fix", "review"), packs=("IN",),
+       reads=("tax_ids.GSTIN", "legal_name", "trade_name"), lists=("gst",))
+def cross_gstin_registry(ctx):
+    """Issue #99: GSTN has no open API, so a CSV stands in for its register (rules.gst_registry)."""
+    if ctx.pack is not INDIA:
+        return na("Not applicable: no GSTIN outside India.")
+    gstin = ctx.tax(GSTIN)
+    if not gstin:
+        return na("No GSTIN to look up" + ("." if ctx.submission.gst_registered else " (not GST-registered)."))
+    if not (v.gstin_pattern_ok(gstin) and gstin[14] == v.gstin_check_char(gstin[:14])):
+        return na("Nothing to look up: the GSTIN is malformed (FORMAT_GSTIN flags it).")
+    listed = ctx.lists.label(ReferenceList.Kind.GST)
+    if listed is None:
+        return passed(f"GSTIN {gstin} not looked up: no GST registry imported.", gstin=gstin, gst_registry=None)
+    entry = ctx.lists.gstin(gstin)
+    if entry is None:
+        return fix(
+            _("We couldn't find GSTIN %(gstin)s on the GST register. Check it against your GST certificate.")
+            % {"gstin": gstin},
+            f"GSTIN {gstin} is not on the {listed}.", fields=["tax_ids.GSTIN"], gstin=gstin, gst_registry=listed,
+        )
+    found = {"gstin": gstin, "gst_registry": listed, "registry_status": entry.status,
+             "registry_legal_name": entry.legal_name, "registry_trade_name": entry.trade_name,
+             "registry_state": entry.state,
+             "registered_on": entry.registered_on.isoformat() if entry.registered_on else None}
+    if entry.status != gst_registry.ACTIVE:
+        return review(f"GSTIN {gstin} is {entry.status.lower()} on the {listed} ({entry.legal_name}).",
+                      fields=["tax_ids.GSTIN"], **found)
+    sub = ctx.submission
+    declared = [n for n in (sub.legal_name, sub.trade_name) if n]
+    registered = [n for n in (entry.legal_name, entry.trade_name) if n]
+    if declared and not any(names_match(d, r) for d in declared for r in registered):
+        return review(
+            f"GSTIN {gstin} is registered to {entry.legal_name}"
+            + (f" (trade name {entry.trade_name})" if entry.trade_name else "")
+            + f", not {sub.legal_name}.",
+            fields=["tax_ids.GSTIN", "legal_name"], legal_name=sub.legal_name, **found,
+        )
+    return passed(f"GSTIN {gstin} is active on the {listed}, registered to {entry.legal_name}.", **found)
 
 
 @check("CROSS_PAN_ENTITY", Stage.CROSS_FIELD, title="PAN 4th letter matches the entity type",

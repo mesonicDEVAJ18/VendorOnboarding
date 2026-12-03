@@ -22,6 +22,7 @@ SIDE_BY_SIDE = {
     "CROSS_BANK_ABROAD": ("Bank account", "Company", [("Country", "bank_country", "registered_in")]),
     "CROSS_PAN_NAME": ("PAN", "Legal name", [("Letter", "pan_letter", "name_letter"), ("Value", "pan", "legal_name")]),
     "CROSS_GSTIN_STATE": ("GSTIN", "Address", [("State code", "gstin_state", "address_state")]),
+    "CROSS_GSTIN_REGISTRY": ("Declared", "GST registry", [("Legal name", "legal_name", "registry_legal_name")]),
     "CROSS_PAN_ENTITY": ("PAN", "Entity type", [("4th letter", "pan_letter", "expected")]),
 }
 MATCH_STATES = {"match": "match", "mismatch": "mismatch", "not_found": "not found"}
