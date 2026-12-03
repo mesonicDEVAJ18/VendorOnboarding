@@ -22,6 +22,7 @@ No LLM anywhere: every decision traces to a named check.
 | [`docs/design.pdf`](docs/design.pdf) | The system: decisions, workflows, rules, edge cases, data model, testing and demo |
 | [`docs/Zamp_Design_Study.pdf`](docs/Zamp_Design_Study.pdf) | Every screen, colour, font and component |
 | [`AGENTS.md`](AGENTS.md) | What's built, where it lives, and every command |
+| [`PRIVACY.md`](PRIVACY.md) | What data the app keeps, why, and how to have it deleted |
 
 ## Run locally
 

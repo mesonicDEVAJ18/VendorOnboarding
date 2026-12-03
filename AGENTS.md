@@ -27,6 +27,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 ```
 AGENTS.md                    This file
 README.md                    Project summary
+PRIVACY.md                   Privacy policy (public; linked from the README)
 Zamp Case Study.md           The brief and what to submit
 docs/design.pdf              System design (source of truth for behaviour)
 docs/source/                 build.py + diagrams.py: the source of design.pdf
