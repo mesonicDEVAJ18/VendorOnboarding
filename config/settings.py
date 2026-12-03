@@ -264,8 +264,15 @@ RULES_VERSION = _rules_version()
 # --- Production hardening ---------------------------------------------------
 
 if not DEBUG:
+    # SECURE_SSL_REDIRECT=False is for running the production image over plain http (the local
+    # docker-compose stack): it also turns off secure-only cookies, which would stop login, and HSTS.
+    HTTPS = env_bool("SECURE_SSL_REDIRECT", default=True)
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", default=True)
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = HTTPS
+    SESSION_COOKIE_SECURE = HTTPS
+    CSRF_COOKIE_SECURE = HTTPS
+    SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS") or 3600) if HTTPS else 0
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = HTTPS  # <site>.onrender.com has no plain-http subdomains
+    # No HSTS preload: it commits the host to browsers' preload lists for a year (max-age ≥ 1 year).
+    SILENCED_SYSTEM_CHECKS = ["security.W021"]
     SECURE_CONTENT_TYPE_NOSNIFF = True

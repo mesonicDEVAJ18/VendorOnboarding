@@ -1,0 +1,38 @@
+# Render Blueprint for the web service (#16). The free Postgres is created by hand in the
+# dashboard (it expires after 30 days and can't be made through the API); paste its Internal
+# Database URL into DATABASE_URL. Every deploy migrates and seeds whatever the database lacks.
+services:
+  - type: web
+    name: vendor-onboarding
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz/
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        sync: false
+      # The break-glass admin the seed creates on an empty database.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Gmail API (refresh token from `manage.py gmail_authorize --print`).
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
+      - key: GMAIL_SENDER
+        sync: false
+      # The daily job's bearer token; the same value as the repo secret DAILY_JOB_TOKEN.
+      - key: DAILY_JOB_TOKEN
+        sync: false
+      - key: SUBMISSION_FORM_URL
+        sync: false

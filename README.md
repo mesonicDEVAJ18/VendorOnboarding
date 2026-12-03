@@ -1,48 +1,62 @@
 # Vendor Onboarding
 
-Automated vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail.
+Automated vendor onboarding, from invite to approval. A vendor's details and documents go through a rule-based pipeline; every onboarding ends with a clear status and the checks behind it, vendors are told exactly what to fix, and every step is in an audit trail.
 
-Built for the Zamp take-home case study (PS-2, Operations).
+Built for the Zamp take-home case study (PS-2, Operations): see [`Zamp Case Study.md`](Zamp%20Case%20Study.md).
 
 ## What it does
 
-- **Invites vendors by email** with a secure, expiring link to an onboarding form
-- **Collects documents as email attachments**, read through the Gmail API
-- **Runs every submission through a 6-stage rules pipeline**: intake, completeness, format, cross-field, documents, risk
-- **Decides a status** (approved, pending or rejected) and emails the vendor the result and anything they need to fix
-- **Catches subtle fraud signals**: duplicate bank accounts or tax IDs, a PAN/GSTIN mismatch, bank details swapped on resubmission, and documents sent from an unknown address
-- **Sends people only what needs judgement**: flagged cases go to a reviewer, with notes and an override
-- **Follows up automatically**: reminders, auto-close for silent vendors, renewal emails before documents expire
-- **Includes a team dashboard** with the onboarding tracker, analytics and telemetry
+- Invites vendors by email with signed, expiring links to a form and a live status page (English, Hindi, Tamil, German)
+- Reads documents from email attachments through the Gmail API, including OCR for scans
+- Runs every submission through 6 stages (intake, completeness, format, cross-field, documents, risk) and decides approved, action needed, under review or rejected
+- Emails fix lists with a correction link; sends duplicates, bank swaps, unknown senders and sanctions hits to a reviewer, with the evidence side by side
+- Follows up daily: reminders, auto-close after 14 silent days, renewals before documents expire
+- Team UI: tracker, step-through of each run, review queue, analytics, audit trail, check catalogue
 
-## Stack
-
-- Django + Postgres, hosted on Render
-- Gmail API for sending and receiving email
-- Purely rule-based: every decision traces back to a named check
-
-## Run locally
-
-Requires [uv](https://docs.astral.sh/uv/) and a local Postgres.
-
-```sh
-cp .env.example .env          # fill in SECRET_KEY and DATABASE_URL
-createdb vendor_onboarding
-uv sync
-uv run python manage.py migrate
-uv run python manage.py createsuperuser
-uv run python manage.py runserver   # admin at /admin/, health check at /healthz/
-uv run pytest
-```
+No LLM anywhere: every decision traces to a named check.
 
 ## Docs
 
-The full design (key decisions, workflows with diagrams, rules, edge cases, data model, and the testing and demo plan) is in [`docs/design.pdf`](docs/design.pdf).
+| Read | For |
+|---|---|
+| [`docs/design.pdf`](docs/design.pdf) | The system: decisions, workflows, rules, edge cases, data model, testing and demo |
+| [`docs/Zamp_Design_Study.pdf`](docs/Zamp_Design_Study.pdf) | Every screen, colour, font and component |
+| [`AGENTS.md`](AGENTS.md) | What's built, where it lives, and every command |
 
-## Status
+## Run locally
 
-🚧 Design complete; implementation in progress.
+Needs [uv](https://docs.astral.sh/uv/) and Postgres.
+
+```sh
+cp .env.example .env                         # fill in SECRET_KEY, DATABASE_URL, Gmail
+createdb vendor_onboarding
+uv sync
+uv run python manage.py migrate
+uv run python manage.py seed                 # admin from ADMIN_EMAIL/ADMIN_PASSWORD, reference lists, demo vendors
+uv run python manage.py runserver            # team UI at /login/
+uv run pytest
+```
+
+Or run the production image with its own database (needs Docker):
+
+```sh
+docker compose up --build                    # http://localhost:10000/login/
+docker compose down -v                       # drop its database; the next start seeds it again
+```
+
+## Deploy
+
+Render's free tier, as a Docker image ([`Dockerfile`](Dockerfile), [`render.yaml`](render.yaml)). Every start migrates and seeds whatever the database lacks, so a new database comes up ready. A GitHub Actions schedule ([`daily-job.yml`](.github/workflows/daily-job.yml)) triggers the daily job. Steps and env vars: [`AGENTS.md`](AGENTS.md#commands).
 
 ## Credits
 
-Devaj Rathore 
+Designed and built by **Devaj Rathore** · [GitHub](https://github.com/mesonicDEVAJ18) · [LinkedIn](https://www.linkedin.com/in/devajrathore)
+
+Built on open data and software:
+- [OFAC SDN list](https://sanctionslist.ofac.treas.gov/) (US Treasury) for sanctions screening
+- [Razorpay IFSC](https://github.com/razorpay/ifsc) releases for the RBI bank branch list
+- [Tesseract](https://github.com/tesseract-ocr/tesseract) for OCR, [pypdf](https://github.com/py-pdf/pypdf) for PDF text
+- [Unicode CLDR](https://cldr.unicode.org/) for country names in Hindi, Tamil and German
+- [Geist](https://vercel.com/font) fonts (SIL Open Font License)
+
+The UI follows the idiom of [zamp.ai](https://zamp.ai) for the case study; Zamp's name, logo and marks belong to Zamp.

@@ -27,6 +27,11 @@ COPY . .
 RUN SECRET_KEY=build DATABASE_URL=postgres://build@localhost/build python manage.py collectstatic --noinput
 
 EXPOSE 10000
-# OCR runs inside the request that reads the inbox (up to OCR_TIMEOUT s a file), so gunicorn's
-# worker timeout is longer than the default 30 s. The seed steps on deploy belong to #16.
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi --bind 0.0.0.0:${PORT:-10000} --workers 2 --timeout 120"]
+# Start (#16): migrate (a failure stops the start), then seed whatever an empty database lacks
+# (admin from the env, reference lists, fixture vendors; idempotent, and a failed list download
+# still lets the site start: the daily job retries it), then gunicorn.
+# One worker with 4 threads: the daily lock and inbox throttles live in the process's LocMem
+# cache, so one process keeps them shared, and it fits the free tier's 512 MB.
+# Timeout 300 s: OCR (up to OCR_TIMEOUT s a file) and the daily job's IFSC import (~36 MB)
+# run inside a request.
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed; exec gunicorn config.wsgi --bind 0.0.0.0:${PORT:-10000} --workers 1 --threads 4 --timeout 300"]

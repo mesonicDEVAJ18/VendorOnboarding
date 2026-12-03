@@ -1,0 +1,44 @@
+# The Render image run locally (#16): the same Dockerfile and start command (migrate → seed →
+# gunicorn) against its own Postgres.
+#
+#   docker compose up --build      # http://localhost:10000/login/ (admin from ADMIN_EMAIL / ADMIN_PASSWORD in .env)
+#   docker compose down -v         # drop the database: the next start seeds it again, as on Render
+#
+# Production settings (DEBUG off) over plain http, so SECURE_SSL_REDIRECT=False also turns off
+# secure-only cookies and HSTS. Email goes to the fake Gmail unless you remove GMAIL_SERVICE below.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: vendor_onboarding
+      POSTGRES_USER: vendor_onboarding
+      POSTGRES_PASSWORD: vendor_onboarding
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vendor_onboarding -d vendor_onboarding"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://vendor_onboarding:vendor_onboarding@db:5432/vendor_onboarding
+      DEBUG: "False"
+      SECURE_SSL_REDIRECT: "False"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      CSRF_TRUSTED_ORIGINS: http://localhost:10000,http://127.0.0.1:10000
+      SITE_URL: http://localhost:10000
+      GMAIL_SERVICE: onboarding.gmail.fake.FakeGmailService
+    ports:
+      - "10000:10000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
