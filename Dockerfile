@@ -34,4 +34,4 @@ EXPOSE 10000
 # cache, so one process keeps them shared, and it fits the free tier's 512 MB.
 # Timeout 300 s: OCR (up to OCR_TIMEOUT s a file) and the daily job's IFSC import (~36 MB)
 # run inside a request.
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed; exec gunicorn config.wsgi --bind 0.0.0.0:${PORT:-10000} --workers 1 --threads 4 --timeout 300"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && { python manage.py seed; exec gunicorn config.wsgi --bind 0.0.0.0:${PORT:-10000} --workers 1 --threads 4 --timeout 300; }"]
