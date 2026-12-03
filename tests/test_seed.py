@@ -59,6 +59,25 @@ def test_admin_skipped_without_env(monkeypatch, loads):
     assert not User.objects.exists()
 
 
+def test_reviewer_created_from_env(loads, monkeypatch):
+    monkeypatch.setenv("REVIEWER_EMAIL", "Rev@Example.com")
+    monkeypatch.setenv("REVIEWER_PASSWORD", "review-pass-1234!")
+    assert seed.run().steps["reviewer"] == "created rev@example.com"
+    user = User.objects.get(email="rev@example.com")
+    assert user.role == User.Role.REVIEWER and not user.is_superuser and user.is_staff and user.is_active
+    assert user.check_password("review-pass-1234!")
+    assert AuditEvent.objects.get(action="team.member_added", after__email="rev@example.com").after["role"] == "reviewer"
+    monkeypatch.setenv("REVIEWER_PASSWORD", "a-different-pass-99!")
+    assert seed.run().steps["reviewer"] == "kept (rev@example.com)"
+    assert User.objects.get(email="rev@example.com").check_password("review-pass-1234!")
+
+
+def test_reviewer_skipped_without_env(loads, monkeypatch):
+    monkeypatch.delenv("REVIEWER_EMAIL", raising=False)
+    monkeypatch.delenv("REVIEWER_PASSWORD", raising=False)
+    assert seed.run().steps["reviewer"].startswith("skipped")
+
+
 def test_lists_kept_when_installed(loads):
     # conftest installs the small test lists for every db test.
     result = seed.run()
@@ -90,14 +109,15 @@ def test_command_prints_each_step(admin_env, loads, capsys):
     out = capsys.readouterr().out.splitlines()
     assert out[0] == "seed: started"
     assert out[1] == "seed admin: created owner@example.com"
-    assert out[2].startswith("seed lists: ") and out[3].startswith("seed fixtures: ")
+    assert out[2].startswith("seed reviewer: ")
+    assert out[3].startswith("seed lists: ") and out[4].startswith("seed fixtures: ")
 
 
 def test_each_step_is_reported_as_it_finishes(admin_env, loads, monkeypatch):
     seen = []
     monkeypatch.setattr(reference, "seed", lambda: (_ for _ in ()).throw(OSError("network down")))
     seed.run(report=lambda name, outcome, failed: seen.append((name, failed)))
-    assert seen == [("admin", False), ("lists", True), ("fixtures", False)]
+    assert seen == [("admin", False), ("reviewer", False), ("lists", True), ("fixtures", False)]
 
 
 def test_https_settings(monkeypatch):

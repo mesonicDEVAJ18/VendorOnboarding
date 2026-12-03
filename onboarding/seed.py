@@ -9,6 +9,8 @@ changes nothing; a step that fails is reported without stopping the ones after i
 Steps, in order:
 - ``admin``: the break-glass admin from ``ADMIN_EMAIL`` / ``ADMIN_PASSWORD``, only if no team
   member has that email (an existing password is never reset).
+- ``reviewer``: a reviewer from ``REVIEWER_EMAIL`` / ``REVIEWER_PASSWORD``, on the same terms, so the
+  review queue can be shown without adding a member by hand.
 - ``lists``: the reference lists (OFAC, RBI IFSC) that have no version yet (#88).
 - ``fixtures``: the fixture vendors (2.1), only while the database has no vendors, so the
   dashboard has demo data. They run with the fake Gmail: no email leaves the machine.
@@ -37,20 +39,32 @@ class SeedResult:
         return not self.errors
 
 
-def seed_admin() -> str:
+def _seed_member(prefix: str, create) -> str:
+    """Create a team member from ``<prefix>_EMAIL`` / ``<prefix>_PASSWORD`` unless one has that email."""
     from accounts.models import User
     from accounts.team import FIELDS
 
-    email = os.environ.get("ADMIN_EMAIL", "").strip()
-    password = os.environ.get("ADMIN_PASSWORD", "")
+    email = os.environ.get(f"{prefix}_EMAIL", "").strip()
+    password = os.environ.get(f"{prefix}_PASSWORD", "")
     if not email or not password:
-        return "skipped (ADMIN_EMAIL or ADMIN_PASSWORD not set)"
+        return f"skipped ({prefix}_EMAIL or {prefix}_PASSWORD not set)"
     if User.objects.filter(email__iexact=email).exists():
         return f"kept ({User.objects.normalize_email(email)})"
     with transaction.atomic():
-        user = User.objects.create_superuser(email, password)
+        user = create(User, email, password)
         record("team.member_added", target=user, after=snapshot(user, FIELDS))
     return f"created {user.email}"
+
+
+def seed_admin() -> str:
+    return _seed_member("ADMIN", lambda User, email, password: User.objects.create_superuser(email, password))
+
+
+def seed_reviewer() -> str:
+    return _seed_member(
+        "REVIEWER",
+        lambda User, email, password: User.objects.create_user(email, password, role=User.Role.REVIEWER),
+    )
 
 
 def seed_lists() -> str:
@@ -70,6 +84,7 @@ def seed_fixtures() -> str:
 
 STEPS = [
     ("admin", seed_admin),
+    ("reviewer", seed_reviewer),
     ("lists", seed_lists),
     ("fixtures", seed_fixtures),
 ]

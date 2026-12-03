@@ -277,6 +277,9 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .home__link { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; color: var(--ink); text-decoration: none; font-weight: 500; letter-spacing: -0.3px; transition: color var(--fade); }
 .home__link:hover > span:first-child { text-decoration: underline; text-decoration-thickness: .8px; text-underline-offset: 3px; }
 .home__alert { color: var(--red-ink); }
+.home__steps { max-width: 720px; margin: 0; }
+.home__steps > li { display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: baseline; }
+.home__steps strong { font-weight: 500; color: var(--ink); }
 
 /* --- KPI strip ------------------------------------------------------------- */
 

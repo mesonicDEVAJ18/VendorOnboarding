@@ -1,4 +1,4 @@
-"""Seed an empty database on deploy (issue #16): admin, reference lists, fixture vendors.
+"""Seed an empty database on deploy (issue #16): admin, reviewer, reference lists, fixture vendors.
 
     uv run python manage.py seed
 
@@ -12,7 +12,7 @@ from onboarding import seed
 
 
 class Command(BaseCommand):
-    help = "Create what an empty database needs: the admin from the env, the reference lists, the fixture vendors."
+    help = "Create what an empty database needs: the admin and reviewer from the env, the reference lists, the fixture vendors."
 
     def handle(self, *args, **options):
         def report(name, outcome, failed):

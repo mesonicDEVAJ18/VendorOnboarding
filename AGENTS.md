@@ -121,7 +121,8 @@ docker-compose.yml           The image run locally (#16): Postgres 16 + the web 
 render.yaml                  Render Blueprint for the web service (Docker, free, /healthz/, env vars; the database is made by hand)
 .github/workflows/docker.yml Builds the image in CI: tesseract --version, check --deploy, migrate + seed twice on an empty Postgres
 onboarding/seed.py           Seed on deploy (#16): run() → admin (break-glass superuser from ADMIN_EMAIL / ADMIN_PASSWORD, only if
-                             no member has that email; audited team.member_added), lists (reference.seed()), fixtures (only with
+                             no member has that email; audited team.member_added), reviewer (the same from REVIEWER_EMAIL /
+                             REVIEWER_PASSWORD, role reviewer, optional), lists (reference.seed()), fixtures (only with
                              no vendors); each step idempotent, a failing one reported and the rest still run
 onboarding/prefill.py        Documents first (11.5): suggestions(vendor) → {form field: (value, doc type)}, sign()/unsign() the
                              shown pre-fill, sources() → Submission.field_sources, waiting(vendor) (status page, reminder)
@@ -150,6 +151,8 @@ onboarding/reference/        Reference lists (#88): refresh(kind), refresh_all()
                              the IFSC tag comes from the GitHub API, or (403/429: Render's shared IPs use up its
                              60 unauthenticated calls an hour, #16) github.com's releases/latest redirect, with no date
 onboarding/fixture_vendors.py  The fixture vendors (2.1): fixtures(), load(); driven through the real services with fake Gmail
+onboarding/sample_pack.py    The home page's sample data: build() → a zip of README.txt (the steps + the values to type) and
+                             happy/ + edge1_pan_mismatch/ (PAN, GST, BANK PDFs), new india_ids(n) per download (n 100–8999)
 onboarding/samples.py        Fictional vendors with valid-format IDs (india_company(), german_gmbh()) for tests and fixtures;
                              pdf_document(lines), document_lines(type, values), document_files(values, names): PDFs with a text layer
 onboarding/rules/packs.py    Country rule packs: INDIA, GENERIC, pack_for(country), INDIA_STATES (GST codes), IBAN_COUNTRIES
@@ -190,6 +193,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
                              only from the fake Gmail's emails, real-text PDFs so the document checks read them,
                              Refresh / Check inbox, the reviewer's side by side and decision, nothing internal to the vendor);
                              test_seed (#16: each seed step idempotent, a failing one reported; HTTPS settings);
+                             test_sample_pack (the home page's sample data: the zip, and each scenario ends as its README says);
                              vendor_link_urls.py adds a bare @vendor_link page (/v/test/correction/) to test the decorator;
                              lists.py: the fixed small reference lists conftest installs for every db test (sources never download)
 .env.example                 Every env key with placeholders; copy to .env
@@ -203,7 +207,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
   - Team members log in by **email** (`USERNAME_FIELD = "email"`, stored lowercase; there is no username). `is_staff` is always true; `is_active` is the on/off switch.
   - **Superuser is break-glass**, created only with `createsuperuser` (it gets the admin role). It bypasses the role map, so no UI may grant it.
   - **The Django admin is for admins only** (#98, decided with the user): `config.admin.TeamAdminSite` (the default site through `config.apps.AdminConfig`) lets in only `is_team_admin` users; a signed-in reviewer gets **403** on every `/admin/` page (never the admin's login redirect, which would loop through `/login/`), anonymous visitors go to `/login/?next=`. The reviewer role keeps its `view_*` permissions in `roles.py`, but nothing reads them outside the admin. Admins reach it from the **Admin** nav item.
-  - **Home** (`/`, `home`, #98): one page for anyone (`templates/home.html`). Signed out: the product name, "Team members log in here. Vendors use the link in their email.", **Log in** and the privacy policy. Signed in: **Open tracker**, the member's own pages from `team_nav` (in pipeline and under review counts from `tracker.kpis()`), and an atmosphere art card with the vendors per status. Logging in still lands on the tracker (`team_home_url()`).
+  - **Home** (`/`, `home`, #98): one page for anyone (`templates/home.html`). Signed out: the product name, "Team members log in here. Vendors use the link in their email.", **Log in** and the privacy policy. Signed in: **Open tracker**, the member's own pages from `team_nav` (in pipeline and under review counts from `tracker.kpis()`), and an atmosphere art card with the vendors per status. Below, for anyone, **Try it**: **Download sample data** (`/sample-data.zip`, `sample_data`, GET only, `no-store`, nothing stored; `onboarding.sample_pack`) and five steps (invite, reply with `happy/`, the pre-filled form, Refresh → Approved, then `edge1_pan_mismatch/` → Under review and the reviewer's decision), the same as the zip's README. Logging in still lands on the tracker (`team_home_url()`).
   - Guard every team view with `accounts.access.team_required` / `admin_required` (or `TeamRequiredMixin` / `AdminRequiredMixin`): anonymous → `/login/?next=`, wrong role → 403.
   - Vendor status is read-only in the admin: it changes only through a `Decision`.
   - **Team members** (issues 1.2, 7.5) are managed on the team UI's **Team** page (`/team/`, `team`, admins only; `accounts.team` + `accounts.forms`), audited as `team.member_added` (snapshot) and `team.member_changed` (only what changed), plus `team.password_link_sent`. The Django admin's `TeamMemberAdmin` (the raw data view, audited as `admin.user.*`) shares the same form, so both apply the same guards. Break-glass superusers can be changed or sent a link only by another superuser (403). Adding a member emails a set-password link (`accounts.passwords.send_password_link`; invites log as EmailLog kind `account`, resets as `password_reset`); there is no password field. Members are deactivated, never deleted. Nobody changes their own role or deactivates themselves, and the team always keeps an active admin. Links last `PASSWORD_RESET_TIMEOUT` (3 days) and work once; forgot-password answers the same for any address and sends at most one reset email per address per 10 minutes (invites don't count).
@@ -673,7 +677,7 @@ Run everything through uv. Local setup: copy `.env.example` to `.env`, fill it i
 
 - Install dependencies: `uv sync`
 - Run the dev server: `uv run python manage.py runserver`
-- Seed an empty database (the Docker start does it after `migrate`; idempotent): `uv run python manage.py seed` (set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the admin step)
+- Seed an empty database (the Docker start does it after `migrate`; idempotent): `uv run python manage.py seed` (set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the admin step, and optionally `REVIEWER_EMAIL` and `REVIEWER_PASSWORD` for a reviewer)
 - Docker (#16; install once with `winget install -e --id Docker.DockerDesktop`, WSL2 backend, then start Docker Desktop): `docker compose up --build` runs the Render image on http://localhost:10000 with its own Postgres (the admin from `.env`'s `ADMIN_EMAIL` / `ADMIN_PASSWORD`); `docker compose down -v` drops its database, so the next start seeds it again
 - Make migrations: `uv run python manage.py makemigrations`
 - Apply migrations: `uv run python manage.py migrate`

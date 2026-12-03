@@ -7,6 +7,7 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import PermissionDenied
 from django.db import models, transaction
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse, reverse_lazy
 from django.views.decorators.http import require_http_methods
@@ -75,6 +76,19 @@ def home(request):
             "statuses": [(value, counts[value]) for value in Vendor.Status.values if counts.get(value)],
         }
     return render(request, "home.html", context)
+
+
+@require_http_methods(["GET"])
+def sample_data(request):
+    """The home page's "Download sample data": a zip of fictional vendor PDFs and the values to type,
+    new IDs on every download (onboarding.sample_pack). Open to anyone; nothing is stored."""
+    from onboarding import sample_pack
+
+    name, data = sample_pack.build()
+    response = HttpResponse(data, content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 def admin_login(request):

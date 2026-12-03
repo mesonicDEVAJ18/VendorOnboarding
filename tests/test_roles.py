@@ -208,7 +208,7 @@ def test_home_is_a_page_for_visitors(client, db):
     assert response.status_code == 200
     html = response.content.decode()
     assert f'href="{reverse("login")}">Log in</a>' in html
-    assert "Review queue" not in html and "/admin/" not in html and "Open tracker" not in html
+    assert f'href="{reverse("review_queue")}"' not in html and "/admin/" not in html and "Open tracker" not in html
 
 
 def test_home_for_a_member_links_their_pages_with_counts(reviewer_client, team_admin):

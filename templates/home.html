@@ -6,6 +6,8 @@ Home (#98): `/`, open to anyone. One calm page: what this site is and where to g
   signed in   Open tracker, then the member's own pages (team_nav, so Team and Admin show to admins only),
               with live counts; the art card shows every status that has vendors. No made-up numbers.
 Context from accounts.views.home: kpis (tracker.kpis()), statuses [(status, count)] for members.
+Below: "Try it", for anyone: Download sample data (accounts.views.sample_data, onboarding.sample_pack)
+and the steps to run it, the same steps as the zip's README.txt.
 {% endcomment %}
 
 {% block page_title %}Home{% endblock %}
@@ -50,6 +52,27 @@ Context from accounts.views.home: kpis (tracker.kpis()), statuses [(status, coun
       {% endif %}
     </div>
     {% endif %}
+  </div>
+</section>
+
+<section class="section split-25-75" id="try-it">
+  <div class="stack-8">
+    <span class="label">Try it</span>
+    <h2>Sample data</h2>
+  </div>
+  <div class="stack-24">
+    <p>Fictional vendors with valid-format IDs, new ones on every download. Each PDF has a real text layer, so the document checks read it. README.txt lists the values to type.</p>
+    <div class="row">
+      <a class="btn" href="{% url 'sample_data' %}" download>Download sample data</a>
+      <span class="mono small secondary">.zip · 2 vendors · 6 PDFs</span>
+    </div>
+    <ol class="list home__steps">
+      <li><span class="mono small secondary">01</span><span>Log in as an admin and <strong>invite a vendor</strong>: an email address you can send from, not the app's own mailbox.</span></li>
+      <li><span class="mono small secondary">02</span><span><strong>Reply to the invite</strong> with the three PDFs from <code>happy/</code> attached. Keep the subject: its VND reference matches the reply.</span></li>
+      <li><span class="mono small secondary">03</span><span><strong>Open the form link</strong> in the invite. Fields read from the documents are pre-filled; type the rest from README.txt and submit.</span></li>
+      <li><span class="mono small secondary">04</span><span>On the status page click <strong>Refresh</strong>, or Check inbox on the tracker. Every stage passes: Approved, with the approval email.</span></li>
+      <li><span class="mono small secondary">05</span><span>Invite a second address with <code>edge1_pan_mismatch/</code>. The PAN isn't the one inside the GSTIN: Under review. Log in as a reviewer, open the <strong>Review queue</strong> and decide with a note.</span></li>
+    </ol>
   </div>
 </section>
 {% endblock %}
