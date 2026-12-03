@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 11:01+0530\n"
+"POT-Creation-Date: 2026-12-03 14:20+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: German\n"
@@ -1484,8 +1484,8 @@ msgid ""
 "it as that. Send your %(declared)s."
 msgstr ""
 "Sie haben %(name)s als Ihr Dokument „%(declared)s“ gesendet, es ist aber Ihr "
-"Dokument „%(doc)s“; wir haben es entsprechend abgelegt. "
-"Senden Sie Ihr Dokument „%(declared)s“."
+"Dokument „%(doc)s“; wir haben es entsprechend abgelegt. Senden Sie Ihr "
+"Dokument „%(declared)s“."
 
 #: .\onboarding\rules\checks\stage4.py:252
 #, python-format
@@ -1909,15 +1909,16 @@ msgstr "Sprache"
 msgid "Change"
 msgstr "Ändern"
 
-#: .\templates\components\site_footer.html:16 .\templates\email\base.html:48
+#: .\templates\components\site_footer.html:17 .\templates\email\base.html:48
 #: .\templates\email\base.txt:8
 #, python-format
 msgid "Reference %(reference)s"
 msgstr "Referenz %(reference)s"
 
-#: .\templates\components\site_footer.html:57
-msgid "Designed and built by"
-msgstr "Entworfen und gebaut von"
+#: .\templates\components\site_footer.html:60
+#, python-format
+msgid "Built by %(name)s"
+msgstr "Entwickelt von %(name)s"
 
 #: .\templates\email\approval.html:5
 msgid "Every check passed."

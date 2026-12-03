@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 11:01+0530\n"
+"POT-Creation-Date: 2026-12-03 14:20+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Tamil\n"
@@ -1481,8 +1481,7 @@ msgid ""
 "it as that. Send your %(declared)s."
 msgstr ""
 "%(name)s ஐ உங்கள் %(declared)s ஆக அனுப்பினீர்கள், ஆனால் அது உங்கள் %(doc)s, எனவே அதை "
-"அவ்வாறே பதிவு செய்தோம். "
-"உங்கள் %(declared)s ஐ அனுப்பவும்."
+"அவ்வாறே பதிவு செய்தோம். உங்கள் %(declared)s ஐ அனுப்பவும்."
 
 #: .\onboarding\rules\checks\stage4.py:252
 #, python-format
@@ -1897,15 +1896,16 @@ msgstr "மொழி"
 msgid "Change"
 msgstr "மாற்று"
 
-#: .\templates\components\site_footer.html:16 .\templates\email\base.html:48
+#: .\templates\components\site_footer.html:17 .\templates\email\base.html:48
 #: .\templates\email\base.txt:8
 #, python-format
 msgid "Reference %(reference)s"
 msgstr "குறிப்பு எண் %(reference)s"
 
-#: .\templates\components\site_footer.html:57
-msgid "Designed and built by"
-msgstr "வடிவமைத்து உருவாக்கியவர்"
+#: .\templates\components\site_footer.html:60
+#, python-format
+msgid "Built by %(name)s"
+msgstr "%(name)s உருவாக்கியது"
 
 #: .\templates\email\approval.html:5
 msgid "Every check passed."

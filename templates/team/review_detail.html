@@ -2,8 +2,9 @@
 {% load ui %}
 {% comment %}
 One vendor under review (issue 4.3): evidence side by side, the diff between runs, a note, approve or reject.
-25/75 split: facts and the decision form (sticky) | every flag with its evidence, then (?checks=all, #96) every check in
-the run by stage, what changed, earlier decisions.
+25/75 split: who, how many flags and the decision form first (#98), the rest of the facts folded | every flag with its
+evidence, what changed since the last run, then (?checks=all, #96) every check in the run by stage (passes folded),
+pre-filled values changed, sender holds, earlier decisions.
 Context from team_views.review_detail.
 {% endcomment %}
 
@@ -17,15 +18,6 @@ Context from team_views.review_detail.
       <h1 class="h2-alt">{{ vendor.name }}</h1>
       <div>{% status_pill vendor.status %}</div>
     </div>
-    <dl class="pairs small">
-      <dt>Invited</dt><dd>{{ vendor.invited_email }}</dd>
-      {% if submission %}<dt>Run</dt><dd><a href="{% url 'step_through' vendor.reference submission.version %}">Run {{ submission.version }}</a> · {{ submission.kind|run_label }}</dd>{% endif %}
-      {% if bank %}<dt>IFSC</dt><dd><span class="mono">{{ bank.ifsc }}</span><br>{% if bank.place %}{{ bank.place }}{% if bank.micr %} · <span class="mono">MICR {{ bank.micr }}</span>{% endif %}{% else %}<span class="secondary">{{ bank.missing }}</span>{% endif %}{% if bank.list %}<br><span class="mono secondary">{{ bank.list }}</span>{% endif %}</dd>{% endif %}
-      <dt>In review</dt><dd class="mono">{{ since|date:"j M, H:i"|default:"—" }}</dd>
-      <dt>Flags</dt><dd class="mono">{{ flags|length }}</dd>
-      {% if facts %}<dt>Status rule</dt><dd>{{ facts.rule }}{% if facts.deciding %}<br><span class="small">Set by {% for code in facts.deciding %}<a class="mono" href="{% url 'check_catalogue' %}#{{ code }}">{{ code }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</dd>{% endif %}
-    </dl>
-
     {% if can_decide %}
     <form class="form stack-16" method="post" action="{% url 'review_decide' vendor.reference %}">
       {% csrf_token %}
@@ -46,15 +38,31 @@ Context from team_views.review_detail.
     {% else %}
     <p class="small secondary">Not under review any more. <a class="link-arrow" href="{% url 'vendor_detail' vendor.reference %}">Vendor page</a></p>
     {% endif %}
+
+    <dl class="pairs small">
+      <dt>Invited</dt><dd>{{ vendor.invited_email }}</dd>
+      {% if submission %}<dt>Run</dt><dd><a href="{% url 'step_through' vendor.reference submission.version %}">Run {{ submission.version }}</a> · {{ submission.kind|run_label }}</dd>{% endif %}
+      <dt>In review</dt><dd class="mono">{{ since|date:"j M, H:i"|default:"—" }}</dd>
+    </dl>
+    {% if bank or facts %}
+    <details class="check-read">
+      <summary class="label">Details</summary>
+      <dl class="pairs small">
+        {% if bank %}<dt>IFSC</dt><dd><span class="mono">{{ bank.ifsc }}</span><br>{% if bank.place %}{{ bank.place }}{% if bank.micr %} · <span class="mono">MICR {{ bank.micr }}</span>{% endif %}{% else %}<span class="secondary">{{ bank.missing }}</span>{% endif %}{% if bank.list %}<br><span class="mono secondary">{{ bank.list }}</span>{% endif %}</dd>{% endif %}
+        {% if facts %}<dt>Status rule</dt><dd>{{ facts.rule }}{% if facts.deciding %}<br><span class="small">Set by {% for code in facts.deciding %}<a class="mono" href="{% url 'check_catalogue' %}#{{ code }}">{{ code }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</dd>{% endif %}
+      </dl>
+    </details>
+    {% endif %}
   </div>
 
   <div class="stack-48">
     <div class="stack-16">
       <h2 class="h2-alt">{{ flags|length }} check{{ flags|length|pluralize }} need{{ flags|length|pluralize:"s," }} a person</h2>
       {% for flag in flags %}
-      <article class="card stack-16">
+      <article class="card card--flag stack-16">
+        <div class="flag-strip"><span class="label">{{ forloop.counter }} of {{ flags|length }} · {{ flag.counter }}</span></div>
         <div class="check-head">
-          <div class="stack-4"><span class="label">{{ flag.counter }}</span><span class="ink">{{ flag.title }}</span><a class="mono small secondary" href="{% url 'check_catalogue' %}#{{ flag.code }}">{{ flag.code }}</a></div>
+          <div class="stack-4"><span class="ink">{{ flag.title }}</span><a class="mono small secondary" href="{% url 'check_catalogue' %}#{{ flag.code }}">{{ flag.code }}</a></div>
           <span class="outcome outcome--{{ flag.outcome }}">{{ flag.outcome|outcome_label }}</span>
         </div>
         {% include "components/check_detail.html" with c=flag %}
@@ -67,30 +75,6 @@ Context from team_views.review_detail.
       {% endif %}
     </div>
 
-    {% if show_all %}
-    <div class="stack-24" id="all-checks">
-      <h2 class="h2-alt">All {{ check_total }} checks in run {{ submission.version }}</h2>
-      {% for stage in all_stages %}
-      <div class="stack-8">
-        <div class="row" style="justify-content:space-between"><span class="label">{{ stage.counter }}</span><span class="mono small secondary">{{ stage.counts }}</span></div>
-        <ul class="list">
-          {% for c in stage.checks %}
-          <li class="stack-8">
-            <div class="check-head">
-              <div class="stack-4"><span class="ink">{{ c.title }}</span><a class="mono small secondary" href="{% url 'check_catalogue' %}#{{ c.code }}">{{ c.code }}</a></div>
-              <span class="outcome outcome--{{ c.outcome }}">{{ c.outcome|outcome_label }}</span>
-            </div>
-            {% if c.outcome == "review" or c.outcome == "reject" %}<p class="small secondary">Flagged above.</p>{% else %}{% include "components/check_detail.html" %}{% endif %}
-          </li>
-          {% empty %}
-          <li class="secondary small">No checks ran at this stage.</li>
-          {% endfor %}
-        </ul>
-      </div>
-      {% endfor %}
-    </div>
-    {% endif %}
-
     {% if changes %}
     <div class="stack-16">
       <h2 class="h2-alt">Changed since run {{ previous_version }}</h2>
@@ -102,6 +86,24 @@ Context from team_views.review_detail.
           {% endfor %}
         </tbody>
       </table>
+    </div>
+    {% endif %}
+
+    {% if show_all %}
+    <div class="stack-24" id="all-checks">
+      <h2 class="h2-alt">All {{ check_total }} checks in run {{ submission.version }}</h2>
+      {% for stage in all_stages %}
+      <div class="stack-8">
+        <div class="row" style="justify-content:space-between"><span class="label">{{ stage.counter }}</span><span class="outcomes">{% for outcome, n in stage.tally %}<span class="outcome outcome--{{ outcome }}">{{ n }} {{ outcome|outcome_label }}</span>{% endfor %}</span></div>
+        <ul class="list">
+          {% for c in stage.checks %}
+          <li>{% include "components/check_row.html" with flagged_above=True %}</li>
+          {% empty %}
+          <li class="secondary small">No checks ran at this stage.</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
     </div>
     {% endif %}
 
@@ -143,13 +145,14 @@ Context from team_views.review_detail.
     <div class="stack-16">
       <h2 class="h2-alt">{{ history|length }} decision{{ history|length|pluralize }} so far</h2>
       <ul class="list">
-        {% for decision in history %}
-        <li class="row doc-row">
-          <span class="doc-row__name">{% status_pill decision.status %} <span class="small secondary">{% if decision.decided_by %}{{ decision.decided_by.email }}{% if decision.is_override %} · override{% endif %}{% else %}System{% endif %}{% if decision.submission %} · run {{ decision.submission.version }}{% endif %}{% if decision.notes %} · {{ decision.notes }}{% endif %}</span></span>
-          <span class="mono small secondary">{{ decision.created_at|date:"j M, H:i" }}</span>
-        </li>
-        {% endfor %}
+        {% for decision in history|slice:":2" %}{% include "team/_decision_row.html" %}{% endfor %}
       </ul>
+      {% if history|length > 2 %}
+      <details class="check-read">
+        <summary class="label">{{ history|length|add:"-2" }} earlier</summary>
+        <ul class="list">{% for decision in history|slice:"2:" %}{% include "team/_decision_row.html" %}{% endfor %}</ul>
+      </details>
+      {% endif %}
     </div>
     {% endif %}
   </div>

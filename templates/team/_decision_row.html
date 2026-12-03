@@ -1,0 +1,4 @@
+{% load ui %}<li class="row doc-row">
+  <span class="doc-row__name">{% status_pill decision.status %} <span class="small secondary">{% if decision.decided_by %}{{ decision.decided_by.email }}{% if decision.is_override %} · override{% endif %}{% else %}System{% endif %}{% if decision.submission %} · run {{ decision.submission.version }}{% endif %}{% if decision.notes %} · {{ decision.notes }}{% endif %}</span></span>
+  <span class="mono small secondary">{{ decision.created_at|date:"j M, H:i" }}</span>
+</li>

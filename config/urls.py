@@ -5,11 +5,6 @@ from accounts.views import admin_login
 
 from . import views
 
-admin.site.site_header = "Vendor Onboarding"
-admin.site.site_title = "Vendor Onboarding"
-admin.site.index_title = "Onboarding tracker"
-admin.site.site_url = None  # no public site at "/"; hides the admin's "View site" link
-
 urlpatterns = [
     # Team login lives at /login/ (accounts); the admin's own login page redirects there.
     path("admin/login/", admin_login),

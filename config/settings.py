@@ -64,7 +64,7 @@ SITE_URL = (
 # --- Applications -----------------------------------------------------------
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "config.apps.AdminConfig",  # django.contrib.admin, admins only (#98)
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",

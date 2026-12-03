@@ -2,7 +2,8 @@
 Global footer, on every page: product pages (base.html) and the Django admin (admin/base_site.html).
   audience="team"   link columns for the team (Always English).
   audience="vendor" no team links (vendors must never see internal pages); translatable strings.
-The credit row is the same everywhere. No taglines or marketing copy: marks, links and facts only.
+The credit row, "Built by Devaj Rathore 👾" with GitHub and LinkedIn pills (#98), is on every page.
+No taglines or marketing copy: marks, links and facts only. "Records" (admin changelists) shows to admins only.
 Easter egg: the credit name is a button; clicking it sends a cat (with a meow) peeking in from a random
 screen edge (static/js/cat.js, .peek-cat in chrome.css, static/audio/meow.mp3). Team pages and the admin
 only: vendor pages carry no script (invariant 14), so there the name stays plain text.
@@ -28,6 +29,7 @@ only: vendor pages carry no script (invariant 14), so there the name stays plain
             {% endfor %}
           </ul>
         </div>
+        {% if user.is_admin_role %}
         <div>
           <span class="site-footer__label">Records</span>
           {% first_url "admin:onboarding_vendor_changelist" as vendors_url %}
@@ -39,6 +41,7 @@ only: vendor pages carry no script (invariant 14), so there the name stays plain
             <li><a class="site-footer__link" href="{{ emails_url }}">Email log</a></li>
           </ul>
         </div>
+        {% endif %}
         <div>
           <span class="site-footer__label">System</span>
           {% first_url "styleguide" as styleguide_url %}
@@ -52,12 +55,18 @@ only: vendor pages carry no script (invariant 14), so there the name stays plain
       {% endif %}
     </div>
 
+    <div class="site-footer__credit">
+      <p class="site-footer__built">
+        {% if audience == "vendor" %}{% blocktranslate with name="Devaj Rathore" %}Built by {{ name }}{% endblocktranslate %}{% else %}Built by <button type="button" class="site-footer__cat-trigger" data-cat-trigger data-meow="{% static 'audio/meow.mp3' %}">Devaj Rathore</button>{% endif %}
+        <span class="site-footer__emoji" aria-hidden="true">👾</span>
+      </p>
+      <ul class="site-footer__credit-links">
+        <li><a class="site-footer__credit-link" href="https://github.com/mesonicDEVAJ18" rel="noopener" target="_blank">GitHub ↗</a></li>
+        <li><a class="site-footer__credit-link" href="https://www.linkedin.com/in/devajrathore" rel="noopener" target="_blank">LinkedIn ↗</a></li>
+      </ul>
+    </div>
+
     <div class="site-footer__bottom">
-      <span class="site-footer__credit">
-        {% if audience == "vendor" %}{% translate "Designed and built by" %}{% else %}Designed and built by{% endif %} {% if audience == "vendor" %}Devaj Rathore{% else %}<button type="button" class="site-footer__cat-trigger" data-cat-trigger data-meow="{% static 'audio/meow.mp3' %}">Devaj Rathore</button>{% endif %}
-        · <a class="site-footer__credit-link" href="https://github.com/mesonicDEVAJ18" rel="noopener" target="_blank">GitHub ↗</a>
-        · <a class="site-footer__credit-link" href="https://www.linkedin.com/in/devajrathore" rel="noopener" target="_blank">LinkedIn ↗</a>
-      </span>
       <span>{% now "Y" %} · Vendor Onboarding</span>
     </div>
   </div>

@@ -56,12 +56,12 @@ def test_admin_invites_a_reviewer_who_logs_in_with_a_scoped_view(
     response = client.post(reverse("login"), {"username": "neha@example.com", "password": NEW_PASSWORD})
     assert response["Location"] == reverse("tracker")
 
-    # Role-scoped: the tracker is readable; team management and vendor edits are not.
-    header = client.get("/admin/").content.decode()
+    # Role-scoped: the tracker is readable; the Django admin is for admins only (#98).
+    header = client.get(reverse("tracker")).content.decode()
     assert ">neha@example.com</span>" in header and 'site-header__role">Reviewer<' in header
-    assert client.get("/admin/onboarding/vendor/").status_code == 200
-    assert client.get("/admin/accounts/user/").status_code == 403
-    assert client.get("/admin/onboarding/vendor/add/").status_code == 403
+    assert 'href="/admin/"' not in header
+    for path in ["/admin/", "/admin/onboarding/vendor/", "/admin/accounts/user/", "/admin/onboarding/vendor/add/"]:
+        assert client.get(path).status_code == 403, path
 
     actions = list(AuditEvent.objects.order_by("pk").values_list("action", flat=True))
     for action in ["team.logged_in", "admin.user.created", "team.password_link_sent",
@@ -103,9 +103,9 @@ def test_reviewer_cannot_promote_themselves(reviewer_client, reviewer):
 
 @pytest.mark.urls("config.urls")
 def test_deactivation_ends_an_open_session(reviewer_client, reviewer):
-    assert reviewer_client.get("/admin/").status_code == 200
+    assert reviewer_client.get("/tracker/").status_code == 200
     User.objects.filter(pk=reviewer.pk).update(is_active=False)
-    response = reviewer_client.get("/admin/")
+    response = reviewer_client.get("/tracker/")
     assert response.status_code == 302 and "/login/" in response["Location"]
 
 
@@ -113,7 +113,7 @@ def test_deactivation_ends_an_open_session(reviewer_client, reviewer):
 def test_password_change_ends_other_sessions(reviewer_client, reviewer):
     reviewer.set_password(NEW_PASSWORD)
     reviewer.save()
-    assert reviewer_client.get("/admin/").status_code == 302
+    assert reviewer_client.get("/tracker/").status_code == 302
 
 
 # --- Vendors: Flow 1 end to end ------------------------------------------------------

@@ -57,17 +57,17 @@ def pill_label(status) -> str:
 
 
 # --- Global header / footer navigation ------------------------------------------------
-# Each team link tries its own page first, then a stand-in in the Django admin (the
-# onboarding tracker) until that page is built. No route at all → shown as "soon".
-# A third item, "admin", shows the link to admins only (Team, issue 7.5).
+# Each team link names its page's URL; no route at all → shown as "soon".
+# A third item, "admin", shows the link to admins only (Team, issue 7.5; Admin, #98).
 
 TEAM_NAV = [
-    ("Tracker", ("tracker", "admin:index")),
+    ("Tracker", ("tracker",)),
     ("Review queue", ("review_queue",)),
     ("Analytics", ("analytics",)),
     ("Checks", ("check_catalogue",)),
-    ("Audit trail", ("audit_trail", "admin:onboarding_auditevent_changelist")),
+    ("Audit trail", ("audit_trail",)),
     ("Team", ("team",), "admin"),
+    ("Admin", ("admin:index",), "admin"),  # the Django admin, the raw data view: admins only (#98)
 ]
 
 

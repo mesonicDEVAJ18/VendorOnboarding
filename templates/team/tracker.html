@@ -19,15 +19,15 @@ Context: kpis (tracker.Kpis), rows (tracker.Row), filters, matching, filtered.
       <button class="btn btn--ghost" type="submit" data-busy-label="Checking inbox…">Check inbox</button>
     </form>
   </div>
-  <div class="kpis">
-    {% include "components/kpi.html" with label="In pipeline" value=kpis.in_pipeline %}
+  <div class="kpis kpis--toned">
+    {% include "components/kpi.html" with label="In pipeline" value=kpis.in_pipeline tone="blue" %}
     {% if kpis.auto_approved_pct is None %}
-    {% include "components/kpi.html" with label="Auto-approved" value="—" %}
+    {% include "components/kpi.html" with label="Auto-approved" value="—" tone="olive" %}
     {% else %}
-    {% include "components/kpi.html" with label="Auto-approved" value=kpis.auto_approved_pct unit="%" %}
+    {% include "components/kpi.html" with label="Auto-approved" value=kpis.auto_approved_pct unit="%" tone="olive" %}
     {% endif %}
     {% include "components/kpi.html" with label="Needs judgement" value=kpis.needs_judgement alert=True %}
-    {% include "components/kpi.html" with label="Median time to decision" value=kpis.median_to_decision.0 unit=kpis.median_to_decision.1 %}
+    {% include "components/kpi.html" with label="Median time to decision" value=kpis.median_to_decision.0 unit=kpis.median_to_decision.1 tone="indigo" %}
   </div>
 </section>
 

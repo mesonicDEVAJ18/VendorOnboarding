@@ -14,6 +14,7 @@
     <p class="secondary">For admins and reviewers. Vendors use the link in their email.</p>
   </div>
 
+  <div class="auth-art art art--atmosphere">
   <form class="form card" method="post" action="{% url 'login' %}" novalidate>
     {% csrf_token %}
     {% if form.non_field_errors %}
@@ -38,5 +39,6 @@
       {% if forgot_url %}<a class="link-arrow" href="{{ forgot_url }}">Forgot password</a>{% endif %}
     </div>
   </form>
+  </div>
 </section>
 {% endblock %}

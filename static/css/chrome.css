@@ -58,7 +58,8 @@
   transition: color var(--fade), border-color var(--fade);
 }
 .site-header a.site-header__link:hover { color: var(--ink); }
-.site-header .site-header__link[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+/* The page you're on: ink text over a Zamp-blue rule, the nav's one accent (#98). */
+.site-header .site-header__link[aria-current="page"] { color: var(--ink); border-bottom: 2px solid var(--zamp-blue); }
 .site-header .site-header__link--soon { color: var(--muted); cursor: default; }
 
 .site-header .site-header__end { display: flex; align-items: center; justify-content: end; gap: 20px; min-width: 0; }
@@ -181,13 +182,46 @@
 .site-footer .site-footer__link--soon { color: var(--muted); }
 .site-footer .site-footer__link--soon::after { content: "soon"; font: 400 11px/16px var(--font-mono); letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--muted); }
 
+/* The credit (#98): its own row, in Geist at card-heading size, the links as hairline pills. */
+.site-footer .site-footer__credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 28px 0;
+  border-top: var(--hairline);
+}
+.site-footer .site-footer__built {
+  font: 500 22px/26px var(--font-sans);
+  letter-spacing: -0.22px;
+  color: var(--graphite);
+}
+.site-footer .site-footer__emoji { display: inline-block; margin-left: 4px; font-size: 22px; line-height: 1; }
+.site-footer .site-footer__credit-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.site-footer a.site-footer__credit-link {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border: var(--hairline);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font: 500 13px/1 var(--font-mono);
+  letter-spacing: var(--track-mono);
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color var(--fade), color var(--fade), border-color var(--fade);
+}
+.site-footer a.site-footer__credit-link:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+
 .site-footer .site-footer__bottom {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  padding: 20px 0 32px;
+  padding: 16px 0 32px;
   border-top: var(--hairline);
   font: 400 12px/16px var(--font-mono);
   letter-spacing: var(--track-mono);
@@ -195,17 +229,8 @@
   color: var(--label);
 }
 
-.site-footer .site-footer__credit { color: var(--graphite); }
-.site-footer a.site-footer__credit-link {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: .8px;
-  text-underline-offset: 3px;
-}
-.site-footer a.site-footer__credit-link:hover { color: #000; }
-
 /* --- Easter egg: the peeking cat (static/js/cat.js) ------------------------------ */
-/* The credit name is a button that looks like the credit links beside it. */
+/* The credit name is a button, underlined like a link, in the credit's type. */
 .site-footer button.site-footer__cat-trigger {
   appearance: none;
   margin: 0;

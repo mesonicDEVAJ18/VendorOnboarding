@@ -163,6 +163,9 @@ def run_export(request, reference, version):
 
 # --- Stage step-through (issue 2.10) -------------------------------------------------------
 
+# Outcomes folded on the step-through and the review page's every-check view (#98).
+QUIET = (Outcome.PASS, Outcome.NA)
+
 
 @team_required
 def step_through(request, reference, version):
@@ -200,8 +203,10 @@ def step_through(request, reference, version):
                       "label": label, "note": note, "href": f"{base}?stage={index}"})
         panels.append({"index": index, "counter": f"{view.counter} {view.stage.label.upper()}", "name": view.stage.label,
                        "node": node, "label": label, "note": note, "checks": checks, "pending": pending,
-                       "counts": " · ".join(f"{n} {'n/a' if o == Outcome.NA else o}" for o in Outcome.values
-                                            if (n := sum(c["outcome"] == o for c in checks)))})
+                       # #98: what needs a look first and open; passes and n/a folded below.
+                       "attention": [c for c in checks if c["outcome"] not in QUIET],
+                       "quiet": [c for c in checks if c["outcome"] in QUIET],
+                       "tally": [(o, n) for o in Outcome.values if (n := sum(c["outcome"] == o for c in checks))]})
     steps.append({
         "index": rail.DECISION, "counter": "", "name": "Decision", "node": "decided" if decision else "waiting",
         "status": decision.status if decision else None, "label": "Waiting",

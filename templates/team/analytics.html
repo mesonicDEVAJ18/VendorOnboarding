@@ -16,19 +16,19 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
       <h1 class="h2-alt">{{ p.total }} onboarding{{ p.total|pluralize }}, {{ p.finished }} finished</h1>
     </div>
   </div>
-  <div class="kpis">
+  <div class="kpis kpis--toned">
     {% if p.approval_rate is None %}
-    {% include "components/kpi.html" with label="Approval rate" value="—" %}
+    {% include "components/kpi.html" with label="Approval rate" value="—" tone="olive" %}
     {% else %}
-    {% include "components/kpi.html" with label="Approval rate" value=p.approval_rate unit="%" %}
+    {% include "components/kpi.html" with label="Approval rate" value=p.approval_rate unit="%" tone="olive" %}
     {% endif %}
     {% if p.first_time_right_rate is None %}
-    {% include "components/kpi.html" with label="First-time-right" value="—" %}
+    {% include "components/kpi.html" with label="First-time-right" value="—" tone="blue" %}
     {% else %}
-    {% include "components/kpi.html" with label="First-time-right" value=p.first_time_right_rate unit="%" %}
+    {% include "components/kpi.html" with label="First-time-right" value=p.first_time_right_rate unit="%" tone="blue" %}
     {% endif %}
-    {% include "components/kpi.html" with label="Median time to decision" value=s.to_decision.value unit=s.to_decision.unit %}
-    {% include "components/kpi.html" with label="Fraud signals caught" value=pr.fraud_vendors alert=pr.fraud_vendors %}
+    {% include "components/kpi.html" with label="Median time to decision" value=s.to_decision.value unit=s.to_decision.unit tone="indigo" %}
+    {% include "components/kpi.html" with label="Fraud signals caught" value=pr.fraud_vendors alert=pr.fraud_vendors tone="pink" %}
   </div>
 </section>
 
@@ -41,7 +41,7 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
     {% if p.total %}
     <ul class="bars" aria-label="Onboardings by status">
       {% for bar in p.by_status %}
-      <li class="bar">
+      <li class="bar bar--{{ bar.code }}">
         <span class="bar__label">{{ bar.label }}</span>
         <span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: {{ bar.width }}%"></span></span>
         <span class="bar__value">{{ bar.value }}</span>
@@ -66,10 +66,10 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
     <p class="small secondary">Medians, each over the number of cases shown.</p>
   </div>
   <div class="stack-16">
-    <div class="kpis">
-      {% include "components/kpi.html" with label="Invite to decision" value=s.to_decision.value unit=s.to_decision.unit %}
-      {% include "components/kpi.html" with label="Vendor response" value=s.vendor_response.value unit=s.vendor_response.unit %}
-      {% include "components/kpi.html" with label="Reviewer response" value=s.reviewer_response.value unit=s.reviewer_response.unit %}
+    <div class="kpis kpis--toned">
+      {% include "components/kpi.html" with label="Invite to decision" value=s.to_decision.value unit=s.to_decision.unit tone="cream" %}
+      {% include "components/kpi.html" with label="Vendor response" value=s.vendor_response.value unit=s.vendor_response.unit tone="cream" %}
+      {% include "components/kpi.html" with label="Reviewer response" value=s.reviewer_response.value unit=s.reviewer_response.unit tone="cream" %}
     </div>
     <dl class="pairs">
       <dt>Invite to decision</dt><dd>From the invite to the first final decision. <span class="mono secondary">n = {{ s.to_decision.count }}</span></dd>

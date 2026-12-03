@@ -39,6 +39,10 @@
   --sky: #0190ff;
   --red-tint: rgba(239, 74, 74, .10);
   --blue-panel: #edf2ff;
+  /* Tints for outcome chips and accent cells (#98): the accent at low alpha, text in the accent. */
+  --olive-tint: rgb(92 106 74 / .12);
+  --indigo-tint: rgb(21 93 252 / .08);
+  --pink-tint: rgb(255 152 217 / .22);
   --nav-link: rgba(0, 0, 0, .7);
   --label: rgb(45 45 45 / .62);
   --graphite-72: rgb(45 45 45 / .72);

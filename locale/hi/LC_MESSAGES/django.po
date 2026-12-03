@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Vendor Onboarding\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 11:01+0530\n"
+"POT-Creation-Date: 2026-12-03 14:20+0530\n"
 "PO-Revision-Date: 2026-12-01 12:00+0530\n"
 "Last-Translator: Vendor Onboarding\n"
 "Language-Team: Hindi\n"
@@ -1469,8 +1469,7 @@ msgid ""
 "it as that. Send your %(declared)s."
 msgstr ""
 "आपने %(name)s को अपने %(declared)s के रूप में भेजा, लेकिन यह आपका %(doc)s है, इसलिए "
-"हमने इसे उसी रूप में दर्ज किया। "
-"अपना %(declared)s भेजें।"
+"हमने इसे उसी रूप में दर्ज किया। अपना %(declared)s भेजें।"
 
 #: .\onboarding\rules\checks\stage4.py:252
 #, python-format
@@ -1880,15 +1879,16 @@ msgstr "भाषा"
 msgid "Change"
 msgstr "बदलें"
 
-#: .\templates\components\site_footer.html:16 .\templates\email\base.html:48
+#: .\templates\components\site_footer.html:17 .\templates\email\base.html:48
 #: .\templates\email\base.txt:8
 #, python-format
 msgid "Reference %(reference)s"
 msgstr "संदर्भ %(reference)s"
 
-#: .\templates\components\site_footer.html:57
-msgid "Designed and built by"
-msgstr "डिज़ाइन और निर्माण"
+#: .\templates\components\site_footer.html:60
+#, python-format
+msgid "Built by %(name)s"
+msgstr "%(name)s द्वारा निर्मित"
 
 #: .\templates\email\approval.html:5
 msgid "Every check passed."

@@ -14,8 +14,8 @@ def loaded(fixture_vendors_by_key):
     return fixture_vendors_by_key
 
 
-def test_home_is_the_tracker(reviewer_client):
-    assert reviewer_client.get(reverse("home"))["Location"] == reverse("tracker")
+def test_login_lands_on_the_tracker(reviewer_client):
+    assert reviewer_client.get(reverse("login"))["Location"] == reverse("tracker")
 
 
 def test_kpis(loaded):

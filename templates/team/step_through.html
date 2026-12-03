@@ -24,15 +24,23 @@ previous_version, facts (runs.run_facts: trigger, emails, staged, hold, rules ve
     </div>
     <dl class="pairs small">
       <dt>Result</dt><dd>{% if decision %}{% status_pill decision.status %}{% else %}<span class="secondary">Waiting for documents</span>{% endif %}</dd>
+      <dt>Checks</dt><dd><span class="outcomes">{% for outcome, n in outcome_counts.items %}{% if n %}<span class="outcome outcome--{{ outcome }}">{{ n }} {{ outcome|outcome_label }}</span>{% endif %}{% endfor %}</span></dd>
       {% if facts %}
-      <dt>Started by</dt><dd>{{ facts.trigger }}{% for e in facts.emails %}<div class="small"><a href="{% url 'vendor_detail' vendor.reference %}#email-{{ e.pk }}">{{ e.subject|default:"(no subject)" }}</a> <span class="secondary">· {{ e.sender }} · <span class="mono">{{ e.created_at|date:"j M, H:i" }}</span></span></div>{% endfor %}{% if facts.staged %}<div class="small secondary">{{ facts.staged|length }} correction{{ facts.staged|length|pluralize }} sent {% for c in facts.staged %}<span class="mono">{{ c.created_at|date:"j M, H:i" }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}{% if facts.hold %}<div class="small secondary">Documents from {{ facts.hold.sender }} · hold {{ facts.hold.get_status_display|lower }}</div>{% endif %}</dd>
-      <dt>Rules version</dt><dd class="mono">{{ facts.rules_version }}</dd>
+      <dt>Started by</dt><dd>{{ facts.trigger }}{% if facts.emails or facts.staged or facts.hold %}
+        <details class="check-read small"><summary class="label">From</summary>
+        {% for e in facts.emails %}<div class="small"><a href="{% url 'vendor_detail' vendor.reference %}#email-{{ e.pk }}">{{ e.subject|default:"(no subject)" }}</a> <span class="secondary">· {{ e.sender }} · <span class="mono">{{ e.created_at|date:"j M, H:i" }}</span></span></div>{% endfor %}{% if facts.staged %}<div class="small secondary">{{ facts.staged|length }} correction{{ facts.staged|length|pluralize }} sent {% for c in facts.staged %}<span class="mono">{{ c.created_at|date:"j M, H:i" }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}{% if facts.hold %}<div class="small secondary">Documents from {{ facts.hold.sender }} · hold {{ facts.hold.get_status_display|lower }}</div>{% endif %}
+        </details>{% endif %}</dd>
       {% else %}
       <dt>Started by</dt><dd class="secondary">Not recorded (a run from before #95)</dd>
       {% endif %}
-      <dt>Checks</dt><dd class="mono">{{ check_count }}{% for outcome, n in outcome_counts.items %}{% if n %} · {{ n }} {{ outcome|outcome_label }}{% endif %}{% endfor %}</dd>
-      <dt>Time</dt><dd class="mono">{{ total_us }} µs</dd>
     </dl>
+    <details class="check-read">
+      <summary class="label">Run details</summary>
+      <dl class="pairs small">
+        {% if facts %}<dt>Rules version</dt><dd class="mono">{{ facts.rules_version }}</dd>{% endif %}
+        <dt>Time</dt><dd class="mono">{{ total_us }} µs</dd>
+      </dl>
+    </details>
     <a class="link-arrow small" href="{% url 'run_export' vendor.reference submission.version %}">Download run (.json)</a>
     {% if runs|length > 1 %}
     <nav class="stack-8" aria-label="Verification runs">
@@ -80,20 +88,22 @@ previous_version, facts (runs.run_facts: trigger, emails, staged, hold, rules ve
         <span class="outcome outcome--{{ panel.node }}">{{ panel.label }}</span>
       </div>
       <h2 class="h3" id="panel-{{ panel.index }}">{{ panel.name }}</h2>
-      <p class="mono small secondary">{{ panel.note }}{% if panel.counts %}<br>{{ panel.counts }}{% endif %}</p>
+      <p class="mono small secondary">{{ panel.note }}</p>
+      {% if panel.tally %}<div class="outcomes">{% for outcome, n in panel.tally %}<span class="outcome outcome--{{ outcome }}">{{ n }} {{ outcome|outcome_label }}</span>{% endfor %}</div>{% endif %}
       {% if panel.checks %}
+      {% if panel.attention %}
       <ul class="list step__checks">
-        {% for c in panel.checks %}
-        <li class="stack-8">
-          <div class="check-head">
-            <div class="stack-4"><span class="ink">{{ c.title }}</span><a class="mono small secondary" href="{% url 'check_catalogue' %}#{{ c.code }}">{{ c.code }}</a></div>
-            <span class="outcome outcome--{{ c.outcome }}">{{ c.outcome|outcome_label }}</span>
-          </div>
-          {% include "components/check_detail.html" %}
-          <p class="mono small secondary">{{ c.duration_us }} µs{% if c.fields %} · flags {{ c.fields|join:", " }}{% endif %}</p>
-        </li>
-        {% endfor %}
+        {% for c in panel.attention %}<li>{% include "components/check_row.html" with timing=True %}</li>{% endfor %}
       </ul>
+      {% endif %}
+      {% if panel.quiet %}
+      <div class="stack-8">
+        {% if panel.attention %}<span class="label">{{ panel.quiet|length }} passed or n/a</span>{% endif %}
+        <ul class="list step__checks">
+          {% for c in panel.quiet %}<li>{% include "components/check_row.html" with timing=True %}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
       {% elif panel.node == "waiting" %}
       <p class="secondary">These checks run once the vendor's documents arrive.</p>
       {% else %}
@@ -103,8 +113,11 @@ previous_version, facts (runs.run_facts: trigger, emails, staged, hold, rules ve
     {% endfor %}
 
     <article class="card stack-16 step-panel" data-panel="6" aria-labelledby="panel-6"{% if selected != 6 %} hidden{% endif %}>
-      <span class="label">Decision</span>
-      <h2 class="h3" id="panel-6">{% if decision %}{% status_pill decision.status %}{% else %}Waiting for documents{% endif %}</h2>
+      <div class="result result--{{ decision.status|default:'waiting' }} stack-8">
+        <span class="label">Decision</span>
+        <h2 class="h3" id="panel-6">{% if decision %}{% status_pill decision.status %}{% else %}Waiting for documents{% endif %}</h2>
+        {% if facts %}<p>{{ facts.rule }}</p>{% endif %}
+      </div>
       {% if decision %}
       <dl class="pairs small">
         <dt>Decided by</dt><dd>{% if decision.decided_by %}{{ decision.decided_by }}{% if decision.is_override %} · override{% endif %}{% else %}System{% endif %}</dd>
@@ -116,15 +129,14 @@ previous_version, facts (runs.run_facts: trigger, emails, staged, hold, rules ve
       {% endif %}
       <div class="stack-8">
         <span class="label">How the run was decided</span>
-        <p class="small secondary">Reject, then review, then fix, else approved; warn and n/a count as a pass.</p>
         {% if facts %}
-        <p>{{ facts.rule }}</p>
         {% if facts.deciding %}<p class="small">Set by {% for code in facts.deciding %}<a class="mono" href="{% url 'check_catalogue' %}#{{ code }}">{{ code }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
         {% if decision.decided_by %}<p class="small secondary">A reviewer then decided this run by hand.</p>{% endif %}
         {% endif %}
+        <p class="small secondary">Reject, then review, then fix, else approved; warn and n/a count as a pass.</p>
       </div>
-      <div class="stack-8">
-        <span class="label">Coverage</span>
+      <details class="check-read">
+        <summary><span class="label">Coverage</span></summary>
         <table class="table small coverage">
           <thead><tr><th scope="col">Stage</th>{% for name in outcome_names %}<th scope="col" class="mono">{{ name }}</th>{% endfor %}<th scope="col" class="mono">all</th></tr></thead>
           <tbody>
@@ -133,7 +145,7 @@ previous_version, facts (runs.run_facts: trigger, emails, staged, hold, rules ve
             {% endfor %}
           </tbody>
         </table>
-      </div>
+      </details>
     </article>
   </div>
 </section>

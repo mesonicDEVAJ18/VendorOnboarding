@@ -1,11 +1,12 @@
-"""Team login, logout and the home redirect (issue 1.1); set and reset passwords (1.2)."""
+"""Team login and logout (issue 1.1), the home page (#98); set and reset passwords (1.2)."""
 
 from django import forms
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import AuthenticationForm
-from django.db import transaction
+from django.core.exceptions import PermissionDenied
+from django.db import models, transaction
 from django.shortcuts import redirect, render
 from django.urls import NoReverseMatch, reverse, reverse_lazy
 from django.views.decorators.http import require_http_methods
@@ -17,8 +18,8 @@ from .access import is_team_member
 
 User = get_user_model()
 
-# The team's landing page: the tracker once issue 2.11 builds it, the admin until then.
-HOME_URL_NAMES = ("tracker", "admin:index")
+# Where a member lands after logging in.
+HOME_URL_NAMES = ("tracker",)
 
 
 def team_home_url() -> str:
@@ -61,14 +62,26 @@ class LogoutView(auth_views.LogoutView):
 
 
 def home(request):
-    """`/`: team members go to the tracker, everyone else to the login page."""
+    """`/` (#98): one calm page for anyone. Signed out: Log in. Signed in: the member's pages
+    with live counts. Vendors never need it: they use the link in their email."""
+    context = {}
     if is_team_member(request.user):
-        return redirect(team_home_url())
-    return redirect("login")
+        from onboarding import tracker
+        from onboarding.models import Vendor
+
+        counts = dict(Vendor.objects.values_list("status").annotate(n=models.Count("pk")).order_by())
+        context = {
+            "kpis": tracker.kpis(),
+            "statuses": [(value, counts[value]) for value in Vendor.Status.values if counts.get(value)],
+        }
+    return render(request, "home.html", context)
 
 
 def admin_login(request):
-    """The admin's own login page is replaced by the themed /login/ (keeps ?next=)."""
+    """The admin's own login page is replaced by the themed /login/ (keeps ?next=).
+    A signed-in member who isn't an admin gets 403: the admin is for admins only (#98)."""
+    if is_team_member(request.user):
+        raise PermissionDenied
     url = reverse("login")
     query = request.META.get("QUERY_STRING")
     return redirect(f"{url}?{query}" if query else url)

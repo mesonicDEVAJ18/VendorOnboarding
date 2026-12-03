@@ -1,0 +1,29 @@
+{% load ui %}{% comment %}
+One check in a list on a team page (#98). Checks that need a look (warn, fix, review, reject) show in full;
+passed and n/a checks fold into one row (title · code · outcome) that opens to the same detail.
+With: c (onboarding.runs.check_view), timing (show µs and flagged fields), flagged_above (the review page's
+every-check view: a flag already shown in full above). Team pages only.
+{% endcomment %}
+{% if c.outcome == "pass" or c.outcome == "na" %}
+<details class="check-fold">
+  <summary class="check-head">
+    <div class="stack-4"><span class="ink">{{ c.title }}</span><a class="mono small secondary" href="{% url 'check_catalogue' %}#{{ c.code }}">{{ c.code }}</a></div>
+    <span class="outcome outcome--{{ c.outcome }}">{{ c.outcome|outcome_label }}</span>
+  </summary>
+  <div class="check-fold__body stack-8">
+    {% include "components/check_detail.html" %}
+    {% if timing %}<p class="mono small secondary">{{ c.duration_us }} µs{% if c.fields %} · flags {{ c.fields|join:", " }}{% endif %}</p>{% endif %}
+  </div>
+</details>
+{% else %}
+<div class="check-open stack-8">
+  <div class="check-head">
+    <div class="stack-4"><span class="ink">{{ c.title }}</span><a class="mono small secondary" href="{% url 'check_catalogue' %}#{{ c.code }}">{{ c.code }}</a></div>
+    <span class="outcome outcome--{{ c.outcome }}">{{ c.outcome|outcome_label }}</span>
+  </div>
+  {% if flagged_above and c.outcome == "review" or flagged_above and c.outcome == "reject" %}<p class="small secondary">Flagged above.</p>{% else %}
+  {% include "components/check_detail.html" %}
+  {% if timing %}<p class="mono small secondary">{{ c.duration_us }} µs{% if c.fields %} · flags {{ c.fields|join:", " }}{% endif %}</p>{% endif %}
+  {% endif %}
+</div>
+{% endif %}

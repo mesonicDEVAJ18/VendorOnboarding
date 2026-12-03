@@ -1,5 +1,7 @@
-{# Usage: {% include "components/kpi.html" with label="In pipeline" value=142 unit="" alert=False %} #}
-<div class="kpi{% if alert %} kpi--alert{% endif %}">
+{% comment %}
+Usage: include "components/kpi.html" with label="In pipeline" value=142 unit="" alert=False tone=""
+tone (#98): cream · olive · indigo · pink · blue, inside <div class="kpis kpis--toned">.
+{% endcomment %}<div class="kpi{% if alert %} kpi--alert{% endif %}{% if tone %} kpi--{{ tone }}{% endif %}">
   <span class="label">{{ label }}</span>
   <span class="kpi__value">{{ value }}{% if unit %}<span class="kpi__unit">{{ unit }}</span>{% endif %}</span>
 </div>

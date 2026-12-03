@@ -13,7 +13,7 @@ Review/reject reasons never appear here (invariant 5).
 
 {% block content %}
 <section class="section stack-24">
-  <div class="stack-8">
+  <div class="result result--{{ vendor.status }} stack-8">
     <div class="row" style="justify-content:space-between">
       <span class="label">{% blocktranslate with reference=vendor.reference %}{{ reference }} · Status{% endblocktranslate %}</span>
       {% status_pill vendor.status %}
@@ -30,7 +30,7 @@ Review/reject reasons never appear here (invariant 5).
 </section>
 
 {% if expected %}
-<section class="section stack-16" aria-labelledby="expected-title">
+<section class="section card card--blue-panel stack-16" aria-labelledby="expected-title">
   <div class="row" style="justify-content:space-between">
     <h2 class="h2-alt" id="expected-title">{% translate "What we're waiting for" %}</h2>
     <span class="label">{% blocktranslate with done=expected_in total=expected|length %}{{ done }} of {{ total }} in{% endblocktranslate %}</span>

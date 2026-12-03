@@ -226,7 +226,7 @@ def test_styleguide_renders_every_component(staff_client):
         assert f"pill--{variant}" in html
     for label in ["In pipeline", "Auto-approved", "Needs judgement", "Median time to decision"]:
         assert label in html
-    for cls in ['class="card', 'class="table"', 'class="stages"', 'class="kpis"', 'class="btn"', "link-arrow"]:
+    for cls in ['class="card', 'class="table"', 'class="stages"', 'class="kpis', 'class="btn"', "link-arrow"]:
         assert cls in html, cls
     assert "Invite vendor" in html  # superuser has the admin role
 
@@ -256,13 +256,31 @@ def test_admin_index_is_themed(staff_client):
     response = staff_client.get(reverse("admin:index"))
     assert response.status_code == 200
     html = response.content.decode()
-    assert "css/admin.css" in html and "Onboarding tracker" in html
+    assert "css/admin.css" in html and "Raw data" in html
     # admin.css comes after the admin's own stylesheets so it wins.
     assert html.index("admin/css/base.css") < html.index("css/admin.css")
     # The global header replaces the admin's, with the team nav (Tracker is the real page now).
     assert 'id="header"' not in html
     assert '<a class="site-header__link" href="/tracker/">Tracker</a>' in html
+    assert '<a class="site-header__link" href="/admin/" aria-current="page">Admin</a>' in html
     assert "Devaj Rathore" in html
+
+
+def test_only_admins_see_admin_and_records():
+    """#98: the Admin nav item and the footer's admin Records links show to admins only."""
+    admin_html = render_to_string("team/base.html", {"user": _team_user()}, request=_request())
+    assert '<a class="site-header__link" href="/admin/">Admin</a>' in admin_html and "Records" in admin_html
+    reviewer = get_user_model()(email="ravi@example.com", role="reviewer")
+    html = render_to_string("team/base.html", {"user": reviewer}, request=_request())
+    assert "/admin/" not in html and "Records" not in html
+
+
+def test_the_credit_reads_built_by():
+    """#98: "Built by Devaj Rathore 👾", the name a cat button on team pages, plain on vendor pages."""
+    html = render_to_string("team/base.html", {"user": _team_user()}, request=_request())
+    assert "Built by <button" in html and "👾" in html and "Designed and built" not in html
+    vendor_html = render_to_string("vendor/base.html", {"vendor": {"reference": "VND-0042"}}, request=_request())
+    assert "Built by Devaj Rathore" in vendor_html and "👾" in vendor_html and "data-cat-trigger" not in vendor_html
 
 
 def test_footer_shows_no_clock():

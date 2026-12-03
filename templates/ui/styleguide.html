@@ -11,7 +11,7 @@
     <p class="lede">Every component the product UI uses, on one page. 2 fonts, 13 colour tokens, 4 status pills, 0 shadows.</p>
     <div class="row">
       <a class="btn" href="#components">See components</a>
-      <a class="link-arrow" href="{% url 'admin:index' %}">Open the tracker</a>
+      <a class="link-arrow" href="{% url 'tracker' %}">Open the tracker</a>
     </div>
   </div>
   <div class="hero__art art art--atmosphere" aria-hidden="true">
@@ -29,11 +29,12 @@
     <h2 id="sg-reviewer">The reviewer's view</h2>
     <span class="label">{{ rows|length }} sample rows</span>
   </div>
-  <div class="kpis">
-    {% include "components/kpi.html" with label="In pipeline" value=142 %}
-    {% include "components/kpi.html" with label="Auto-approved" value=81 unit="%" %}
+  {# KPI tones (#98): kpis--toned + tone= on each cell; Needs judgement keeps the red alert. #}
+  <div class="kpis kpis--toned">
+    {% include "components/kpi.html" with label="In pipeline" value=142 tone="blue" %}
+    {% include "components/kpi.html" with label="Auto-approved" value=81 unit="%" tone="olive" %}
     {% include "components/kpi.html" with label="Needs judgement" value=7 alert=True %}
-    {% include "components/kpi.html" with label="Median time to decision" value="1.6" unit="days" %}
+    {% include "components/kpi.html" with label="Median time to decision" value="1.6" unit="days" tone="indigo" %}
   </div>
   <div class="table-scroll" style="margin-top:32px">
     <table class="table">
@@ -53,10 +54,11 @@
       </tbody>
     </table>
   </div>
-  {# Bar list (analytics, 4.6): ink fill; .bar--alert (signal red) only for fraud signals. #}
+  {# Bar list (analytics, 4.6): indigo fill; status bars take their pill's colour (.bar--<status>, #98);
+     .bar--alert (signal red) only for fraud signals. #}
   <ul class="bars" style="margin-top:32px" aria-label="Bar list sample">
-    <li class="bar"><span class="bar__label">Approved</span><span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: 100%"></span></span><span class="bar__value">81</span></li>
-    <li class="bar"><span class="bar__label">Action needed</span><span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: 35%"></span></span><span class="bar__value">28</span></li>
+    <li class="bar bar--approved"><span class="bar__label">Approved</span><span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: 100%"></span></span><span class="bar__value">81</span></li>
+    <li class="bar bar--action_needed"><span class="bar__label">Action needed</span><span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: 35%"></span></span><span class="bar__value">28</span></li>
     <li class="bar bar--alert"><span class="bar__label">Bank swaps</span><span class="bar__track" aria-hidden="true"><span class="bar__fill" style="--w: 9%"></span></span><span class="bar__value">7</span><span class="bar__note">Bank account, PAN or GSTIN changed from an earlier version.</span></li>
   </ul>
 </section>
@@ -76,7 +78,7 @@
 
 {# --- Colour --- #}
 <section class="section split-25-75" aria-labelledby="sg-colour">
-  <div class="stack-8"><span class="label">02 · Colour</span><h3 id="sg-colour">Monochrome first</h3><p class="secondary small">{{ swatches|length }} tokens. Accents only point at something.</p></div>
+  <div class="stack-8"><span class="label">02 · Colour</span><h3 id="sg-colour">Colour as a signal</h3><p class="secondary small">{{ swatches|length }} tokens. Greys do the hierarchy; each accent points at one thing: olive passed, blue the vendor's turn, red a person's turn.</p></div>
   <div class="grid-3">
     {% for name, token, hex in swatches %}
     <div class="swatch">

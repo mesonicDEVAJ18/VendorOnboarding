@@ -158,7 +158,8 @@ def run_facts(submission) -> dict | None:
 
 
 def stages(submission) -> list[dict]:
-    """Every check of the run by stage (#96): counter, name, checks (check_view), counts per outcome."""
+    """Every check of the run by stage (#96): counter, name, checks (check_view), counts per outcome
+    (as text, and as [(outcome, n)] for the outcome chips, #98)."""
     by_stage = {}
     for result in submission.check_results.order_by("stage", "id"):
         by_stage.setdefault(result.stage, []).append(check_view(result))
@@ -168,7 +169,8 @@ def stages(submission) -> list[dict]:
         counts = " · ".join(f"{n} {'n/a' if o == Outcome.NA else o}" for o in Outcome.values
                             if (n := sum(c["outcome"] == o for c in checks)))
         out.append({"counter": f"{stage.value + 1}/{len(engine.STAGE_ORDER)} {stage.label.upper()}", "name": stage.label,
-                    "checks": checks, "counts": counts})
+                    "checks": checks, "counts": counts,
+                    "tally": [(o, n) for o in Outcome.values if (n := sum(c["outcome"] == o for c in checks))]})
     return out
 
 

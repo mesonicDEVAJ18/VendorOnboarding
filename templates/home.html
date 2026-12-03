@@ -1,0 +1,55 @@
+{% extends "team/base.html" %}
+{% load ui %}
+{% comment %}
+Home (#98): `/`, open to anyone. One calm page: what this site is and where to go.
+  signed out  Log in (team) · vendors use the link in their email · privacy policy
+  signed in   Open tracker, then the member's own pages (team_nav, so Team and Admin show to admins only),
+              with live counts; the art card shows every status that has vendors. No made-up numbers.
+Context from accounts.views.home: kpis (tracker.kpis()), statuses [(status, count)] for members.
+{% endcomment %}
+
+{% block page_title %}Home{% endblock %}
+
+{% block content %}
+<section class="section hero home">
+  <div class="hero__copy stack-24">
+    <span class="label">Home</span>
+    <h1>Vendor Onboarding</h1>
+    <p class="lede">Team members log in here. Vendors use the link in their email.</p>
+    {% if kpis %}
+    <div class="row">
+      <a class="btn" href="{% url 'tracker' %}">Open tracker</a>
+    </div>
+    {% team_nav as nav_items %}
+    <ul class="home__links">
+      {% for item in nav_items %}{% if item.href %}
+      <li><a class="home__link" href="{{ item.href }}"><span>{{ item.label }}</span>
+        {% if item.label == "Tracker" %}<span class="mono small secondary">{{ kpis.in_pipeline }} in pipeline</span>{% elif item.label == "Review queue" %}<span class="mono small{% if kpis.needs_judgement %} home__alert{% else %} secondary{% endif %}">{{ kpis.needs_judgement }} under review</span>{% endif %}
+      </a></li>
+      {% endif %}{% endfor %}
+    </ul>
+    {% else %}
+    <div class="row">
+      <a class="btn" href="{% url 'login' %}">Log in</a>
+      <a class="link-arrow" href="https://github.com/mesonicDEVAJ18/VendorOnboarding/blob/main/PRIVACY.md" rel="noopener" target="_blank">Privacy policy</a>
+    </div>
+    {% endif %}
+  </div>
+  <div class="hero__art art art--atmosphere"{% if not kpis %} aria-hidden="true"{% endif %}>
+    {% if kpis %}
+    <div class="card card--tight hero__float stack-16">
+      <div class="row" style="justify-content:space-between"><span class="label">Onboardings</span><span class="mono small secondary">{{ kpis.total }}</span></div>
+      {% if statuses %}
+      <ul class="list small">
+        {% for status, count in statuses %}
+        <li class="row" style="justify-content:space-between;padding:10px 0">{% status_pill status %}<span class="mono">{{ count }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="secondary small">No vendors yet.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

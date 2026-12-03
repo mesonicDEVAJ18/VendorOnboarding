@@ -2,7 +2,7 @@
 Global header, on every page: product pages (base.html) and the Django admin (admin/base_site.html).
   audience="team"   the reviewer-view nav (design study p.11), shown to logged-in team members. Always English.
   audience="vendor" mark + vendor reference only; no team links. Strings are translatable.
-Anonymous visitors (the admin login page) see the mark alone.
+Anonymous visitors see the mark (linked to the home page, #98) and a Log in link.
 {% endcomment %}
 <header class="site-header" data-audience="{{ audience|default:'team' }}">
   <div class="site-wrap site-header__inner">
@@ -14,7 +14,7 @@ Anonymous visitors (the admin login page) see the mark alone.
         {% if vendor.reference %}<span class="site-header__meta">{{ vendor.reference }}</span>{% endif %}
       </div>
     {% else %}
-      {% first_url "tracker" "admin:index" as home_url %}
+      {% first_url "home" as home_url %}
       {% include "components/mark.html" with href=home_url only %}
       {% if user.is_authenticated %}
         {% team_nav as nav_items %}
@@ -38,7 +38,11 @@ Anonymous visitors (the admin login page) see the mark alone.
           {% endif %}
         </div>
       {% else %}
-        <span></span><span></span>
+        <span></span>
+        <div class="site-header__end">
+          {% first_url "login" as login_url %}
+          {% if login_url and request.path != login_url %}<a class="site-header__text-btn" href="{{ login_url }}">Log in</a>{% endif %}
+        </div>
       {% endif %}
     {% endif %}
   </div>

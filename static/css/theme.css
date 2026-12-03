@@ -197,17 +197,28 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .pill--pending  { background: var(--n50); color: var(--mid); }
 .pill--rejected { background: var(--ink); color: #fff; }
 
-/* Check outcomes (pass / n/a / warn / fix / review / reject): text-only, mono, one signal each.
-   N/A is a grey pill, so "not checked" never reads like "checked and fine" (#92). */
-.outcome { font: 400 13px/16px var(--font-mono); text-transform: uppercase; letter-spacing: var(--track-mono); color: var(--mid); }
-.outcome--pass { color: var(--olive); }
-.outcome--warn { color: var(--graphite); }
-.outcome--fix { color: var(--graphite); }
-.outcome--review { color: var(--red-ink); }
-.outcome--reject { color: var(--ink); }
-.outcome--checked { color: var(--graphite); }
-.outcome--waiting, .outcome--none { color: var(--muted); }
-.outcome--na { display: inline-block; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--n50); color: var(--mid); }
+/* Check outcomes (pass / n/a / warn / fix / review / reject) as tinted mono chips (#98), one accent each,
+   matching the rail's nodes and the status pills: pass olive, fix Zamp blue (the vendor's turn), review red
+   (a person's turn), reject ink. N/A stays grey, so "not checked" never reads like "checked and fine" (#92). */
+.outcome {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font: 400 12px/16px var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: var(--track-mono);
+  color: var(--mid);
+  white-space: nowrap;
+}
+.outcome--pass { background: var(--olive-tint); color: var(--olive); }
+.outcome--warn { background: var(--cream); color: var(--graphite); }
+.outcome--fix { background: var(--blue-panel); color: var(--zamp-blue); }
+.outcome--review { background: var(--red-tint); color: var(--red-ink); }
+.outcome--reject { background: var(--ink); color: #fff; }
+.outcome--checked { background: var(--n50); color: var(--graphite); }
+.outcome--waiting, .outcome--none { padding-inline: 0; color: var(--muted); }
+.outcome--na { background: var(--n50); color: var(--mid); }
+.outcomes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
 /* --- Cards ----------------------------------------------------------------- */
 
@@ -256,6 +267,17 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .hero__float { width: min(100%, 360px); }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
 
+/* Login and password pages (#98): the white form card floats on the gradient atmosphere. */
+.auth-art { padding: clamp(20px, 4vw, 40px); }
+
+/* Home (#98): the hero, then the member's pages as hairline rows with their live counts. */
+.home .hero__art { min-height: 420px; }
+.home__links { list-style: none; padding: 0; margin: 0; border-top: var(--hairline); max-width: 480px; }
+.home__links > li { border-bottom: var(--hairline); }
+.home__link { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; color: var(--ink); text-decoration: none; font-weight: 500; letter-spacing: -0.3px; transition: color var(--fade); }
+.home__link:hover > span:first-child { text-decoration: underline; text-decoration-thickness: .8px; text-underline-offset: 3px; }
+.home__alert { color: var(--red-ink); }
+
 /* --- KPI strip ------------------------------------------------------------- */
 
 .kpis {
@@ -278,6 +300,22 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 }
 .kpi__unit { font-size: 20px; letter-spacing: -0.5px; color: var(--mid); margin-left: 4px; }
 .kpi--alert .kpi__value { color: var(--red-ink); }
+/* KPI tones (#98), from the study's accent cards: a tinted cell with the value in the accent. */
+.kpis--toned { border: 0; gap: 12px; }
+.kpis--toned .kpi, .kpis--toned .kpi + .kpi { padding: 20px 24px; border: 0; border-radius: var(--radius-card); background: var(--n50); }
+.kpis--toned .kpi--cream { background: var(--cream); }
+.kpis--toned .kpi--olive { background: var(--olive); }
+.kpis--toned .kpi--olive .kpi__value, .kpis--toned .kpi--olive .kpi__unit { color: #fff; }
+.kpis--toned .kpi--olive .label { color: rgb(255 255 255 / .72); }
+.kpis--toned .kpi--indigo { background: var(--indigo); }
+.kpis--toned .kpi--indigo .kpi__value, .kpis--toned .kpi--indigo .kpi__unit { color: #fff; }
+.kpis--toned .kpi--indigo .label { color: rgb(255 255 255 / .72); }
+.kpis--toned .kpi--pink { background: var(--pink); }
+.kpis--toned .kpi--pink .kpi__value { color: var(--ink); }
+.kpis--toned .kpi--pink .kpi__unit, .kpis--toned .kpi--pink .label { color: rgb(23 23 23 / .7); }
+.kpis--toned .kpi--blue { background: var(--blue-panel); }
+.kpis--toned .kpi--blue .kpi__value { color: var(--zamp-blue); }
+.kpis--toned .kpi--alert:not(.kpi--pink) { background: var(--red-tint); }
 
 /* --- Tables (hairlines, not boxes) ----------------------------------------- */
 
@@ -321,8 +359,13 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .bar__label { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 .bar__track { display: block; height: 6px; border-radius: var(--radius-pill); background: var(--n50); overflow: hidden; }
 .bar__track--inline { width: 100%; max-width: 240px; margin-top: 8px; }
-.bar__fill { display: block; height: 100%; width: var(--w, 0%); background: var(--ink); border-radius: inherit; }
-.bar--alert .bar__fill { background: var(--signal-red); }
+.bar__fill { display: block; height: 100%; width: var(--w, 0%); background: var(--indigo); border-radius: inherit; }
+/* Status bars take their status pill's colour (#98); .bar--alert (signal red) is for fraud signals. */
+.bar--approved .bar__fill { background: var(--olive); }
+.bar--action_needed .bar__fill, .bar--submitted .bar__fill { background: var(--zamp-blue); }
+.bar--invited .bar__fill { background: var(--mid); }
+.bar--under_review .bar__fill, .bar--alert .bar__fill { background: var(--signal-red); }
+.bar--rejected .bar__fill, .bar--auto_closed .bar__fill { background: var(--ink); }
 .bar__value {
   font: 400 13px/16px var(--font-mono);
   letter-spacing: var(--track-mono);
@@ -370,8 +413,9 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 }
 
 /* --- Stage rail (#62): six stages and the decision on one vertical progress line ------ */
-/* Monochrome first: ink means done, grey means a fix, hollow means waiting. Review is the
-   only red node; the decision's colour comes from its status pill. No shadows. */
+/* Colour as a signal (#98), matching the outcome chips: olive passed, Zamp blue a fix (the vendor's
+   turn), red a review (the only red node), ink a reject; hollow means waiting. The decision's colour
+   comes from its status pill. No shadows. */
 
 .rail { list-style: none; padding: 0; margin: 0; }
 .rail__step {
@@ -398,7 +442,7 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
   transition: background-color var(--fade);
 }
 .rail__step:last-child::after { display: none; }
-.rail__step.is-linked::after { background: var(--ink); }
+.rail__step.is-linked::after { background: var(--olive); }
 
 .rail__node {
   width: var(--node);
@@ -409,9 +453,9 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
   background: var(--surface);
   transition: background-color var(--fade), border-color var(--fade);
 }
-.rail__step--pass .rail__node { background: var(--ink); border-color: var(--ink); }
-.rail__step--warn .rail__node { background: var(--surface); border: 4px solid var(--ink); }
-.rail__step--fix .rail__node { background: var(--mid); border-color: var(--mid); }
+.rail__step--pass .rail__node { background: var(--olive); border-color: var(--olive); }
+.rail__step--warn .rail__node { background: var(--surface); border: 4px solid var(--olive); }
+.rail__step--fix .rail__node { background: var(--zamp-blue); border-color: var(--zamp-blue); }
 .rail__step--review .rail__node { background: var(--red-tint); border-color: var(--red-ink); }
 .rail__step--reject .rail__node { background: var(--ink); border-color: var(--ink); border-radius: 3px; }
 .rail__step--checked .rail__node { background: var(--surface); border-color: var(--ink); }
@@ -429,6 +473,7 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .rail__note { font: 400 12px/18px var(--font-mono); letter-spacing: .02em; color: var(--mid); }
 .rail__items { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 6px; }
 .rail__items > li { padding-left: 12px; border-left: 2px solid var(--line); color: var(--body); font-size: 15px; line-height: 22px; }
+.rail__step--fix .rail__items > li { border-left-color: var(--zamp-blue); }
 .rail__outcome { padding-top: 2px; white-space: nowrap; }
 
 /* Waiting or not yet stepped to: recede (study: inactive rows go to #B8B8B8). */
@@ -468,6 +513,24 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .check-read[open] > summary::after { content: " −"; }
 .check-read[open] > summary { margin-bottom: 8px; }
 .step__checks .pairs { grid-template-columns: minmax(120px, 1fr) 3fr; }
+/* A passed or n/a check folds into one row (#98): title · code · outcome; opens to the same detail. */
+.check-fold > summary { cursor: pointer; list-style: none; }
+.check-fold > summary::-webkit-details-marker { display: none; }
+.check-fold > summary .ink::after { content: " +"; color: var(--muted); }
+.check-fold[open] > summary .ink::after { content: " −"; }
+.check-fold__body { margin-top: 12px; }
+/* What the vendor reads, set off by a Zamp-blue rule (it is the vendor's side of the check). */
+.vendor-sees { padding-left: 12px; border-left: 2px solid var(--zamp-blue); color: var(--graphite); }
+/* The decision on the step-through (#98): a tinted block in its status pill's colour. */
+.result { padding: 20px 24px; border-radius: var(--radius-12); background: var(--n50); }
+.result--approved { background: var(--olive-tint); }
+.result--action_needed { background: var(--blue-panel); }
+.result--under_review { background: var(--red-tint); }
+.result--rejected, .result--auto_closed { background: var(--cream); }
+/* A flag on the review page (#98): a red-tint strip over the card says which flag of how many. */
+.card--flag { padding-top: 0; overflow: hidden; }
+.flag-strip { margin: 0 -32px; padding: 10px 32px; background: var(--red-tint); }
+.flag-strip .label { color: var(--red-ink); }
 
 @media (max-width: 1100px) {
   .stepper { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }

@@ -133,7 +133,10 @@ def test_vendor_status_is_read_only_in_admin(team_admin_client, vendor):
 
 
 @pytest.mark.parametrize("model", TRACKER_MODELS)
-def test_reviewer_can_read_the_tracker(reviewer_client, model):
+def test_only_admins_read_the_raw_data(reviewer_client, team_admin, model):
+    """#98: the admin's tables are for admins; reviewers read the same records on the team pages."""
+    assert reviewer_client.get(f"/admin/onboarding/{model}/").status_code == 403
+    reviewer_client.force_login(team_admin)
     assert reviewer_client.get(f"/admin/onboarding/{model}/").status_code == 200
 
 
@@ -144,10 +147,13 @@ def test_reviewer_is_refused_admin_pages(reviewer_client, path):
     assert reviewer_client.get(path).status_code == 403
 
 
+@pytest.mark.parametrize("path", ["/admin/", "/admin/onboarding/vendor/", "/admin/onboarding/auditevent/"])
+def test_the_admin_is_for_admins_only(reviewer_client, path):
+    """#98: reviewers never get into the Django admin, not even its index (403, no login loop)."""
+    assert reviewer_client.get(path, follow=True).status_code == 403
+
+
 def test_admin_index_lists_only_what_the_role_allows(reviewer_client, team_admin):
-    reviewer_html = reviewer_client.get("/admin/").content.decode()
-    assert "/admin/onboarding/vendor/" in reviewer_html
-    assert "/admin/accounts/user/" not in reviewer_html and "/admin/auth/group/" not in reviewer_html
     reviewer_client.force_login(team_admin)
     admin_html = reviewer_client.get("/admin/").content.decode()
     assert "/admin/accounts/user/" in admin_html and "/admin/auth/group/" not in admin_html
@@ -160,16 +166,15 @@ def test_login_by_email_is_case_insensitive(client, reviewer):
     response = client.post(reverse("login"), {"username": "REV@example.com", "password": PASSWORD})
     assert response.status_code == 302
     assert response["Location"] == reverse("tracker")
-    assert client.get(reverse("home"))["Location"] == reverse("tracker")
     event = AuditEvent.objects.get(action="team.logged_in")
     assert event.actor_user == reviewer
 
 
 def test_login_follows_next(client, reviewer):
     response = client.post(
-        reverse("login"), {"username": reviewer.email, "password": PASSWORD, "next": "/admin/onboarding/vendor/"}
+        reverse("login"), {"username": reviewer.email, "password": PASSWORD, "next": "/review/"}
     )
-    assert response["Location"] == "/admin/onboarding/vendor/"
+    assert response["Location"] == "/review/"
 
 
 def test_wrong_password_is_refused_and_audited(client, reviewer):
@@ -197,8 +202,23 @@ def test_logout_is_post_only_and_audited(reviewer_client, reviewer):
     assert AuditEvent.objects.filter(action="team.logged_out", actor_user=reviewer).exists()
 
 
-def test_home_sends_visitors_to_login(client, db):
-    assert client.get("/")["Location"] == reverse("login")
+def test_home_is_a_page_for_visitors(client, db):
+    """#98: `/` is the home page, open to anyone: Log in, nothing internal."""
+    response = client.get("/")
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert f'href="{reverse("login")}">Log in</a>' in html
+    assert "Review queue" not in html and "/admin/" not in html and "Open tracker" not in html
+
+
+def test_home_for_a_member_links_their_pages_with_counts(reviewer_client, team_admin):
+    html = reviewer_client.get("/").content.decode()
+    assert f'href="{reverse("tracker")}">Open tracker</a>' in html
+    assert "0 in pipeline" in html and "0 under review" in html
+    assert 'href="/admin/"' not in html and 'href="/team/"' not in html  # admins only
+    reviewer_client.force_login(team_admin)
+    html = reviewer_client.get("/").content.decode()
+    assert 'href="/admin/"' in html and 'href="/team/"' in html
 
 
 def test_logged_in_member_skips_the_login_page(reviewer_client):
@@ -212,7 +232,7 @@ def test_admin_pages_redirect_anonymous_to_team_login(client, db):
 
 
 def test_header_shows_the_email_and_role(reviewer_client):
-    html = reviewer_client.get("/admin/").content.decode()
+    html = reviewer_client.get(reverse("tracker")).content.decode()
     assert ">rev@example.com</span>" in html and 'site-header__role">Reviewer<' in html
 
 
