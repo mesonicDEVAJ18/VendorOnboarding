@@ -135,6 +135,11 @@ LOGOUT_REDIRECT_URL = "login"
 # Set-password links (team invites and resets) work once and expire after 3 days.
 PASSWORD_RESET_TIMEOUT = 3 * 24 * 60 * 60
 
+# Demo logins (accounts/demo.py): a non-superuser admin and a reviewer, shown on the public home
+# page while this is on. The seed creates them (passwords derived from SECRET_KEY) and
+# deactivates them when it is off. The break-glass admin is never shown.
+DEMO_LOGINS = env_bool("DEMO_LOGINS", default=False)
+
 # Vendor links (onboarding/access.py): form and correction links are single-use,
 # status links reusable; every link expires after this long.
 VENDOR_LINK_TTL = timedelta(days=5)

@@ -110,14 +110,15 @@ def test_command_prints_each_step(admin_env, loads, capsys):
     assert out[0] == "seed: started"
     assert out[1] == "seed admin: created owner@example.com"
     assert out[2].startswith("seed reviewer: ")
-    assert out[3].startswith("seed lists: ") and out[4].startswith("seed fixtures: ")
+    assert out[3].startswith("seed demo: ")
+    assert out[4].startswith("seed lists: ") and out[5].startswith("seed fixtures: ")
 
 
 def test_each_step_is_reported_as_it_finishes(admin_env, loads, monkeypatch):
     seen = []
     monkeypatch.setattr(reference, "seed", lambda: (_ for _ in ()).throw(OSError("network down")))
     seed.run(report=lambda name, outcome, failed: seen.append((name, failed)))
-    assert seen == [("admin", False), ("reviewer", False), ("lists", True), ("fixtures", False)]
+    assert seen == [("admin", False), ("reviewer", False), ("demo", False), ("lists", True), ("fixtures", False)]
 
 
 def test_https_settings(monkeypatch):
@@ -138,3 +139,44 @@ def test_https_settings(monkeypatch):
     finally:
         monkeypatch.undo()
         importlib.reload(settings_module)
+
+
+# --- Demo logins (accounts.demo) --------------------------------------------------------------
+
+def test_demo_logins_seeded_and_shown_on_home(settings, loads, client):
+    from accounts import demo
+
+    settings.DEMO_LOGINS = True
+    assert seed.run().steps["demo"] == "created demo-admin@example.com, created demo-reviewer@example.com"
+    admin = User.objects.get(email="demo-admin@example.com")
+    reviewer = User.objects.get(email="demo-reviewer@example.com")
+    assert admin.role == User.Role.ADMIN and not admin.is_superuser  # never the break-glass admin
+    assert reviewer.role == User.Role.REVIEWER
+    html = client.get("/").content.decode()
+    for login in demo.logins():
+        assert login.email in html and login.password in html
+        assert client.login(username=login.email, password=login.password)
+    # Idempotent; a password a visitor changed is set back, so the home page stays right.
+    reviewer.set_password("changed-by-a-visitor")
+    reviewer.save()
+    assert seed.run().steps["demo"] == "kept demo-admin@example.com, updated demo-reviewer@example.com"
+    assert User.objects.get(pk=reviewer.pk).check_password(demo.password_for(reviewer.email))
+    assert seed.run().steps["demo"] == "kept demo-admin@example.com, kept demo-reviewer@example.com"
+
+
+def test_demo_logins_off_hidden_and_deactivated(settings, loads, client):
+    settings.DEMO_LOGINS = True
+    seed.run()
+    settings.DEMO_LOGINS = False
+    assert "demo-admin@example.com" not in client.get("/").content.decode()
+    assert seed.run().steps["demo"] == "deactivated demo-admin@example.com, deactivated demo-reviewer@example.com"
+    assert not User.objects.filter(email__startswith="demo-", is_active=True).exists()
+    assert seed.run().steps["demo"] == "off"
+
+
+def test_demo_passwords_follow_the_secret_key(settings):
+    from accounts import demo
+
+    first = demo.password_for("demo-admin@example.com")
+    settings.SECRET_KEY = "another-deploy-key"
+    assert demo.password_for("demo-admin@example.com") != first

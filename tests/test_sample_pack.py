@@ -52,8 +52,9 @@ def test_download_is_a_zip_with_new_ids_each_time(client, db):
     assert response["Content-Disposition"].startswith('attachment; filename="vendor-sample-data-')
     assert response["Cache-Control"] == "no-store"
     names = zipfile.ZipFile(io.BytesIO(response.content)).namelist()
-    assert names == ["README.txt", *(f"{folder}/{name}" for folder in ("happy", "edge1_pan_mismatch")
-                                     for name in ("PAN_sample.pdf", "GST_sample.pdf", "BANK_sample_cheque.pdf"))]
+    assert names == ["README.txt", *(f"{folder}/{prefix}_{who}.pdf" for folder, who in
+                                     (("happy", "SampleTraders"), ("edge1_pan_mismatch", "Kestrel"))
+                                     for prefix in ("PAN_card", "GST_certificate", "BANK_cancelled_cheque"))]
     assert client.post(reverse("sample_data")).status_code == 405
     # Two downloads, two vendors' worth of IDs.
     assert sample_pack.readme(100) != sample_pack.readme(101)
@@ -94,3 +95,31 @@ def test_each_scenario_ends_as_the_readme_says(folder, status, client, team_admi
     assert vendor.status == status
     registry = CheckResult.objects.get(submission__vendor=vendor, code="CROSS_GSTIN_REGISTRY")
     assert registry.outcome == Outcome.PASS and registry.evidence["registry_status"] == "Active"
+
+
+@pytest.mark.parametrize("folder", ["happy", "edge1_pan_mismatch"])
+def test_styled_documents_read_like_the_plain_ones(folder):
+    """The PAN card, GST certificate and cheque look real, but read exactly as samples.document_lines."""
+    from onboarding import sample_docs, samples
+    from onboarding.intake import classify
+    from onboarding.reader import read
+
+    values = next(v for f, _t, _e, v in sample_pack.scenarios(500) if f == folder)
+    styled = sample_docs.files(values, tag=f"sample-500-{folder}")
+    plain = samples.document_files(values, ("PAN_x.pdf", "GST_x.pdf", "BANK_x.pdf"))
+    assert [classify(name) for name in styled] == ["PAN", "GST", "BANK"]
+    for (name, data), expected in zip(styled.items(), plain.values(), strict=True):
+        got, want = read.read(data, "pdf"), read.read(expected, "pdf")
+        assert got.is_read and got.type_read == want.type_read == classify(name)
+        assert got.fields["labels"] == want.fields["labels"]
+        assert got.fields["derived"] == want.fields["derived"]
+        assert sorted(got.identifiers) == sorted(want.identifiers)
+        assert got.metadata["producer"] == sample_docs.PRODUCER  # no editor name: DOC_METADATA stays quiet
+
+
+def test_styled_documents_are_unique_per_download():
+    values = sample_pack.scenarios(500)[0][3]
+    from onboarding import sample_docs
+
+    first, second = sample_docs.files(values, tag="a"), sample_docs.files(values, tag="b")
+    assert all(first[name] != second[name] for name in first)

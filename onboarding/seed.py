@@ -11,6 +11,8 @@ Steps, in order:
   member has that email (an existing password is never reset).
 - ``reviewer``: a reviewer from ``REVIEWER_EMAIL`` / ``REVIEWER_PASSWORD``, on the same terms, so the
   review queue can be shown without adding a member by hand.
+- ``demo``: the demo admin and reviewer whose logins the home page shows while ``DEMO_LOGINS``
+  is on (``accounts.demo``); deactivated when it is off.
 - ``lists``: the reference lists (OFAC, RBI IFSC) that have no version yet (#88).
 - ``fixtures``: the fixture vendors (2.1), only while the database has no vendors, so the
   dashboard has demo data. They run with the fake Gmail: no email leaves the machine.
@@ -67,6 +69,12 @@ def seed_reviewer() -> str:
     )
 
 
+def seed_demo() -> str:
+    from accounts import demo
+
+    return demo.sync()
+
+
 def seed_lists() -> str:
     result = reference.seed()
     if result.failed:
@@ -85,6 +93,7 @@ def seed_fixtures() -> str:
 STEPS = [
     ("admin", seed_admin),
     ("reviewer", seed_reviewer),
+    ("demo", seed_demo),
     ("lists", seed_lists),
     ("fixtures", seed_fixtures),
 ]

@@ -280,6 +280,8 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .home__steps { max-width: 720px; margin: 0; }
 .home__steps > li { display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: baseline; }
 .home__steps strong { font-weight: 500; color: var(--ink); }
+.home__demo { max-width: 720px; }
+.home__cred { font-family: var(--font-mono); font-size: 13px; color: var(--ink); user-select: all; }
 
 /* --- KPI strip ------------------------------------------------------------- */
 

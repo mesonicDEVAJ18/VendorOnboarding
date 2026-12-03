@@ -8,6 +8,8 @@ Home (#98): `/`, open to anyone. One calm page: what this site is and where to g
 Context from accounts.views.home: kpis (tracker.kpis()), statuses [(status, count)] for members.
 Below: "Try it", for anyone: Download sample data (accounts.views.sample_data, onboarding.sample_pack)
 and the steps to run it, the same steps as the zip's README.txt.
+Demo logins (accounts.demo.logins(), only while settings.DEMO_LOGINS is on): a non-superuser admin
+and a reviewer, for anyone to try the team side. Never the break-glass admin.
 {% endcomment %}
 
 {% block page_title %}Home{% endblock %}
@@ -66,6 +68,22 @@ and the steps to run it, the same steps as the zip's README.txt.
       <a class="btn" href="{% url 'sample_data' %}" download>Download sample data</a>
       <span class="mono small secondary">.zip · 2 vendors · 6 PDFs</span>
     </div>
+    {% if demo_logins %}
+    <div class="home__demo stack-8" id="demo-logins">
+      <span class="label">Demo logins</span>
+      <div class="table-scroll">
+        <table class="table">
+          <thead><tr><th>Role</th><th>Email</th><th>Password</th></tr></thead>
+          <tbody>
+            {% for login in demo_logins %}
+            <tr><td class="name">{{ login.role|capfirst }}</td><td><span class="home__cred">{{ login.email }}</span></td><td><span class="home__cred">{{ login.password }}</span></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="small secondary">Shared for the demo. The admin invites vendors and manages the team; the reviewer decides flagged onboardings. Invites send real email.</p>
+    </div>
+    {% endif %}
     <ol class="list home__steps">
       <li><span class="mono small secondary">01</span><span>Log in as an admin and <strong>invite a vendor</strong>: an email address you can send from, not the app's own mailbox.</span></li>
       <li><span class="mono small secondary">02</span><span><strong>Reply to the invite</strong> with the three PDFs from <code>happy/</code> attached. Keep the subject: its VND reference matches the reply.</span></li>

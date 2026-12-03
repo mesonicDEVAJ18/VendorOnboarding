@@ -3,7 +3,9 @@
     name, data = sample_pack.build()     # ("vendor-sample-data-0412.zip", zip bytes)
 
 A zip with README.txt (the steps and the values to type on the form) and two folders of
-fictional PDFs with a real text layer (samples.document_files), so the document checks read them:
+fictional PDFs that look like the real thing (``sample_docs``: a PAN card, a GST REG-06
+certificate, a cancelled cheque, each marked SPECIMEN) with a real text layer, so the
+document checks read them:
 
 - ``happy/``: a clean Indian company; every check passes → Approved.
 - ``edge1_pan_mismatch/``: the PAN declared and printed on the PAN card is not the PAN inside
@@ -18,7 +20,7 @@ import io
 import secrets
 import zipfile
 
-from . import samples
+from . import sample_docs, samples
 
 FIRST_N = 100  # fixture vendors use 1–16
 LAST_N = 8997  # india_ids keeps the PAN's 4 digits up to n = 8999; edge 1 uses n + 2
@@ -82,8 +84,9 @@ def readme(n: int) -> str:
         "Vendor Onboarding: sample data",
         "==============================",
         "",
-        "Fictional vendors with valid-format IDs. Every file is a PDF with a real text layer,",
-        "so the document checks read it. None of these businesses exist.",
+        "Fictional vendors with valid-format IDs. Each folder has a PAN card, a GST",
+        "registration certificate and a cancelled cheque: PDFs with a real text layer, so the",
+        "document checks read them. Every one is marked SPECIMEN; none of these businesses exist.",
         "",
         "How to try it",
         "-------------",
@@ -116,7 +119,6 @@ def build(n: int | None = None) -> tuple[str, bytes]:
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("README.txt", readme(n))
         for folder, _title, _expected, values in scenarios(n):
-            names = ("PAN_sample.pdf", "GST_sample.pdf", "BANK_sample_cheque.pdf")
-            for name, data in samples.document_files(values, names, tag=f"sample-{n}-{folder}").items():
+            for name, data in sample_docs.files(values, tag=f"sample-{n}-{folder}").items():
                 archive.writestr(f"{folder}/{name}", data)
     return f"vendor-sample-data-{n:04d}.zip", buffer.getvalue()

@@ -42,7 +42,8 @@ accounts/                    Team members: User (email login, role admin/reviewe
                              views.py (/ = the home page (#98), /login/ (lands on the tracker), /logout/, /password/forgot/, /password/set/…),
                              forms.py (TeamMemberForm + AddMemberForm / ChangeMemberForm: the guards),
                              team.py (add_member, change_member, send_link, can_manage: the Team page's services, 7.5),
-                             passwords.py (set-password emails), signals.py (login audit), admin.py (Team members)
+                             passwords.py (set-password emails), signals.py (login audit), admin.py (Team members),
+                             demo.py (demo logins: logins() for the home page, sync() for the seed; DEMO_LOGINS)
 onboarding/                  Domain models (Vendor, Submission, CheckResult, Decision, Document, EmailLog,
                              RunRecord, AccessToken, ResubmissionRequest, StagedCorrection, SenderHold, Renewal, ReferenceList, SanctionEntry,
                              IfscEntry, AuditEvent) and a plain admin
@@ -122,7 +123,7 @@ render.yaml                  Render Blueprint for the web service (Docker, free,
 .github/workflows/docker.yml Builds the image in CI: tesseract --version, check --deploy, migrate + seed twice on an empty Postgres
 onboarding/seed.py           Seed on deploy (#16): run() → admin (break-glass superuser from ADMIN_EMAIL / ADMIN_PASSWORD, only if
                              no member has that email; audited team.member_added), reviewer (the same from REVIEWER_EMAIL /
-                             REVIEWER_PASSWORD, role reviewer, optional), lists (reference.seed()), fixtures (only with
+                             REVIEWER_PASSWORD, role reviewer, optional), demo (accounts.demo.sync()), lists (reference.seed()), fixtures (only with
                              no vendors); each step idempotent, a failing one reported and the rest still run
 onboarding/prefill.py        Documents first (11.5): suggestions(vendor) → {form field: (value, doc type)}, sign()/unsign() the
                              shown pre-fill, sources() → Submission.field_sources, waiting(vendor) (status page, reminder)
@@ -155,6 +156,10 @@ onboarding/reference/        Reference lists (#88; GST registry #99): refresh(ki
 onboarding/fixture_vendors.py  The fixture vendors (2.1): fixtures(), load(); driven through the real services with fake Gmail
 onboarding/sample_pack.py    The home page's sample data: build() → a zip of README.txt (the steps + the values to type) and
                              happy/ + edge1_pan_mismatch/ (PAN, GST, BANK PDFs), new india_ids(n) per download (n 100–8999)
+onboarding/sample_docs.py    The sample pack's documents drawn to look real (plain PDF operators): pan_card(), gst_certificate()
+                             (REG-06), cancelled_cheque(); files(values, tag=) → PAN_card_<Name>.pdf, GST_certificate_<Name>.pdf,
+                             BANK_cancelled_cheque_<Name>.pdf. Each marked SPECIMEN + a "Fictional sample" footer; the text
+                             layer reads exactly as samples.document_lines (tests/test_sample_pack.py compares the readings)
 onboarding/samples.py        Fictional vendors with valid-format IDs (india_company(), german_gmbh()) for tests and fixtures;
                              pdf_document(lines), document_lines(type, values), document_files(values, names): PDFs with a text layer
 onboarding/rules/packs.py    Country rule packs: INDIA, GENERIC, pack_for(country), INDIA_STATES (GST codes), IBAN_COUNTRIES
@@ -210,6 +215,7 @@ tests/                       pytest suite; conftest.py has shared fixtures (revi
   - **Superuser is break-glass**, created only with `createsuperuser` (it gets the admin role). It bypasses the role map, so no UI may grant it.
   - **The Django admin is for admins only** (#98, decided with the user): `config.admin.TeamAdminSite` (the default site through `config.apps.AdminConfig`) lets in only `is_team_admin` users; a signed-in reviewer gets **403** on every `/admin/` page (never the admin's login redirect, which would loop through `/login/`), anonymous visitors go to `/login/?next=`. The reviewer role keeps its `view_*` permissions in `roles.py`, but nothing reads them outside the admin. Admins reach it from the **Admin** nav item.
   - **Home** (`/`, `home`, #98): one page for anyone (`templates/home.html`). Signed out: the product name, "Team members log in here. Vendors use the link in their email.", **Log in** and the privacy policy. Signed in: **Open tracker**, the member's own pages from `team_nav` (in pipeline and under review counts from `tracker.kpis()`), and an atmosphere art card with the vendors per status. Below, for anyone, **Try it**: **Download sample data** (`/sample-data.zip`, `sample_data`, GET only, `no-store`, nothing stored; `onboarding.sample_pack`) and five steps (invite, reply with `happy/`, the pre-filled form, Refresh → Approved, then `edge1_pan_mismatch/` → Under review and the reviewer's decision), the same as the zip's README. Logging in still lands on the tracker (`team_home_url()`).
+  - **Demo logins** (decided with the user): while `settings.DEMO_LOGINS` is on (env, default off; `render.yaml` sets it `"True"` for the evaluation), the home page's Try it section shows a table of **two demo accounts** for anyone: `demo-admin@example.com` (role admin, **never a superuser**, so it can't touch the break-glass admin) and `demo-reviewer@example.com`. Passwords are `accounts.demo.password_for(email)`, an HMAC of `SECRET_KEY` (never in the repo). The seed's `demo` step (`demo.sync()`) creates them, re-activates them and sets the password back on every start (audited `team.member_added` / `team.member_changed` / `team.password_reset`), and **deactivates them when the setting is off**. The break-glass admin's credentials are never shown.
   - Guard every team view with `accounts.access.team_required` / `admin_required` (or `TeamRequiredMixin` / `AdminRequiredMixin`): anonymous → `/login/?next=`, wrong role → 403.
   - Vendor status is read-only in the admin: it changes only through a `Decision`.
   - **Team members** (issues 1.2, 7.5) are managed on the team UI's **Team** page (`/team/`, `team`, admins only; `accounts.team` + `accounts.forms`), audited as `team.member_added` (snapshot) and `team.member_changed` (only what changed), plus `team.password_link_sent`. The Django admin's `TeamMemberAdmin` (the raw data view, audited as `admin.user.*`) shares the same form, so both apply the same guards. Break-glass superusers can be changed or sent a link only by another superuser (403). Adding a member emails a set-password link (`accounts.passwords.send_password_link`; invites log as EmailLog kind `account`, resets as `password_reset`); there is no password field. Members are deactivated, never deleted. Nobody changes their own role or deactivates themselves, and the team always keeps an active admin. Links last `PASSWORD_RESET_TIMEOUT` (3 days) and work once; forgot-password answers the same for any address and sends at most one reset email per address per 10 minutes (invites don't count).

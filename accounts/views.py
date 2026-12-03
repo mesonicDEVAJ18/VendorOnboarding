@@ -65,13 +65,15 @@ class LogoutView(auth_views.LogoutView):
 def home(request):
     """`/` (#98): one calm page for anyone. Signed out: Log in. Signed in: the member's pages
     with live counts. Vendors never need it: they use the link in their email."""
-    context = {}
+    from . import demo
+
+    context = {"demo_logins": demo.logins()}
     if is_team_member(request.user):
         from onboarding import tracker
         from onboarding.models import Vendor
 
         counts = dict(Vendor.objects.values_list("status").annotate(n=models.Count("pk")).order_by())
-        context = {
+        context |= {
             "kpis": tracker.kpis(),
             "statuses": [(value, counts[value]) for value in Vendor.Status.values if counts.get(value)],
         }
