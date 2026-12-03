@@ -71,7 +71,7 @@ D_LANG = flow([
 ], connect=True, title="Flow 6: Multilingual support")
 
 D_TEST = flow([
-    {"steps": [(S, "Unit tests", "Every check, pytest"), (S, "Fixture vendors", "11, one per case"),
+    {"steps": [(S, "Unit tests", "Every check, pytest"), (S, "Fixture vendors", "11, edges 1–4"),
                (S, "End-to-end", "Fake Gmail, real Postgres"), (S, "Time travel", "One controllable clock")]},
     {"steps": [(S, "Evasion tests", "One row per attack"), (S, "Document tests", "Text, OCR, unreadable"),
                (S, "Live smoke test", "Real Gmail on Render")]},
@@ -357,6 +357,7 @@ LOG = [
     ("Every check mapped to the authority or source behind it", "§7"),
     ("Live database disposable: recreated monthly, seeded on deploy with an admin, the reference lists and fixture vendors", "§2, §4, §14"),
     ("No external PAN, GSTIN or CIN verification; email bodies not read", "§2, §14"),
+    ("Edge case 5 (a file nobody asked for) added after 12.1, with the user; covered by the end-to-end suite, no fixture vendor of its own", "§9, §12"),
 ]
 
 
@@ -553,7 +554,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
     "Names, tax IDs and bank details are entered in English letters (A–Z), as bank and tax records are, and the form says so in the vendor's language. The form refuses a legal name, trade name or account holder in another script with a translated error; tax IDs and bank details are left to the format checks. Rules are language-neutral, and the team always sees English.",
 ])}
 
-<div class="eyebrow">• 09 · Edge cases</div><h2>Four cases the happy path can't handle.</h2>
+<div class="eyebrow">• 09 · Edge cases</div><h2>Five cases the happy path can't handle.</h2>
 <div class="edge"><h3>1 · Valid alone, contradictory together</h3><div class="kv">
 <div>Scenario</div><div>The PAN and GSTIN both pass format checks, but the PAN embedded in the GSTIN (characters 3–12) is not the declared PAN.</div>
 <div>Why it matters</div><div>Field-by-field validation passes. Only cross-referencing catches it: a typo, or details borrowed from two different entities.</div>
@@ -570,6 +571,10 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 <div>Scenario</div><div>An email with <code>VND-0042</code> in the subject and documents attached arrives from an address that was not invited.</div>
 <div>Why it matters</div><div>Email intake can be spoofed; it can also be an honest colleague forwarding the documents.</div>
 <div>Expected</div><div>Documents held, not processed. A confirmation email goes to the invited address. Yes on the status page → processed and logged; No, or no answer within 5 days → <b>review</b>.</div></div></div>
+<div class="edge"><h3>5 · A file nobody asked for</h3><div class="kv">
+<div>Scenario</div><div>Version 1 is pending for one missing item, the GST certificate. Before sending it, the vendor emails files that were not on the fix list: a newer bank letter and the optional MSME certificate.</div>
+<div>Why it matters</div><div>Ignoring the files drops evidence; running on each one floods the vendor with emails. A newer file is also a quiet way to swap details if an older one stays in use.</div>
+<div>Expected</div><div>The files are stored and logged; no run starts on them alone. The run the asked-for item starts takes them: the newest file of each type in place of the older one, every check run on them like any other document.</div></div></div>
 <h3>Also handled</h3>
 {table(["Case", "Result"], [
     ("The wrong document under the right name", "Fix: re-typed or asked for again"),
@@ -608,8 +613,8 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 <div class="fig">{D_TEST}</div>
 <ul>
 <li><b>Unit tests</b> for every check, with valid and invalid examples (PAN, GSTIN check digit, IFSC, IBAN with its length, name normalisation).</li>
-<li><b>Fixture vendors:</b> 11, a clean one per pack and one per edge case, loaded with <code>load_fixtures</code> through the real pipeline and the fake Gmail.</li>
-<li><b>End-to-end</b> runs locally with Gmail replaced by a fake inbox and outbox, against a real Postgres.</li>
+<li><b>Fixture vendors:</b> 11, a clean one per pack and one per edge case 1–4, loaded with <code>load_fixtures</code> through the real pipeline and the fake Gmail. Edge case 5 has no fixture vendor; the end-to-end suite covers it.</li>
+<li><b>End-to-end</b> runs the happy path and edge cases 1–5 locally with Gmail replaced by a fake inbox and outbox, against a real Postgres.</li>
 <li><b>Time travel:</b> every timestamp follows one controllable clock, so the daily job is tested at days 5, 12 and 14 and around expiry dates.</li>
 <li><b>Evasion tests:</b> one table of attacks, each row naming the check that catches it and the expected outcome.</li>
 <li><b>Document tests:</b> for every document type a match, a mismatch and an unreadable file; a clean scan, a skewed photo and a blank page for OCR (skipped where Tesseract isn't installed). Documents first and form first reach the same run.</li>

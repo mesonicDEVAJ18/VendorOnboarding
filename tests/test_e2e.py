@@ -99,10 +99,11 @@ def e2e(client, team_admin, reviewer, site, clock, django_capture_on_commit_call
             self.status = link(received, "status")
             self.vendor.refresh_from_db()
 
-        def send(self, *names, values=None, sender=EMAIL, refresh=True):
+        def send(self, *names, values=None, sender=EMAIL, refresh=True, tag=None):
             clock.advance(timedelta(hours=1))
             site.deliver(sender=sender, subject=f"Re: {self.vendor.reference} · documents",
-                         attachments=samples.document_files(values or self.values, names, tag=self.vendor.reference))
+                         attachments=samples.document_files(values or self.values, names,
+                                                            tag=tag or self.vendor.reference))
             if refresh:
                 self.refresh()
 
@@ -384,3 +385,40 @@ def test_edge4_unknown_sender(e2e, site, clock, answer):
 
     assert_nothing_internal(acme.mail())
     assert not site.outbox(to=STRANGER)
+
+
+# --- Edge 5: a file nobody asked for -----------------------------------------------------------
+
+
+def test_edge5_file_nobody_asked_for_joins_the_next_run(e2e):
+    acme = e2e.invite()
+    acme.submit_form()
+    acme.send("PAN_acme.pdf", "BANK_acme_cheque.pdf")
+    assert acme.vendor.status == S.ACTION_NEEDED  # the fix list asks only for the GST certificate
+    cheque = Document.objects.get(vendor=acme.vendor, doc_type="BANK")
+
+    # Unasked: a newer bank letter and the optional MSME certificate. Stored, logged, no run.
+    acme.send("BANK_acme_letter.pdf", "MSME_acme.pdf", tag=f"{acme.vendor.reference} letter")
+    assert acme.vendor.status == S.ACTION_NEEDED and acme.vendor.submissions.count() == 1
+    letter = Document.objects.get(vendor=acme.vendor, filename="BANK_acme_letter.pdf")
+    msme = Document.objects.get(vendor=acme.vendor, doc_type="MSME")
+    assert letter.sha256 != cheque.sha256 and letter.submission is None and msme.submission is None
+    waiting = AuditEvent.objects.filter(vendor=acme.vendor, action="pipeline.waiting").latest("created_at", "pk")
+    assert waiting.after["waiting"] == ["documents.GST"]
+    page = acme.page()
+    assert "BANK_acme_letter.pdf" in page and "MSME_acme.pdf" in page
+
+    # The certificate completes the list: one run takes all three, the newest bank file in place of the cheque.
+    acme.send("GST_acme.pdf")
+    assert acme.vendor.status == S.APPROVED
+    v2 = acme.vendor.submissions.get(version=2)
+    assert {"documents.GST", "documents.MSME", "documents.BANK"} <= set(v2.changed_fields)
+    for document in (letter, msme):
+        document.refresh_from_db()
+        assert document.submission == v2
+    in_use = set(ArchiveEntry.objects.filter(submission=v2).values_list("document__filename", flat=True))
+    assert in_use == {"PAN_acme.pdf", "GST_acme.pdf", "BANK_acme_letter.pdf", "MSME_acme.pdf"}
+    # The unasked files were checked like any other: the Udyam certificate read and matched the form.
+    details = v2.check_results.get(code="DOC_DETAILS_MATCH")
+    assert details.outcome == Outcome.PASS
+    assert "MSME" in {d["type"] for d in details.inputs["documents"]}
