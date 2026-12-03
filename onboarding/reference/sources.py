@@ -6,12 +6,15 @@ version in use (``current``, a ReferenceList or None), else None:
 - OFAC SDN: SDN.CSV + ALT.CSV from the US Treasury; changed = their SHA-256 differs.
 - RBI IFSC: Razorpay's IFSC releases on GitHub (RBI data, public domain); changed = a new
   release tag. ``IFSC.csv`` (about 36 MB) is streamed row by row, never held in memory.
+  The tag comes from the GitHub API; when it refuses (unauthenticated calls get 60 an hour per
+  IP, and Render's outbound IPs are shared, #16), from github.com's ``releases/latest`` redirect.
 """
 
 import csv
 import hashlib
 import io
 import json
+import urllib.error
 import urllib.request
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -127,12 +130,41 @@ def ofac_fallback() -> Release:
 # --- RBI IFSC (Razorpay releases) -----------------------------------------------------------
 
 IFSC_RELEASES = "https://api.github.com/repos/razorpay/ifsc/releases/latest"
+IFSC_LATEST = "https://github.com/razorpay/ifsc/releases/latest"  # redirects to .../releases/tag/<tag>
+IFSC_DOWNLOAD = "https://github.com/razorpay/ifsc/releases/download/{tag}/{asset}"
 IFSC_ASSET = "IFSC.csv"
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None  # the redirect comes back as an HTTPError carrying its Location
+
+
+def latest_tag_from_redirect() -> str:
+    """The latest release's tag from github.com's redirect (not counted against the API's limit)."""
+    request = urllib.request.Request(IFSC_LATEST, method="HEAD", headers={"User-Agent": USER_AGENT})
+    try:
+        urllib.request.build_opener(_NoRedirect).open(request, timeout=TIMEOUT)  # noqa: S310
+    except urllib.error.HTTPError as redirect:
+        location = redirect.headers.get("Location") or ""
+        if redirect.code in (301, 302, 303, 307, 308) and "/releases/tag/" in location:
+            return location.rsplit("/releases/tag/", 1)[1].strip("/")
+        raise
+    raise ValueError("github.com didn't redirect to the latest IFSC release.")
+
+
 def latest_ifsc_release() -> dict:
-    with _open(IFSC_RELEASES, accept="application/vnd.github+json") as response:
-        return json.load(response)
+    """The latest release as the API describes it; if the API refuses (rate limit), the tag and
+    the asset's download URL alone (no publication date)."""
+    try:
+        with _open(IFSC_RELEASES, accept="application/vnd.github+json") as response:
+            return json.load(response)
+    except urllib.error.HTTPError as refused:
+        if refused.code not in (403, 429):
+            raise
+    tag = latest_tag_from_redirect()
+    url = IFSC_DOWNLOAD.format(tag=tag, asset=IFSC_ASSET)
+    return {"tag_name": tag, "assets": [{"name": IFSC_ASSET, "browser_download_url": url}]}
 
 
 def _cut(value, size: int) -> str:

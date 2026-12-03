@@ -58,7 +58,8 @@ onboarding/followup.py       Silent pending vendors (5.3): silent_since(), remin
                              auto_close() after 14 days (system Decision + closing email + archive)
 onboarding/renewals.py       Expiry renewals (5.4): watch() (daily step: Renewal rows, notices at 30/7 days, expiry_run on
                              the expiry date), notify(), enter_dates() (the renewal link), close_with()
-.github/workflows/daily-job.yml  GitHub Actions schedule (09:00 IST) → POST /jobs/daily/ with the bearer token
+.github/workflows/daily-job.yml  GitHub Actions schedule (09:00 IST): wakes the site with GET /healthz/ (retried), then
+                             POST /jobs/daily/ with the bearer token once (a retried POST would re-run every step)
 onboarding/emails.py         render_email(prefix, context) → subject, text, html (renders only; send via Gmail service)
 onboarding/templatetags/ui.py  {% load ui %}: status → pill mapping (pill_variant, pill_label, {% status_pill %})
 static/js/vendor_form.js     Shows the chosen country's rule-pack blocks on the vendor form (progressive)
@@ -111,7 +112,7 @@ onboarding/reader/           Reading documents (epic #84): sniff.py file_format(
                              ocr.py read_text(data, fmt) (Tesseract over stdin, pages via pypdfium2), available(), version() (11.3);
                              extract.labelled(text) / derived() / type_read(text) / dates(); compare.details(), expiry() (11.4)
 Dockerfile, .dockerignore    The Render image (11.3): python:3.12-slim-bookworm + pinned tesseract-ocr, uv sync, collectstatic,
-                             CMD migrate && seed; gunicorn --workers 1 --threads 4 --timeout 300 (#16)
+                             CMD migrate && { seed; gunicorn --workers 1 --threads 4 --timeout 300 } (#16: a failed migrate stops the start)
 docker-compose.yml           The image run locally (#16): Postgres 16 + the web service on :10000, DEBUG off over http
                              (SECURE_SSL_REDIRECT=False), fake Gmail by default; `down -v` = a fresh database, seeded again
 render.yaml                  Render Blueprint for the web service (Docker, free, /healthz/, env vars; the database is made by hand)
@@ -142,7 +143,9 @@ onboarding/rules/sanctions.py  Sanctions keys (4.12): key(name) (normalised word
                              (word by word: rapidfuzz Jaro-Winkler >= 0.92 or one edit)
 onboarding/reference/        Reference lists (#88): refresh(kind), refresh_all() (daily step), seed(), install(kind, release),
                              snapshot() → Lists (ifsc(code), sanctions(name), label(kind)), status() (telemetry);
-                             sources.py: ofac(), ifsc() return a Release only when the source changed
+                             sources.py: ofac(), ifsc() return a Release only when the source changed;
+                             the IFSC tag comes from the GitHub API, or (403/429: Render's shared IPs use up its
+                             60 unauthenticated calls an hour, #16) github.com's releases/latest redirect, with no date
 onboarding/fixture_vendors.py  The fixture vendors (2.1): fixtures(), load(); driven through the real services with fake Gmail
 onboarding/samples.py        Fictional vendors with valid-format IDs (india_company(), german_gmbh()) for tests and fixtures;
                              pdf_document(lines), document_lines(type, values), document_files(values, names): PDFs with a text layer

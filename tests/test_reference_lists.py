@@ -79,6 +79,49 @@ def test_the_ifsc_source_imports_only_a_new_release(monkeypatch):
     assert sources.ifsc(current) is None  # same tag: nothing downloaded
 
 
+def _http_error(code, location=None):
+    import urllib.error
+    from email.message import Message
+
+    headers = Message()
+    if location:
+        headers["Location"] = location
+    return urllib.error.HTTPError("https://example.invalid/", code, "", headers, None)
+
+
+def test_a_rate_limited_ifsc_api_falls_back_to_the_release_redirect(monkeypatch):
+    """#16: Render's shared IPs use up GitHub's 60 unauthenticated API calls an hour."""
+    monkeypatch.undo()
+
+    def api_refuses(url, accept="*/*"):
+        if url == sources.IFSC_RELEASES:
+            raise _http_error(403)
+        return io.BytesIO(IFSC_CSV.encode())
+
+    class Opener:
+        def open(self, request, timeout=None):
+            assert request.full_url == sources.IFSC_LATEST and request.get_method() == "HEAD"
+            raise _http_error(302, "https://github.com/razorpay/ifsc/releases/tag/v2.0.64")
+
+    monkeypatch.setattr(sources, "_open", api_refuses)
+    monkeypatch.setattr(sources.urllib.request, "build_opener", lambda *handlers: Opener())
+    found = sources.ifsc(ReferenceList.objects.get(kind=K.IFSC))
+    assert found.source_version == "v2.0.64" and found.published_on is None
+    assert found.source == "https://github.com/razorpay/ifsc/releases/download/v2.0.64/IFSC.csv"
+    assert [r.ifsc for r in found.rows] == ["HDFC0001234", "AANB0000001"]
+
+
+def test_other_ifsc_api_errors_are_not_hidden(monkeypatch):
+    monkeypatch.undo()
+
+    def api_fails(url, accept="*/*"):
+        raise _http_error(500)
+
+    monkeypatch.setattr(sources, "_open", api_fails)
+    with pytest.raises(sources.urllib.error.HTTPError):
+        sources.latest_ifsc_release()
+
+
 def test_the_ofac_source_compares_the_downloads_hash(monkeypatch):
     monkeypatch.undo()
     sdn = b'36,"AEROCARIBBEAN AIRLINES",-0- ,"CUBA",-0- ,-0- \n'
