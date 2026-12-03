@@ -87,9 +87,17 @@ def test_failing_step_reported_and_the_rest_still_run(admin_env, loads, monkeypa
 
 def test_command_prints_each_step(admin_env, loads, capsys):
     call_command("seed")
-    out = capsys.readouterr().out
-    assert "admin: created owner@example.com" in out
-    assert "lists: " in out and "fixtures: " in out
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == "seed: started"
+    assert out[1] == "seed admin: created owner@example.com"
+    assert out[2].startswith("seed lists: ") and out[3].startswith("seed fixtures: ")
+
+
+def test_each_step_is_reported_as_it_finishes(admin_env, loads, monkeypatch):
+    seen = []
+    monkeypatch.setattr(reference, "seed", lambda: (_ for _ in ()).throw(OSError("network down")))
+    seed.run(report=lambda name, outcome, failed: seen.append((name, failed)))
+    assert seen == [("admin", False), ("lists", True), ("fixtures", False)]
 
 
 def test_https_settings(monkeypatch):

@@ -234,6 +234,18 @@ GMAIL_INBOX_QUERY = (
 )
 
 
+# --- Logging ----------------------------------------------------------------
+# Warnings and errors to the console, so Render's log shows them: without this, Django sends a
+# request's traceback only to ADMINS by email (DEBUG off), and nothing reaches the log (#16).
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+}
+
+
 # --- Rules version (#95) ----------------------------------------------------
 # The code commit every verification run records, so a run traces to the rules that produced it.
 # Render sets RENDER_GIT_COMMIT; locally it is the checked-out commit (+"-dirty" with uncommitted

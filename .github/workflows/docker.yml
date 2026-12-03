@@ -52,9 +52,9 @@ jobs:
           }
           run | tee first.txt
           run | tee second.txt
-          grep -q "^admin: created" first.txt
-          grep -q "^fixtures: loaded" first.txt
+          grep -q "^seed admin: created" first.txt
+          grep -q "^seed fixtures: loaded" first.txt
           # A redeploy onto a seeded database changes nothing.
-          grep -q "^admin: kept" second.txt
-          grep -q "^fixtures: kept" second.txt
+          grep -q "^seed admin: kept" second.txt
+          grep -q "^seed fixtures: kept" second.txt
           ! grep -Eq "created|imported|loaded" second.txt

@@ -15,10 +15,13 @@ class Command(BaseCommand):
     help = "Create what an empty database needs: the admin from the env, the reference lists, the fixture vendors."
 
     def handle(self, *args, **options):
-        result = seed.run()
-        for name, outcome in result.steps.items():
-            self.stdout.write(f"{name}: {outcome}")
-        for name, error in result.errors.items():
-            self.stderr.write(f"{name}: failed: {error}")
+        def report(name, outcome, failed):
+            if failed:
+                self.stderr.write(f"seed {name}: failed: {outcome}")
+            else:
+                self.stdout.write(f"seed {name}: {outcome}")
+
+        self.stdout.write("seed: started")
+        result = seed.run(report=report)
         if not result.ok:
             raise CommandError(f"{len(result.errors)} seed step(s) failed.")

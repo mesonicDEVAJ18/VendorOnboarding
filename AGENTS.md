@@ -112,7 +112,9 @@ onboarding/reader/           Reading documents (epic #84): sniff.py file_format(
                              ocr.py read_text(data, fmt) (Tesseract over stdin, pages via pypdfium2), available(), version() (11.3);
                              extract.labelled(text) / derived() / type_read(text) / dates(); compare.details(), expiry() (11.4)
 Dockerfile, .dockerignore    The Render image (11.3): python:3.12-slim-bookworm + pinned tesseract-ocr, uv sync, collectstatic,
-                             CMD migrate && { seed; gunicorn --workers 1 --threads 4 --timeout 300 } (#16: a failed migrate stops the start)
+                             CMD migrate && { seed & gunicorn --workers 1 --threads 4 --timeout 300 } (#16: a failed migrate stops the
+                             start; the seed runs in the background, printing `seed <step>: …` as each finishes, because
+                             on the free tier it takes minutes and Render fails a deploy whose port doesn't open)
 docker-compose.yml           The image run locally (#16): Postgres 16 + the web service on :10000, DEBUG off over http
                              (SECURE_SSL_REDIRECT=False), fake Gmail by default; `down -v` = a fresh database, seeded again
 render.yaml                  Render Blueprint for the web service (Docker, free, /healthz/, env vars; the database is made by hand)
@@ -276,7 +278,7 @@ If the submission moves forward, it is demoed live in a follow-up interview.
 | Render's free Postgres expires 30 days after creation (with 14 days' grace to upgrade) and holds 1 GB | Keep it in mind for timing and archive size |
 | Render's free web service spins down when idle and takes about a minute to wake | Open the site about 2 minutes before recording or demoing |
 | Render's native Python can't install system packages (Tesseract) | Deploy the `Dockerfile` (Render service type Docker, `render.yaml`; #16); Tesseract 5.3.0 from Debian bookworm is pinned there. The image is built locally with Docker Desktop (`docker compose up --build`) and in CI (`.github/workflows/docker.yml`) |
-| Render's free Postgres is re-created by hand every month | Every start runs `migrate` then `seed` (admin, lists, fixture vendors), each step idempotent, so a new empty database comes up ready (#16) |
+| Render's free Postgres is re-created by hand every month | Every start runs `migrate`, then gunicorn with `seed` in the background (admin, lists, fixture vendors), each step idempotent, so a new empty database fills in within minutes of the deploy (#16). `LOGGING` sends warnings and errors, request tracebacks included, to the console for Render's log |
 | One free web service, 512 MB | gunicorn runs **one worker with 4 threads**: the daily lock and inbox throttles live in the process's LocMem cache, so they must stay in one process (#16) |
 | 512 MB RAM on the free tier | OCR downscales pages to 2000 px, reads at most 3 pages, one thread, 20 s a file |
 | A Google OAuth app in "Testing" mode has refresh tokens that expire after 7 days | Publish the OAuth app to "In production" |

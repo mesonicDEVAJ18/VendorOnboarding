@@ -75,8 +75,11 @@ STEPS = [
 ]
 
 
-def run() -> SeedResult:
-    """Run every step once. Returns what each did; never raises for a failing step."""
+def run(report=None) -> SeedResult:
+    """Run every step once. Returns what each did; never raises for a failing step.
+
+    ``report(name, outcome, failed)`` is called as each step finishes, so a slow deploy shows progress.
+    """
     result = SeedResult()
     for name, func in STEPS:
         try:
@@ -84,4 +87,7 @@ def run() -> SeedResult:
         except Exception as exc:  # one step's failure must not stop the others
             logger.exception("Seed step %s failed", name)
             result.errors[name] = f"{type(exc).__name__}: {exc}"
+        if report:
+            failed = name in result.errors
+            report(name, result.errors[name] if failed else result.steps[name], failed)
     return result
