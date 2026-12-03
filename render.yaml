@@ -34,5 +34,3 @@ services:
       # The daily job's bearer token; the same value as the repo secret DAILY_JOB_TOKEN.
       - key: DAILY_JOB_TOKEN
         sync: false
-      - key: SUBMISSION_FORM_URL
-        sync: false

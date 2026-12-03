@@ -221,7 +221,8 @@ EMAIL_BACKEND = "config.email.GmailServiceOnlyBackend"
 
 # Backend class for onboarding.gmail.get_gmail_service(); swap for a fake locally.
 GMAIL_SERVICE = os.environ.get("GMAIL_SERVICE", "").strip() or "onboarding.gmail.google.GoogleGmailService"
-# OAuth "Desktop app" client; the refresh token comes from `manage.py gmail_authorize`.
+# OAuth "Web application" client (redirect http://localhost:8080/); the refresh token comes from
+# `manage.py gmail_authorize`.
 # Optional at import so dev and tests run without Gmail; checked on first use.
 GMAIL_CLIENT_ID = os.environ.get("GMAIL_CLIENT_ID", "").strip()
 GMAIL_CLIENT_SECRET = os.environ.get("GMAIL_CLIENT_SECRET", "").strip()
