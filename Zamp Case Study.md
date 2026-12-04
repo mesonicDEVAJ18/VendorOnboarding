@@ -1,6 +1,6 @@
 # Zamp — Take-Home Case Study
 
-**Submission deadline:** 2 December 2026
+**Submission deadline:** 3 December 2026, 5 PM
 **Format:** One-week take-home case study
 
 ## Links
