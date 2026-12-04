@@ -7,6 +7,8 @@ Home (#98): `/`, open to anyone. One calm page: what this site is and where to g
               with live counts; the art card shows every status that has vendors. No made-up numbers.
 Context from accounts.views.home: kpis (tracker.kpis()), statuses [(status, count)] for members.
 Then the System pages (style guide, health check) as quiet buttons, as in the footer.
+The sample data is findable from the top: a "Try it with sample data" link beside the hero's button,
+and (signed out) a card on the art with the download and a link to the steps below.
 Below: "Try it", for anyone: Download sample data (accounts.views.sample_data, onboarding.sample_pack)
 and the steps to run it, the same steps as the zip's README.txt.
 Demo logins (accounts.demo.logins(), only while settings.DEMO_LOGINS is on): a non-superuser admin
@@ -24,6 +26,7 @@ and a reviewer, for anyone to try the team side. Never the break-glass admin.
     {% if kpis %}
     <div class="row">
       <a class="btn" href="{% url 'tracker' %}">Open tracker</a>
+      <a class="link-arrow" href="#try-it">Try it with sample data</a>
     </div>
     {% team_nav as nav_items %}
     <ul class="home__links">
@@ -36,6 +39,7 @@ and a reviewer, for anyone to try the team side. Never the break-glass admin.
     {% else %}
     <div class="row">
       <a class="btn" href="{% url 'login' %}">Log in</a>
+      <a class="link-arrow" href="#try-it">Try it with sample data</a>
       <a class="link-arrow" href="https://github.com/mesonicDEVAJ18/VendorOnboarding/blob/main/PRIVACY.md" rel="noopener" target="_blank">Privacy policy</a>
     </div>
     {% endif %}
@@ -46,8 +50,19 @@ and a reviewer, for anyone to try the team side. Never the break-glass admin.
       <a class="btn btn--ghost btn--sm" href="{{ health_url }}">Health check</a>
     </div>
   </div>
-  <div class="hero__art art art--atmosphere"{% if not kpis %} aria-hidden="true"{% endif %}>
-    {% if kpis %}
+  <div class="hero__art art art--atmosphere">
+    {% if not kpis %}
+    <div class="card card--tight hero__float stack-16" aria-label="Sample data">
+      <span class="label">Try it</span>
+      <h3>Sample data</h3>
+      <p class="small">Two fictional vendors with PDFs the checks can read: one that passes, one that goes to review.</p>
+      <div class="row">
+        <a class="btn btn--sm" href="{% url 'sample_data' %}" download>Download sample data</a>
+        <span class="mono small secondary">.zip · 6 PDFs</span>
+      </div>
+      <a class="link-arrow small" href="#try-it">{% if demo_logins %}Demo logins and the 5 steps{% else %}The 5 steps{% endif %}</a>
+    </div>
+    {% else %}
     <div class="card card--tight hero__float stack-16">
       <div class="row" style="justify-content:space-between"><span class="label">Onboardings</span><span class="mono small secondary">{{ kpis.total }}</span></div>
       {% if statuses %}

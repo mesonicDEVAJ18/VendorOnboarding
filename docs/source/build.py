@@ -1,4 +1,4 @@
-"""Builds design.html; print it to design.pdf with headless Chrome (see README.md here)."""
+"""Builds design.html in the website's design (static/css); print it to design.pdf with headless Chrome (see README.md here)."""
 from pathlib import Path
 
 from diagrams import architecture, flow
@@ -212,6 +212,15 @@ def pill(kind, text=None):
     return f'<span class="pill pill-{kind}">{text or kind}</span>'
 
 
+def status(kind, text):
+    return f'<span class="status-pill status-{kind}">{text}</span>'
+
+
+def kind_chip(k):
+    cls = {"List": "list", "Document": "document", "Own records": "own", "Policy": "policy"}.get(k.split(" /")[0], "structure")
+    return f'<span class="kind kind--{cls}">{k}</span>'
+
+
 R, RV, RJ = pill("fix"), pill("review"), pill("reject")
 RULES = [
     ("0 · Intake", "<code>INTAKE_SENDER</code> Email matched by reference and sender", "Held; " + RV + " if declined or unanswered in 5 days"),
@@ -371,77 +380,215 @@ N_CHECKS = len(set(_re.findall(r"<code>([A-Z_]+)</code>", " ".join(r[1] for r in
 
 def flow_section(n, name, diagram, bullets):
     lis = "".join(f"<li>{b}</li>" for b in bullets)
-    return f'<section class="flow"><h3>Flow {n} · {name}</h3><div class="fig">{diagram}</div><ul>{lis}</ul></section>'
+    return f'<section class="flow"><div class="flow__head"><span class="label">Flow {n}</span><h3>{name}</h3></div><div class="fig">{diagram}</div><ul>{lis}</ul></section>'
 
+
+CSS = r'''
+@font-face { font-family: "Geist"; src: url("../../static/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("../../static/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+/* Tokens: the website's static/css/tokens.css. */
+:root { --ink:#171717; --graphite:#2d2d2d; --body:#3a3a3a; --muted:#b8b8b8; --mid:#858585; --n50:#f5f5f5; --cream:#f3f2ef;
+  --line:rgba(0,0,0,.10); --hair:.8px solid rgba(0,0,0,.10); --blue:#005eff; --blue-panel:#edf2ff; --indigo:#155dfc;
+  --olive:#5c6a4a; --olive-tint:rgb(92 106 74 / .12); --pink:#ff98d9; --pink-tint:rgb(255 152 217 / .22);
+  --red:#ef4a4a; --red-ink:#a32d2d; --red-tint:rgba(239,74,74,.10); --label:rgb(45 45 45 / .62);
+  --mono:"Geist Mono", ui-monospace, monospace;
+  --atmosphere: radial-gradient(70% 90% at 15% 20%, #cfe0ff 0%, transparent 70%),
+                radial-gradient(60% 80% at 85% 85%, #ffd3c4 0%, transparent 70%),
+                linear-gradient(120deg, #e4eeff 0%, #fbe7df 100%); }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@page { size: A4; margin: 19mm 15mm 17mm 15mm;
+  @top-left { content: "Vendor Onboarding"; font-family: "Geist"; font-weight: 500; font-size: 8.5pt; letter-spacing: -.03em; color: #171717; vertical-align: bottom; padding-bottom: 5mm; }
+  
+  @bottom-left { content: "VENDOR ONBOARDING · DESIGN"; font-family: "Geist Mono"; font-size: 6.5pt; letter-spacing: .06em; color: rgba(45,45,45,.62); }
+  @bottom-right { content: counter(page, decimal-leading-zero); font-family: "Geist Mono"; font-size: 6.5pt; letter-spacing: .06em; color: #171717; } }
+@page :first { margin-top: 12mm; @top-left { content: none; } @top-right { content: none; } }
+html, body { margin: 0; }
+body { font-family: "Geist", system-ui, sans-serif; font-size: 9.2pt; line-height: 1.55; color: var(--body); -webkit-font-smoothing: antialiased; }
+p { margin: 0 0 7pt; }
+b, strong { font-weight: 500; color: var(--ink); }
+i { font-style: italic; color: var(--graphite); }
+ul { margin: 4pt 0 10pt; padding-left: 0; list-style: none; border-top: var(--hair); }
+li { position: relative; margin: 0; padding: 5pt 0 5pt 13pt; border-bottom: var(--hair); }
+li::before { content: ""; position: absolute; left: 1pt; top: 10.2pt; width: 4pt; height: 4pt; border-radius: 50%; background: var(--muted); }
+li b:first-child { color: var(--ink); }
+a { color: inherit; }
+.label, .meta { font-family: var(--mono); font-size: 6.8pt; line-height: 1.3; text-transform: uppercase; letter-spacing: .06em; color: var(--label); }
+
+/* Site header (cover only): mark left, black pill right. */
+.site-header { display: flex; align-items: center; justify-content: space-between; height: 34pt; }
+.mark { display: inline-flex; align-items: center; gap: 7pt; color: var(--ink); }
+.mark svg { width: 17pt; height: 17pt; }
+.mark span { font-weight: 500; font-size: 11.5pt; letter-spacing: -.03em; color: var(--ink); }
+.header-end { display: flex; align-items: center; gap: 14pt; }
+.btn { display: inline-flex; align-items: center; height: 22pt; padding: 0 13pt; border-radius: 999px; background: #000; color: #f5f5f5;
+  font: 500 7.6pt/1 var(--mono); letter-spacing: -.01em; text-transform: uppercase; white-space: nowrap; }
+.btn--ghost { background: transparent; color: var(--ink); border: var(--hair); }
+
+/* Hero: copy | gradient art carrying one white card (the home page). */
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20pt; margin: 22pt 0 18pt; align-items: stretch; }
+.hero__copy { align-self: center; }
+h1 { font-weight: 500; font-size: 37pt; line-height: 1; letter-spacing: -.035em; color: var(--ink); margin: 10pt 0 14pt; }
+.lede { font-size: 11pt; line-height: 1.5; color: rgb(45 45 45 / .82); margin-bottom: 16pt; }
+.hero .row { display: flex; flex-wrap: wrap; gap: 8pt; align-items: center; margin-bottom: 14pt; }
+.art { position: relative; border-radius: 12pt; overflow: hidden; padding: 22pt 20pt; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle, rgb(255 255 255 / .6) .7pt, transparent 1.1pt) 0 0 / 10pt 10pt, var(--atmosphere); }
+.float { width: 100%; background: #fff; border: var(--hair); border-radius: 12pt; padding: 13pt 15pt; }
+.float__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6pt; }
+.float ul { margin: 0; }
+.float li { display: flex; justify-content: flex-start; align-items: center; gap: 10pt; padding: 6.5pt 0; font-size: 8pt; color: var(--mid); }
+.float li::before { display: none; }
+
+/* KPI strip, toned (analytics). */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 0 0 22pt; }
+.kpi { border-radius: 12pt; padding: 12pt 14pt; background: var(--n50); }
+.kpi .label { display: block; }
+.kpi .num { display: block; margin-top: 6pt; font-size: 27pt; line-height: 1; font-weight: 500; letter-spacing: -.035em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.kpi--cream { background: var(--cream); }
+.kpi--olive { background: var(--olive); } .kpi--olive .num { color: #fff; } .kpi--olive .label { color: rgb(255 255 255 / .72); }
+.kpi--indigo { background: var(--indigo); } .kpi--indigo .num { color: #fff; } .kpi--indigo .label { color: rgb(255 255 255 / .72); }
+.kpi--blue { background: var(--blue-panel); } .kpi--blue .num { color: var(--blue); }
+
+/* Contents: label | hairline rows (home page links). */
+.split { display: grid; grid-template-columns: 1fr 3fr; gap: 20pt; align-items: start; }
+.split h2 { font-size: 17pt; margin-top: 5pt; }
+.toc { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18pt; border-top: var(--hair); }
+.toc div { display: flex; justify-content: space-between; align-items: baseline; gap: 8pt; padding: 4.6pt 0; border-bottom: var(--hair); color: var(--ink); font-weight: 500; font-size: 8.8pt; letter-spacing: -.01em; }
+.toc .label { font-weight: 400; }
+
+/* Sections: a hairline, the mono label, the heading. */
+.eyebrow { font-family: var(--mono); font-size: 6.8pt; text-transform: uppercase; letter-spacing: .06em; color: var(--label);
+  margin: 30pt 0 8pt; padding-top: 9pt; border-top: var(--hair); break-after: avoid; display: flex; align-items: center; gap: 7pt; }
+.eyebrow .num { display: inline-flex; align-items: center; height: 13pt; padding: 0 6pt; border-radius: 999px; background: var(--ink); color: #fff; letter-spacing: .04em; }
+.eyebrow.pagebreak { break-before: page; margin-top: 0; }
+h2 { font-weight: 500; font-size: 23pt; line-height: 1.02; letter-spacing: -.035em; color: var(--graphite); margin: 0 0 12pt; break-after: avoid; }
+h3 { font-weight: 500; font-size: 12.5pt; line-height: 1.2; letter-spacing: -.02em; color: var(--graphite); margin: 16pt 0 7pt; break-after: avoid; }
+
+/* Tables: hairlines, not boxes. */
+table { width: 100%; border-collapse: collapse; margin: 6pt 0 13pt; font-size: 8.3pt; line-height: 1.45; }
+th { font: 400 6.4pt/1.2 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--label); text-align: left; padding: 0 9pt 6pt 0; border-bottom: var(--hair); white-space: nowrap; }
+td { padding: 6pt 9pt 6pt 0; border-bottom: var(--hair); vertical-align: top; }
+th:last-child, td:last-child { padding-right: 0; }
+tr { break-inside: avoid; }
+td:first-child { font-weight: 500; color: var(--ink); white-space: nowrap; }
+table.wrap td:first-child, table.auth td:first-child { white-space: normal; }
+table.auth td:last-child { white-space: nowrap; }
+table.auth th:nth-child(1) { width: 11%; } table.auth th:nth-child(2) { width: 23%; } table.auth th:nth-child(3) { width: 26%; } table.auth th:nth-child(4) { width: 27%; }
+code { font-family: var(--mono); font-size: 7.1pt; letter-spacing: .01em; color: var(--graphite); background: var(--n50); border-radius: 4pt; padding: .4pt 3.5pt; }
+
+/* Outcome chips and status pills (theme.css: one accent each). */
+.pill { display: inline-block; font: 400 6.4pt/1.5 var(--mono); letter-spacing: .06em; text-transform: uppercase; border-radius: 999px;
+  padding: .8pt 6.5pt; white-space: nowrap; vertical-align: .6pt; background: var(--n50); color: var(--mid); }
+.pill-pass { background: var(--olive-tint); color: var(--olive); }
+.pill-fix { background: var(--blue-panel); color: var(--blue); }
+.pill-review { background: var(--red-tint); color: var(--red-ink); }
+.pill-reject { background: var(--ink); color: #fff; }
+.pill-warn { background: var(--cream); color: var(--graphite); }
+.status-pill { display: inline-block; font-size: 7.6pt; line-height: 1.3; border-radius: 999px; padding: 2.6pt 8pt; white-space: nowrap; }
+.status-approved { background: var(--olive); color: #fff; }
+.status-action { background: var(--blue-panel); color: var(--blue); }
+.status-review { background: var(--red-tint); color: var(--red-ink); }
+.status-rejected { background: var(--ink); color: #fff; }
+.status-pending { background: var(--n50); color: var(--mid); }
+.kind { display: inline-block; font: 400 6.2pt/1.5 var(--mono); letter-spacing: .05em; text-transform: uppercase; padding: .6pt 6pt; border-radius: 999px; background: var(--n50); color: var(--graphite); }
+.kind--list { background: var(--blue-panel); color: var(--blue); }
+.kind--document { background: var(--pink-tint); color: var(--ink); }
+.kind--own { background: var(--olive-tint); color: var(--olive); }
+.kind--policy { background: var(--cream); color: var(--graphite); }
+
+/* Figures float on a soft panel like the site's art cards. */
+.fig { margin: 10pt 0 10pt; break-inside: avoid; border: var(--hair); border-radius: 12pt; padding: 12pt 12pt 8pt; background: #fff; }
+.flow { break-inside: avoid; }
+.flow__head { display: flex; align-items: baseline; gap: 8pt; margin: 18pt 0 0; }
+.flow__head h3 { margin: 0; }
+
+/* Decision results (step-through .result blocks). */
+.status { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; margin: 6pt 0 12pt; }
+.result { border-radius: 10pt; padding: 10pt 12pt; break-inside: avoid; color: var(--graphite); }
+.result .status-pill { display: inline-block; margin-bottom: 6pt; }
+.result--approved { background: var(--olive-tint); }
+.result--action { background: var(--blue-panel); }
+.result--review { background: var(--red-tint); }
+.result--rejected { background: var(--cream); }
+
+/* Edge cases: white cards, evidence as hairline pairs. */
+.edge { border: var(--hair); border-radius: 12pt; padding: 12pt 15pt 6pt; margin: 9pt 0; break-inside: avoid; }
+.edge h3 { margin: 0 0 8pt; display: flex; gap: 8pt; align-items: baseline; }
+.edge h3 .label { flex: none; }
+.kv { display: grid; grid-template-columns: 74pt 1fr; border-top: var(--hair); }
+.kv > div { padding: 5pt 0; border-bottom: var(--hair); }
+.kv > div:nth-child(odd) { font: 400 6.4pt/1.9 var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--label); }
+.kv > div:nth-last-child(-n+2) { border-bottom: 0; }
+.kv > div:nth-child(even) { color: var(--ink); }
+
+.note { background: var(--cream); border-radius: 10pt; padding: 9pt 12pt; margin: 8pt 0; font-size: 9pt; }
+.pagebreak { break-before: page; }
+
+/* Credits (README): linked names in ink with an arrow, like the footer links. */
+.credits a { color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-thickness: .6pt; text-underline-offset: 2pt; }
+.credits-note { margin-top: 8pt; color: var(--mid); font-size: 8.4pt; }
+.credits-note a { color: var(--graphite); text-decoration: underline; text-decoration-thickness: .6pt; text-underline-offset: 2pt; }
+.site-footer { margin-top: 18pt !important; }
+/* Closing footer (site_footer.html). */
+.site-footer { margin-top: 34pt; border-top: var(--hair); break-inside: avoid; }
+.site-footer__top { display: flex; justify-content: space-between; align-items: center; padding: 14pt 0 12pt; }
+.site-footer__credit { display: flex; justify-content: space-between; align-items: center; padding: 10pt 0; border-top: var(--hair); }
+.built { font-weight: 500; font-size: 14pt; letter-spacing: -.02em; color: var(--graphite); display: inline-flex; align-items: center; gap: 6pt; }
+.built svg { width: 13pt; height: 11pt; }
+.credit-links { display: flex; gap: 6pt; }
+.credit-links a { display: inline-flex; align-items: center; height: 19pt; padding: 0 10pt; border: var(--hair); border-radius: 999px; color: var(--ink);
+  font: 500 6.8pt/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; }
+.site-footer__bottom { padding: 7pt 0 0; border-top: var(--hair); }
+'''
+MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.75h8.5L19.25 7.5v12.75H7z"/><path d="M4.75 6.75v15.5h11"/><path d="M10 13.25l2.25 2.25L16.5 11"/></svg>'
+INVADER = '<svg viewBox="0 0 11 8" aria-hidden="true"><rect x="2" y="0" width="1.02" height="1.02" fill="#a855f7"/><rect x="8" y="0" width="1.02" height="1.02" fill="#a855f7"/><rect x="3" y="1" width="1.02" height="1.02" fill="#a855f7"/><rect x="7" y="1" width="1.02" height="1.02" fill="#a855f7"/><rect x="2" y="2" width="1.02" height="1.02" fill="#a855f7"/><rect x="3" y="2" width="1.02" height="1.02" fill="#a855f7"/><rect x="4" y="2" width="1.02" height="1.02" fill="#a855f7"/><rect x="5" y="2" width="1.02" height="1.02" fill="#a855f7"/><rect x="6" y="2" width="1.02" height="1.02" fill="#a855f7"/><rect x="7" y="2" width="1.02" height="1.02" fill="#a855f7"/><rect x="8" y="2" width="1.02" height="1.02" fill="#a855f7"/><rect x="1" y="3" width="1.02" height="1.02" fill="#a855f7"/><rect x="2" y="3" width="1.02" height="1.02" fill="#a855f7"/><rect x="4" y="3" width="1.02" height="1.02" fill="#a855f7"/><rect x="5" y="3" width="1.02" height="1.02" fill="#a855f7"/><rect x="6" y="3" width="1.02" height="1.02" fill="#a855f7"/><rect x="8" y="3" width="1.02" height="1.02" fill="#a855f7"/><rect x="9" y="3" width="1.02" height="1.02" fill="#a855f7"/><rect x="0" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="1" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="2" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="3" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="4" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="5" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="6" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="7" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="8" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="9" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="10" y="4" width="1.02" height="1.02" fill="#a855f7"/><rect x="0" y="5" width="1.02" height="1.02" fill="#a855f7"/><rect x="2" y="5" width="1.02" height="1.02" fill="#a855f7"/><rect x="3" y="5" width="1.02" height="1.02" fill="#a855f7"/><rect x="4" y="5" width="1.02" height="1.02" fill="#a855f7"/><rect x="5" y="5" width="1.02" height="1.02" fill="#a855f7"/><rect x="6" y="5" width="1.02" height="1.02" fill="#a855f7"/><rect x="7" y="5" width="1.02" height="1.02" fill="#a855f7"/><rect x="8" y="5" width="1.02" height="1.02" fill="#a855f7"/><rect x="10" y="5" width="1.02" height="1.02" fill="#a855f7"/><rect x="0" y="6" width="1.02" height="1.02" fill="#a855f7"/><rect x="2" y="6" width="1.02" height="1.02" fill="#a855f7"/><rect x="8" y="6" width="1.02" height="1.02" fill="#a855f7"/><rect x="10" y="6" width="1.02" height="1.02" fill="#a855f7"/><rect x="3" y="7" width="1.02" height="1.02" fill="#a855f7"/><rect x="4" y="7" width="1.02" height="1.02" fill="#a855f7"/><rect x="6" y="7" width="1.02" height="1.02" fill="#a855f7"/><rect x="7" y="7" width="1.02" height="1.02" fill="#a855f7"/></svg>'
 
 html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Vendor onboarding: design</title>
 <style>
-@font-face {{ font-family: "Geist"; src: url("../../static/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }}
-@font-face {{ font-family: "Geist Mono"; src: url("../../static/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }}
-@page {{ size: A4; margin: 18mm 16mm 17mm 16mm;
-  @bottom-left {{ content: "VENDOR ONBOARDING · DESIGN"; font-family: "Geist Mono"; font-size: 6.5pt; letter-spacing: .06em; color: #9a9a9a; }}
-  @bottom-right {{ content: counter(page, decimal-leading-zero); font-family: "Geist Mono"; font-size: 6.5pt; color: #9a9a9a; }} }}
-body {{ font-family: "Geist", sans-serif; font-size: 9.4pt; line-height: 1.55; color: #3a3a3a; }}
-.eyebrow {{ font-family: "Geist Mono"; font-size: 7pt; text-transform: uppercase; letter-spacing: .06em; color: rgba(45,45,45,.62); margin: 30pt 0 5pt; break-after: avoid; }}
-h1 {{ font-weight: 500; font-size: 36pt; line-height: 1.0; letter-spacing: -0.035em; color: #171717; margin: 46pt 0 16pt; max-width: 88%; }}
-.lead {{ font-size: 11.5pt; line-height: 1.5; color: #3a3a3a; max-width: 78%; margin-bottom: 14pt; }}
-.meta {{ font-family: "Geist Mono"; font-size: 7pt; text-transform: uppercase; letter-spacing: .06em; color: rgba(45,45,45,.62); }}
-h2 {{ font-weight: 500; font-size: 19pt; line-height: 1.1; letter-spacing: -0.03em; color: #2D2D2D; margin: 0 0 10pt; break-after: avoid; }}
-h3 {{ font-weight: 500; font-size: 11.5pt; letter-spacing: -0.01em; color: #2D2D2D; margin: 16pt 0 6pt; break-after: avoid; }}
-b {{ font-weight: 600; color: #2D2D2D; }}
-p {{ margin: 0 0 7pt; }}
-ul {{ margin: 4pt 0 8pt; padding-left: 13pt; }} li {{ margin-bottom: 3pt; }}
-table {{ width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 8.5pt; line-height: 1.45; }}
-th {{ font-family: "Geist Mono"; font-weight: 400; font-size: 6.6pt; text-transform: uppercase; letter-spacing: .06em; color: rgba(45,45,45,.62); text-align: left; padding: 0 8pt 5pt 0; border-bottom: .8px solid rgba(0,0,0,.18); }}
-td {{ padding: 5pt 8pt 5pt 0; border-bottom: .8px solid rgba(0,0,0,.10); vertical-align: top; }}
-tr {{ break-inside: avoid; }}
-td:first-child {{ font-weight: 500; color: #171717; white-space: nowrap; }}
-table.wrap td:first-child, table.auth td:first-child {{ white-space: normal; }}
-table.auth td:last-child {{ white-space: nowrap; font-family: "Geist Mono"; font-size: 7pt; text-transform: uppercase; letter-spacing: .04em; color: #585858; }}
-table.auth th:nth-child(1) {{ width: 11%; }} table.auth th:nth-child(2) {{ width: 23%; }} table.auth th:nth-child(3) {{ width: 26%; }} table.auth th:nth-child(4) {{ width: 28%; }}
-code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background: #F5F5F5; border-radius: 4px; padding: 0 3pt; }}
-.fig {{ margin: 10pt 0 8pt; break-inside: avoid; }}
-.flow {{ break-inside: avoid; }}
-.note {{ background: #F3F2EF; border-radius: 10pt; padding: 9pt 12pt; margin: 8pt 0; font-size: 9pt; }}
-.kpis {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin: 18pt 0 6pt; }}
-.kpi {{ border: .8px solid rgba(0,0,0,.10); border-radius: 10pt; padding: 9pt 11pt; }}
-.kpi .meta {{ display: block; margin-bottom: 4pt; }}
-.kpi .num {{ font-size: 24pt; font-weight: 500; letter-spacing: -0.03em; color: #171717; line-height: 1; }}
-.status {{ display: grid; grid-template-columns: 1fr 1fr; gap: 7pt; margin: 6pt 0 10pt; }}
-.card {{ border: .8px solid rgba(0,0,0,.10); border-radius: 10pt; padding: 8pt 11pt; break-inside: avoid; }}
-.card .pill {{ margin-bottom: 4pt; }}
-.edge {{ border: .8px solid rgba(0,0,0,.10); border-radius: 10pt; padding: 9pt 12pt; margin: 8pt 0; break-inside: avoid; }}
-.edge h3 {{ margin-top: 0; }}
-.kv {{ display: grid; grid-template-columns: 78pt 1fr; gap: 3pt 8pt; }}
-.kv div:nth-child(odd) {{ font-family: "Geist Mono"; font-size: 6.8pt; text-transform: uppercase; letter-spacing: .06em; color: rgba(45,45,45,.62); padding-top: 1.5pt; }}
-.pagebreak {{ break-before: page; }}
-.pill {{ display: inline-block; font-family: "Geist Mono"; font-size: 6.6pt; letter-spacing: .05em; text-transform: uppercase; border-radius: 999px; padding: 1.2pt 7pt; white-space: nowrap; vertical-align: 1pt; }}
-.pill-fix {{ background: #EDEDED; color: #2D2D2D; }}
-.pill-review {{ background: rgba(239,74,74,.10); color: #A32D2D; }}
-.pill-reject {{ background: #171717; color: #F5F5F5; }}
-.pill-warn {{ background: #F3F2EF; color: #5C6A4A; }}
-.pill-approved {{ background: #5C6A4A; color: #FFFFFF; }}
-</style></head><body>
+{CSS}</style></head><body>
 
-<div class="meta">• Design document · Zamp take-home · PS-2 Operations</div>
+<header class="site-header">
+<span class="mark">{MARK}<span>Vendor Onboarding</span></span>
+<div class="header-end"><span class="label">Design document · Zamp take-home · PS-2 Operations</span></div>
+</header>
+
+<section class="hero">
+<div class="hero__copy">
 <h1>Vendor onboarding, from submission to approval.</h1>
-<p class="lead">A rule-based process that reads a vendor's details and documents, runs every check against a named authority or our own records, and ends every onboarding with a clear status and visible reasons.</p>
+<p class="lede">A rule-based process that reads a vendor's details and documents, runs every check against a named authority or our own records, and ends every onboarding with a clear status and visible reasons.</p>
 <div class="meta">Devaj Rathore · 26 Nov 2026 · Revised 2 Dec 2026 · Describes the system with every open issue done</div>
+</div>
+<div class="art"><div class="float">
+
+<ul>
+<li>{status("approved", "Approved")}</li>
+<li>{status("action", "Action needed")}</li>
+<li>{status("review", "Under review")}</li>
+<li>{status("rejected", "Rejected")}</li>
+<li>{status("pending", "Auto-closed")}</li>
+</ul>
+</div></div>
+</section>
+
 <div class="kpis">
-<div class="kpi"><span class="meta">Pipeline stages</span><span class="num">6</span></div>
-<div class="kpi"><span class="meta">Named checks</span><span class="num">{N_CHECKS}</span></div>
-<div class="kpi"><span class="meta">Reference lists</span><span class="num">3</span></div>
-<div class="kpi"><span class="meta">Vendor languages</span><span class="num">4</span></div>
+<div class="kpi kpi--cream"><span class="label">Pipeline stages</span><span class="num">6</span></div>
+<div class="kpi kpi--olive"><span class="label">Named checks</span><span class="num">{N_CHECKS}</span></div>
+<div class="kpi kpi--indigo"><span class="label">Reference lists</span><span class="num">3</span></div>
+<div class="kpi kpi--blue"><span class="label">Vendor languages</span><span class="num">4</span></div>
 </div>
 
-<div class="eyebrow">• 01 · Problem and goal</div><h2>Verify the vendor before the first payment.</h2>
+<section class="split">
+<div><span class="label">Contents</span></div>
+<div class="toc"><div><span>Problem and goal</span><span class="label">01</span></div><div><span>Key decisions</span><span class="label">02</span></div><div><span>Users and roles</span><span class="label">03</span></div><div><span>Architecture</span><span class="label">04</span></div><div><span>Submission fields (all countries)</span><span class="label">05</span></div><div><span>Rules engine</span><span class="label">06</span></div><div><span>The verification run in detail</span><span class="label">07</span></div><div><span>Workflows (in build order)</span><span class="label">08</span></div><div><span>Edge cases</span><span class="label">09</span></div><div><span>Data model</span><span class="label">10</span></div><div><span>Dashboard and analytics</span><span class="label">11</span></div><div><span>Testing workflow</span><span class="label">12</span></div><div><span>Demo workflow</span><span class="label">13</span></div><div><span>Known limits</span><span class="label">14</span></div><div><span>Dependencies</span><span class="label">15</span></div><div><span>UI decisions</span><span class="label">Appendix A</span></div><div><span>Decision log</span><span class="label">Appendix B</span></div></div>
+</section>
+
+<div class="eyebrow pagebreak"><span class="num">01</span>Problem and goal</div><h2>Verify the vendor before the first payment.</h2>
 <p>Before a company can pay a vendor, someone has to verify the vendor is legitimate: company details, banking, tax registration and compliance documents must be complete, consistent and credible. Today that review is manual, the follow-up is manual, and the only audit trail is an inbox. A vendor who slips through with inconsistent details can lead to payment fraud or compliance problems.</p>
 <p><b>Goal:</b> a process that takes a vendor submission and produces a clear status with every reason visible, tells the vendor exactly what is needed when it is not approved, and keeps a complete audit trail.</p>
 
-<div class="eyebrow">• 02 · Key decisions</div><h2>Every choice, and why.</h2>
+<div class="eyebrow"><span class="num">02</span>Key decisions</div><h2>Every choice, and why.</h2>
 {table(["Area", "Decision", "Why"], DECISIONS, "decisions")}
 
-<div class="eyebrow">• 03 · Users and roles</div><h2>Four roles, one record.</h2>
+<div class="eyebrow"><span class="num">03</span>Users and roles</div><h2>Four roles, one record.</h2>
 {table(["Role", "Can do"], [
     ("Vendor", "Open their secure link, email documents, fill in the (pre-filled) form, check status, set a document's type, confirm or decline documents sent from another address, submit corrections, request a full resubmission, renew a document, change language"),
     ("Reviewer", "See the tracker, the review queue and every check of every run; read evidence and diffs; approve or reject with a required note (approving past risk flags is marked as an override)"),
@@ -449,7 +596,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
     ("System", "Send and read email, read documents, run the pipeline, decide status, send reminders and renewals, refresh reference lists, keep the archive summary, log every action"),
 ])}
 
-<div class="eyebrow">• 04 · Architecture</div><h2>One Django app, three outside services.</h2>
+<div class="eyebrow"><span class="num">04</span>Architecture</div><h2>One Django app, three outside services.</h2>
 <div class="fig">{D_ARCH}</div>
 <ul>
 <li><b>Django app</b> runs as a Docker image on Render (python:3.12-slim + Tesseract). It serves the vendor pages (form, correction, status, renewal), the team UI (tracker, vendor page, step-through, review queue, audit trail, analytics, check catalogue, team) and the Django admin as the raw data view.</li>
@@ -461,14 +608,14 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 <li><b>Deploy:</b> every deploy runs <code>migrate</code>, then a seed step that creates the admin from environment variables if missing, imports the reference lists and loads the fixture vendors into an empty database. The free database is recreated monthly, so the live data is disposable.</li>
 </ul>
 
-<div class="eyebrow">• 05 · Submission fields (all countries)</div><h2>One schema for every country.</h2>
+<div class="eyebrow"><span class="num">05</span>Submission fields (all countries)</div><h2>One schema for every country.</h2>
 <p>One schema covers every vendor. The country of registration selects a <b>rule pack</b> that decides which identifiers and documents are required and how they are validated. India is the first full rule pack; a generic pack covers other countries.</p>
 {table(["Section", "Fields", "Notes"], FIELDS)}
 <h3>Pre-filled from documents</h3>
 <p>When the documents arrive first, the form opens pre-filled from what they say. Only values read cleanly and passing their format check are used; if two documents disagree the field stays blank. Nothing is submitted automatically.</p>
 {table(["Document", "Fields it fills"], PREFILL, "wrap")}
 
-<div class="eyebrow">• 06 · Rules engine</div><h2>Six stages, every check named.</h2>
+<div class="eyebrow"><span class="num">06</span>Rules engine</div><h2>Six stages, every check named.</h2>
 <p>A verification run starts only once everything asked for is in: before the first decision, the form and the first documents email (whichever arrives last); while action is needed, every item on the fix list. Inputs that complete nothing are stored and wait. Under review, a new or retyped document re-runs at once; after a final status nothing re-runs. A declined or expired sender hold forces a run immediately. Every run executes all six stages on the <b>complete</b> submission and records what triggered it and the rules version it used.</p>
 <p>Each check returns <i>pass</i>, <i>n/a</i> (not applicable, with the reason), <i>warn</i>, <i>fix</i>, <i>review</i> or <i>reject</i>, with a reason, the inputs it read, its evidence and the fields it flags.</p>
 <div class="fig">{D_PIPE}</div>
@@ -496,15 +643,15 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 
 <h3>How the final status is decided</h3>
 <div class="status">
-<div class="card">{pill("reject", "Rejected")}Any check returned reject.</div>
-<div class="card">{pill("review", "Under review")}No rejects, at least one review. Active reviewers are alerted (active admins if no reviewer is active), only when the vendor enters review.</div>
-<div class="card">{pill("fix", "Action needed")}Only fix items. The vendor is emailed every item with the reason and a correction link.</div>
-<div class="card">{pill("approved", "Approved")}Everything passed or was n/a. Warnings (a document expiring within 30 days) are listed in the approval email.</div>
+<div class="result result--rejected">{status("rejected", "Rejected")}<br>Any check returned reject.</div>
+<div class="result result--review">{status("review", "Under review")}<br>No rejects, at least one review. Active reviewers are alerted (active admins if no reviewer is active), only when the vendor enters review.</div>
+<div class="result result--action">{status("action", "Action needed")}<br>Only fix items. The vendor is emailed every item with the reason and a correction link.</div>
+<div class="result result--approved">{status("approved", "Approved")}<br>Everything passed or was n/a. Warnings (a document expiring within 30 days) are listed in the approval email.</div>
 </div>
 <p>The decision records the checks that set the status (e.g. "Under review because of <code>CROSS_HOLDER_NAME</code>, <code>RISK_DETAILS_CHANGED</code>"). Before any decision a vendor is <b>invited</b> (no form yet) or <b>submitted</b> (form in, waiting for documents); the status page is live from the invite and shows every stage as waiting. A vendor silent for 14 days is <b>auto-closed</b>.</p>
 <p><b>Re-run principle:</b> a run re-validates every field and every document, and re-runs the risk checks against the database as it is now. Each run is stored as a new version (initial, correction, full resubmission, documents or renewal), so the system can compare it with every earlier one.</p>
 
-<div class="eyebrow">• 07 · The verification run in detail</div><h2>Every check, and the authority behind it.</h2>
+<div class="eyebrow"><span class="num">07</span>The verification run in detail</div><h2>Every check, and the authority behind it.</h2>
 <p>What happens between something arriving and a status, and which authority or source stands behind every check.</p>
 <div class="fig">{D_RUN}</div>
 <ul>
@@ -518,10 +665,10 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 <h3>What each kind of check can prove</h3>
 {table(["Kind", "Proves", "Doesn't prove"], KINDS, "wrap")}
 <h3>Every check and the authority behind it</h3>
-{table(["Stage", "Check", "Verifies", "Authority or source", "Kind"], AUTH, "auth")}
+{table(["Stage", "Check", "Verifies", "Authority or source", "Kind"], [r[:4] + (kind_chip(r[4]),) for r in AUTH], "auth")}
 <p>No check asks an authority live. The Income Tax Department (PAN), GSTN (GSTIN) and MCA (CIN) registries offer no free, open API. A GSTIN is looked up on a <b>simulated GST registry</b> instead: a CSV in the repo, imported like the other lists, listing fictional vendors with their names and status, so <code>CROSS_GSTIN_REGISTRY</code> behaves as a real lookup would. A PAN can still be well formed, consistent with the GSTIN and printed on a matching PAN card, and not be confirmed as issued and active.</p>
 
-<div class="eyebrow">• 08 · Workflows (in build order)</div><h2>Six flows, in build order.</h2>
+<div class="eyebrow"><span class="num">08</span>Workflows (in build order)</div><h2>Six flows, in build order.</h2>
 {flow_section(1, "Authentication", D_AUTH, [
     "Team members log in by email and set their password from an emailed link (resent at most once per 10 minutes). Roles (admin, reviewer) are the only permissions; there are no Django groups.",
     "Vendors never create accounts. Every link is signed, scoped to that vendor's own record and lasts 5 days. Form, correction and renewal links work once; status links are reusable and never cancel each other. Vendor link pages send <code>Referrer-Policy: same-origin</code>.",
@@ -558,24 +705,24 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
     "Names, tax IDs and bank details are entered in English letters (A–Z), as bank and tax records are, and the form says so in the vendor's language. The form refuses a legal name, trade name or account holder in another script with a translated error; tax IDs and bank details are left to the format checks. Rules are language-neutral, and the team always sees English.",
 ])}
 
-<div class="eyebrow">• 09 · Edge cases</div><h2>Five cases the happy path can't handle.</h2>
-<div class="edge"><h3>1 · Valid alone, contradictory together</h3><div class="kv">
+<div class="eyebrow"><span class="num">09</span>Edge cases</div><h2>Five cases the happy path can't handle.</h2>
+<div class="edge"><h3><span class="label">1</span>Valid alone, contradictory together</h3><div class="kv">
 <div>Scenario</div><div>The PAN and GSTIN both pass format checks, but the PAN embedded in the GSTIN (characters 3–12) is not the declared PAN.</div>
 <div>Why it matters</div><div>Field-by-field validation passes. Only cross-referencing catches it: a typo, or details borrowed from two different entities.</div>
 <div>Expected</div><div>Stage 3 returns <b>review</b> → Pending: under review. The reviewer sees both values side by side.</div></div></div>
-<div class="edge"><h3>2 · Bank holder name vs company name</h3><div class="kv">
+<div class="edge"><h3><span class="label">2</span>Bank holder name vs company name</h3><div class="kv">
 <div>Scenario</div><div>(a) Bank says "ACME TECHNOLOGIES PRIVATE LIMITED", form says "Acme Technologies Pvt Ltd". (b) Bank account is held by an individual, "Rahul Sharma".</div>
 <div>Why it matters</div><div>An exact match wrongly blocks honest vendors; a loose match lets third-party accounts through.</div>
 <div>Expected</div><div>(a) Names match after normalising case, punctuation and legal suffixes → pass. (b) No match → <b>review</b>.</div></div></div>
-<div class="edge"><h3>3 · Resubmission quietly swaps the bank account</h3><div class="kv">
+<div class="edge"><h3><span class="label">3</span>Resubmission quietly swaps the bank account</h3><div class="kv">
 <div>Scenario</div><div>Version 1 is pending for a missing GST certificate. The vendor requests a full resubmission, sends the certificate, and also changes the bank account.</div>
 <div>Why it matters</div><div>A classic invoice-fraud pattern: a legitimate fix used to cover a change of payee.</div>
 <div>Expected</div><div>Request auto-granted and logged; the resubmission waits for the certificate, then one run checks everything; stage 5 detects the bank change → <b>review</b>, with old and new details side by side.</div></div></div>
-<div class="edge"><h3>4 · Documents from a different email address</h3><div class="kv">
+<div class="edge"><h3><span class="label">4</span>Documents from a different email address</h3><div class="kv">
 <div>Scenario</div><div>An email with <code>VND-0042</code> in the subject and documents attached arrives from an address that was not invited.</div>
 <div>Why it matters</div><div>Email intake can be spoofed; it can also be an honest colleague forwarding the documents.</div>
 <div>Expected</div><div>Documents held, not processed. A confirmation email goes to the invited address. Yes on the status page → processed and logged; No, or no answer within 5 days → <b>review</b>.</div></div></div>
-<div class="edge"><h3>5 · A file nobody asked for</h3><div class="kv">
+<div class="edge"><h3><span class="label">5</span>A file nobody asked for</h3><div class="kv">
 <div>Scenario</div><div>Version 1 is pending for one missing item, the GST certificate. Before sending it, the vendor emails files that were not on the fix list: a newer bank letter and the optional MSME certificate.</div>
 <div>Why it matters</div><div>Ignoring the files drops evidence; running on each one floods the vendor with emails. A newer file is also a quiet way to swap details if an older one stays in use.</div>
 <div>Expected</div><div>The files are stored and logged; no run starts on them alone. The run the asked-for item starts takes them: the newest file of each type in place of the older one, every check run on them like any other document.</div></div></div>
@@ -595,11 +742,11 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
     ("A renewal that never comes", "Approved → action needed on the expiry date"),
 ], "wrap")}
 
-<div class="eyebrow">• 10 · Data model</div><h2>Append-only, versioned, traceable.</h2>
+<div class="eyebrow"><span class="num">10</span>Data model</div><h2>Append-only, versioned, traceable.</h2>
 {table(["Table", "Holds"], MODEL)}
 <p>Records are append-only: versions, check results, decisions, readings, archive entries, emails and audit events are never edited. Every <code>created_at</code> comes from one controllable clock, and anything sorted by time also sorts by id, as frozen time can give two records the same timestamp.</p>
 
-<div class="eyebrow">• 11 · Dashboard and analytics</div><h2>Every number comes from the records.</h2>
+<div class="eyebrow"><span class="num">11</span>Dashboard and analytics</div><h2>Every number comes from the records.</h2>
 {table(["Group", "Metrics"], [
     ("Pipeline", "Onboardings by status (approved, action needed, under review, rejected, auto-closed) · approval rate · first-time-right rate"),
     ("Speed", "Median time from invite to decision · median vendor response time · median reviewer response time"),
@@ -613,7 +760,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 </ul>
 <p>A check catalogue lists every check with its stage, rule, possible outcomes and rule packs. A run can be exported as JSON, and is included in the record pack. Internal notes and evidence are never shown to vendors.</p>
 
-<div class="eyebrow">• 12 · Testing workflow</div><h2>Every check tested, time included.</h2>
+<div class="eyebrow"><span class="num">12</span>Testing workflow</div><h2>Every check tested, time included.</h2>
 <div class="fig">{D_TEST}</div>
 <ul>
 <li><b>Unit tests</b> for every check, with valid and invalid examples (PAN, GSTIN check digit, IFSC, IBAN with its length, name normalisation).</li>
@@ -627,7 +774,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 <li><b>Live smoke test</b> on Render with real Gmail before submission.</li>
 </ul>
 
-<div class="eyebrow">• 13 · Demo workflow</div><h2>Five minutes, one edge case.</h2>
+<div class="eyebrow"><span class="num">13</span>Demo workflow</div><h2>Five minutes, one edge case.</h2>
 <div class="fig">{D_DEMO}</div>
 <ul>
 <li>Under 5 minutes, narrated, no slides: happy path first, then one edge case (bank swap), then the dashboard.</li>
@@ -636,7 +783,7 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
 <li>Open the site two minutes before recording: Render's free tier takes about a minute to wake up.</li>
 </ul>
 
-<div style="break-inside:avoid"><div class="eyebrow">• 14 · Known limits</div><h2>What this system can't prove.</h2>
+<div style="break-inside:avoid"><div class="eyebrow"><span class="num">14</span>Known limits</div><h2>What this system can't prove.</h2>
 {table(["Limit", "What it means"], [
     ("Registries", "A PAN or CIN is not confirmed against a government registry; a GSTIN is looked up only on a simulated registry (a CSV of fictional vendors), so a real GSTIN outside it is asked to be fixed"),
     ("Files", "Files live only in Gmail; if an email is deleted, the archive summary keeps the record but the file is gone"),
@@ -646,17 +793,31 @@ code {{ font-family: "Geist Mono"; font-size: 7.4pt; color: #2D2D2D; background:
     ("Gmail", "OAuth app published to “In production” to avoid 7-day token expiry; daily sending limits apply"),
 ])}</div>
 
-<div class="eyebrow">• 15 · Dependencies</div><h2>Everything it runs on.</h2>
+<div class="eyebrow"><span class="num">15</span>Dependencies</div><h2>Everything it runs on.</h2>
 <p>Everything the system needs to run, build or decide. Reference lists count as dependencies: a check's result depends on the version it read.</p>
 {table(["Kind", "Dependency", "Notes"], DEPENDENCIES)}
 
-<div class="eyebrow pagebreak">• Appendix A · UI decisions</div><h2>Where the UI departs from the study.</h2>
+<div class="eyebrow pagebreak"><span class="num">Appendix A</span>UI decisions</div><h2>Where the UI departs from the study.</h2>
 <p>An addendum to <code>Zamp_Design_Study.pdf</code>: where the product UI departs from the study, or adds what the study's component kit doesn't cover.</p>
 {table(["Area", "Decision", "Study"], UI)}
 
-<div class="eyebrow">• Appendix B · Decision log</div><h2>Every decision since 26 November.</h2>
+<div class="eyebrow"><span class="num">Appendix B</span>Decision log</div><h2>Every decision since 26 November.</h2>
 <p>Every decision made since the first version of this document, and where it now lives.</p>
 {table(["Decision", "Section"], LOG, "wrap")}
+<div style="break-inside:avoid"><div class="eyebrow"><span class="num">Credits</span></div><h2>Built on open data and software.</h2>
+<ul class="credits">
+<li><a href="https://sanctionslist.ofac.treas.gov/">OFAC SDN list</a> (US Treasury) for sanctions screening</li>
+<li><a href="https://github.com/razorpay/ifsc">Razorpay IFSC</a> releases for the RBI bank branch list</li>
+<li><a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a> for OCR, <a href="https://github.com/py-pdf/pypdf">pypdf</a> for PDF text</li>
+<li><a href="https://cldr.unicode.org/">Unicode CLDR</a> for country names in Hindi, Tamil and German</li>
+<li><a href="https://vercel.com/font">Geist</a> fonts (SIL Open Font License)</li>
+</ul>
+<p class="credits-note">The UI follows the idiom of <a href="https://zamp.ai">zamp.ai</a> for the case study; Zamp's name, logo and marks belong to Zamp.</p></div>
+<footer class="site-footer">
+<div class="site-footer__top"><span class="mark">{MARK}<span>Vendor Onboarding</span></span></div>
+<div class="site-footer__credit"><span class="built">Built by Devaj Rathore with {INVADER}</span>
+<span class="credit-links"><a href="https://github.com/mesonicDEVAJ18">GitHub ↗</a><a href="https://www.linkedin.com/in/devajrathore">LinkedIn ↗</a></span></div>
+</footer>
 </body></html>"""
 
 (HERE / "design.html").write_text(html, encoding="utf-8")

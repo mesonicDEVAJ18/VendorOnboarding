@@ -4,6 +4,10 @@ Automated vendor onboarding, from invite to approval. A vendor's details and doc
 
 Built for the Zamp take-home case study (PS-2, Operations): see [`Zamp Case Study.md`](Zamp%20Case%20Study.md).
 
+**Live:** [vendor-onboarding-5hro.onrender.com](https://vendor-onboarding-5hro.onrender.com) (Render's free tier: allow about a minute for it to wake up)
+
+**In two pages:** [`docs/highlights.pdf`](docs/highlights.pdf) · **In full:** [`docs/design.pdf`](docs/design.pdf)
+
 ## What it does
 
 - Invites vendors by email with signed, expiring links to a form and a live status page (English, Hindi, Tamil, German)
@@ -19,6 +23,7 @@ No LLM anywhere: every decision traces to a named check.
 
 | Read | For |
 |---|---|
+| [`docs/highlights.pdf`](docs/highlights.pdf) | Two pages: the best parts, the verification run, health monitoring and the numbers |
 | [`docs/design.pdf`](docs/design.pdf) | The system: decisions, workflows, rules, edge cases, data model, testing and demo |
 | [`docs/Zamp_Design_Study.pdf`](docs/Zamp_Design_Study.pdf) | Every screen, colour, font and component |
 | [`AGENTS.md`](AGENTS.md) | What's built, where it lives, and every command |
@@ -63,3 +68,18 @@ Built on open data and software:
 - [Geist](https://vercel.com/font) fonts (SIL Open Font License)
 
 The UI follows the idiom of [zamp.ai](https://zamp.ai) for the case study; Zamp's name, logo and marks belong to Zamp.
+
+## License
+
+[Apache License 2.0](LICENSE), chosen so that credit is a condition of use, not a courtesy.
+
+You may use, change and share this code, commercially or not, as long as every copy and every derivative:
+
+- keeps the copyright notice: Copyright 2026 Devaj Rathore
+- carries the [`NOTICE`](NOTICE) file, which credits Devaj Rathore with links to [GitHub](https://github.com/mesonicDEVAJ18) and [LinkedIn](https://www.linkedin.com/in/devajrathore)
+- marks the files that were changed
+- includes a copy of the [license](LICENSE)
+
+Redistributing without the credit isn't covered by the license, so it infringes the copyright. Unlike MIT, which asks only that the notice stay in the source, Apache 2.0 requires the NOTICE to travel with every redistribution.
+
+Third-party material keeps its own terms: the Geist fonts are under the SIL Open Font License ([`static/fonts/OFL.txt`](static/fonts/OFL.txt)), and the OFAC, RBI IFSC and Unicode CLDR data under their publishers' terms. Zamp's name, logo and marks belong to Zamp; this project was built for Zamp's take-home case study and is not affiliated with or endorsed by Zamp.

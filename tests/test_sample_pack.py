@@ -46,6 +46,16 @@ def test_home_links_the_sample_data_and_its_steps(client, db):
     assert "Review queue" in html and "edge1_pan_mismatch/" in html  # the steps, for visitors too
 
 
+def test_home_puts_the_sample_data_at_the_top(reviewer_client, db):
+    from django.test import Client
+
+    html = Client().get("/").content.decode()  # signed out
+    hero = html.split('id="try-it"')[0]  # everything above the Try it section
+    assert f'href="{reverse("sample_data")}"' in hero and 'href="#try-it"' in hero  # the art card + hero link
+    html = reviewer_client.get("/").content.decode()
+    assert 'href="#try-it">Try it with sample data' in html.split('id="try-it"')[0]
+
+
 def test_download_is_a_zip_with_new_ids_each_time(client, db):
     response = client.get(reverse("sample_data"))
     assert response.status_code == 200 and response["Content-Type"] == "application/zip"

@@ -1,12 +1,13 @@
-"""SVG diagram helpers for design.pdf (build with build.py), in the Zamp design-study idiom:
-neutrals carry the hierarchy, ink marks decisions, Geist for titles, Geist Mono caps for labels."""
+"""SVG diagram helpers for design.pdf (build with build.py), in the website's idiom (static/css):
+the vendor in Zamp blue, the team in pink, the system white on a hairline, decisions in ink;
+Geist for titles, Geist Mono caps for labels."""
 from html import escape
 
 ACTORS = {
     # name, fill, stroke, title colour, subtitle colour
-    "V": ("Vendor", "#F3F2EF", "#D6D3CC", "#171717", "#858585"),
-    "S": ("System", "#FFFFFF", "#D9D9D9", "#2D2D2D", "#858585"),
-    "T": ("Procurement team", "#F5F5F5", "#D9D9D9", "#171717", "#858585"),
+    "V": ("Vendor", "#EDF2FF", "#EDF2FF", "#005EFF", "#5A7FC4"),
+    "S": ("System", "#FFFFFF", "#DADADA", "#2D2D2D", "#858585"),
+    "T": ("Procurement team", "#FFEAF6", "#FFEAF6", "#171717", "#8A6A7E"),
     "A": ("Decision point", "#171717", "#171717", "#FFFFFF", "#B8B8B8"),
 }
 
@@ -17,7 +18,7 @@ GAP = 24
 X0 = 12
 FONT = "Geist, Inter, sans-serif"
 MONO = "'Geist Mono', monospace"
-LINE = "#9a9a9a"
+LINE = "#B8B8B8"
 
 DEFS = ('<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" '
         f'orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="{LINE}" stroke-width="1.6" '
@@ -27,7 +28,7 @@ DEFS = ('<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth
 def box(x, y, actor, title, sub, w=BOX_W, h=BOX_H):
     _, fill, stroke, tcol, scol = ACTORS[actor]
     cx = x + w / 2
-    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{fill}" stroke="{stroke}" stroke-width="0.8"/>']
+    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{fill}" stroke="{stroke}" stroke-width="0.8"/>']
     if sub:
         out.append(f'<text x="{cx}" y="{y + h/2 - 8}" text-anchor="middle" dominant-baseline="central" '
                    f'font-family="{FONT}" font-size="12.5" font-weight="500" letter-spacing="-0.2" fill="{tcol}">{escape(title)}</text>')
@@ -52,7 +53,7 @@ def arrow_path(d, dashed=False):
 
 def label(x, y, text, anchor="start"):
     return (f'<text x="{x}" y="{y}" text-anchor="{anchor}" dominant-baseline="central" font-family="{MONO}" '
-            f'font-size="9" letter-spacing="0.6" fill="#7a7a7a">{escape(text.upper())}</text>')
+            f'font-size="9" letter-spacing="0.6" fill="#8C8C8C">{escape(text.upper())}</text>')
 
 
 def legend(y, actors):
@@ -104,8 +105,8 @@ def architecture():
     p = [DEFS]
     p.append(box(12, 40 + o, "V", "Vendor", "Browser + email", w=150))
     p.append(box(12, 196 + o, "T", "Procurement team", "Browser", w=150))
-    p.append(f'<rect x="200" y="{10 + o}" width="300" height="272" rx="16" fill="none" stroke="#B8B8B8" '
-             f'stroke-width="0.8" stroke-dasharray="5 4"/>')
+    p.append(f'<rect x="200" y="{10 + o}" width="300" height="272" rx="16" fill="none" stroke="none" '
+             f'stroke-width="0"/>')
     p.append(label(350, 30 + o, "Django app on Render (Docker)", anchor="middle"))
     inner = [("Web UI + forms", "Vendor pages, team UI, admin"), ("Rules engine", "Stages 0-5, reference lists"),
              ("Document reader", "Text layer + Tesseract OCR"), ("Gmail service", "Send, read inbox, attachments"),

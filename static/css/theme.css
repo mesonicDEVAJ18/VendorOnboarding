@@ -293,6 +293,7 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 .home__link:hover > span:first-child { text-decoration: underline; text-decoration-thickness: .8px; text-underline-offset: 3px; }
 .home__alert { color: var(--red-ink); }
 .home__steps { max-width: 720px; margin: 0; }
+#try-it { scroll-margin-top: 96px; }
 .home__steps > li { display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: baseline; }
 .home__steps strong { font-weight: 500; color: var(--ink); }
 .home__demo { max-width: 720px; }
