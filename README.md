@@ -51,7 +51,9 @@ Render's free tier, as a Docker image ([`Dockerfile`](Dockerfile), [`render.yaml
 
 ## Credits
 
-Designed and built by **Devaj Rathore** · [GitHub](https://github.com/mesonicDEVAJ18) · [LinkedIn](https://www.linkedin.com/in/devajrathore)
+<h3>Built by Devaj Rathore 👾</h3>
+
+[GitHub ↗](https://github.com/mesonicDEVAJ18) &nbsp;·&nbsp; [LinkedIn ↗](https://www.linkedin.com/in/devajrathore)
 
 Built on open data and software:
 - [OFAC SDN list](https://sanctionslist.ofac.treas.gov/) (US Treasury) for sanctions screening
