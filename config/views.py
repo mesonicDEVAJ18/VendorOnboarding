@@ -10,7 +10,7 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from accounts.access import team_required
+from accounts.access import is_team_member, team_required
 from onboarding.emails import render_email
 from onboarding.models import Outcome, Vendor
 
@@ -24,6 +24,28 @@ def healthz(request):
     except Exception:
         return JsonResponse({"status": "error", "database": "unreachable"}, status=503)
     return JsonResponse({"status": "ok"})
+
+
+def _wants_json(request) -> bool:
+    if request.GET.get("format") == "json":
+        return True
+    accept = request.headers.get("Accept", "")
+    return "application/json" in accept and "text/html" not in accept
+
+
+@require_GET
+@never_cache
+def health(request):
+    """The full health check: every dependency (config/health.py). Anyone sees each state;
+    team members also see what each check found. 503 when a critical check is down."""
+    from . import health as checks
+
+    team = is_team_member(request.user)
+    report = checks.report(fresh=team and request.GET.get("fresh") == "1")
+    status = 503 if report.state == checks.DOWN else 200
+    if _wants_json(request):
+        return JsonResponse(report.full() if team else report.public(), status=status)
+    return render(request, "health.html", {"report": report, "team": team}, status=status)
 
 
 @csrf_exempt

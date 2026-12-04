@@ -1,0 +1,69 @@
+{% extends "team/base.html" %}
+{% comment %}
+Health check (`/health/`, config/health.py): every dependency the system has, one row each.
+Anyone sees each dependency's state; team members (team=True) also see what each check found,
+its time, and can run every check again (?fresh=1). The same data as JSON with ?format=json.
+`/healthz/` stays Render's cheap liveness probe.
+Context: report (config.health.Report), team (bool).
+{% endcomment %}
+
+{% block page_title %}Health check{% endblock %}
+
+{% block content %}
+<section class="section stack-24">
+  <div class="section-head">
+    <div class="stack-8">
+      <span class="label">Health check</span>
+      <h1 class="h2-alt">{{ report.checks|length }} dependencies checked</h1>
+    </div>
+    <div class="row">
+      {% if team %}<a class="btn btn--sm" href="?fresh=1">Check again</a>{% endif %}
+      <a class="link-arrow" href="?format=json">JSON</a>
+    </div>
+  </div>
+
+  <div class="result result--{{ report.result }} stack-8">
+    <div class="row"><span class="outcome outcome--{% if report.state == 'ok' %}pass{% elif report.state == 'down' %}review{% else %}warn{% endif %}">{{ report.state_label }}</span>
+      <span class="mono small secondary">Checked {{ report.checked_at }}</span></div>
+    <div class="outcomes">
+      {% for state, count in report.counts.items %}{% if count %}<span class="mono small">{{ count }} {{ state }}</span>{% endif %}{% endfor %}
+    </div>
+  </div>
+
+  <ul class="list">
+    {% for check in report.checks %}
+    <li class="stack-8" id="{{ check.key }}">
+      <div class="row" style="justify-content:space-between">
+        <span class="ink">{{ check.label }}{% if check.critical %} <span class="mono small secondary">· critical</span>{% endif %}</span>
+        <span class="row">
+          {% if team %}<span class="mono small secondary">{{ check.ms }} ms</span>{% endif %}
+          <span class="outcome outcome--{{ check.outcome }}">{{ check.state_label }}</span>
+        </span>
+      </div>
+      {% if team %}
+      <p class="small">{{ check.summary }}</p>
+      {% if check.detail_rows %}
+      <details class="check-read">
+        <summary class="label">Details</summary>
+        <dl class="pairs small">
+          {% for label, value in check.detail_rows %}<dt>{{ label }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}
+        </dl>
+      </details>
+      {% endif %}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+
+  {% if team %}
+  <div class="stack-16">
+    <p class="label">This process</p>
+    <dl class="pairs small">
+      {% for label, value in report.facts.items %}<dt>{{ label }}</dt><dd class="mono">{{ value }}</dd>{% endfor %}
+    </dl>
+  </div>
+  {% else %}
+  <p class="secondary small">Team members see what each check found after they <a href="{% url 'login' %}?next={{ request.path }}">log in</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

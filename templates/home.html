@@ -39,11 +39,11 @@ and a reviewer, for anyone to try the team side. Never the break-glass admin.
       <a class="link-arrow" href="https://github.com/mesonicDEVAJ18/VendorOnboarding/blob/main/PRIVACY.md" rel="noopener" target="_blank">Privacy policy</a>
     </div>
     {% endif %}
-    {% first_url "styleguide" as styleguide_url %}{% first_url "healthz" as healthz_url %}
+    {% first_url "styleguide" as styleguide_url %}{% first_url "health" as health_url %}
     <div class="row home__system" aria-label="System">
       <span class="label">System</span>
       <a class="btn btn--ghost btn--sm" href="{{ styleguide_url }}">Style guide</a>
-      <a class="btn btn--ghost btn--sm" href="{{ healthz_url }}">Health check</a>
+      <a class="btn btn--ghost btn--sm" href="{{ health_url }}">Health check</a>
     </div>
   </div>
   <div class="hero__art art art--atmosphere"{% if not kpis %} aria-hidden="true"{% endif %}>
