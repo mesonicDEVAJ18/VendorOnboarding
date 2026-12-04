@@ -287,6 +287,16 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 
 /* Home (#98): the hero, then the member's pages as hairline rows with their live counts. */
 .home .hero__art { min-height: 420px; }
+/* The H1 as a playable dot-matrix wordmark (static/js/wordmark.js). The canvas keeps the wordmark's
+   ratio (one line 126 x 14 dots, two lines under 700px 76 x 29), so nothing shifts when it draws. */
+.home__wordmark { margin-bottom: clamp(32px, 5vw, 64px); }
+.home__wordmark-canvas { display: block; width: 100%; aspect-ratio: 126 / 14; cursor: crosshair; touch-action: pan-y; border-radius: var(--radius); }
+.home__wordmark-canvas[hidden] { display: none; }
+.home__wordmark.is-drawn .home__wordmark-text {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+@media (max-width: 700px) { .home__wordmark-canvas { aspect-ratio: 76 / 29; } }
 .home__links { list-style: none; padding: 0; margin: 0; border-top: var(--hairline); max-width: 480px; }
 .home__links > li { border-bottom: var(--hairline); }
 .home__link { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; color: var(--ink); text-decoration: none; font-weight: 500; letter-spacing: -0.3px; transition: color var(--fade); }

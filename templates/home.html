@@ -1,5 +1,5 @@
 {% extends "team/base.html" %}
-{% load ui %}
+{% load static ui %}
 {% comment %}
 Home (#98): `/`, open to anyone. One calm page: what this site is and where to go.
   signed out  Log in (team) · vendors use the link in their email · privacy policy
@@ -11,6 +11,9 @@ The sample data is findable from the top: a "Try it with sample data" link besid
 and (signed out) a card on the art with the download and a link to the steps below.
 Below: "Try it", for anyone: Download sample data (accounts.views.sample_data, onboarding.sample_pack)
 and the steps to run it, the same steps as the zip's README.txt.
+The H1 is a playable dot-matrix wordmark (static/js/wordmark.js, one canvas, all in the browser): dots start
+ink, take their seeded colour as the pointer passes, are pushed by it and spring back; a click scatters them.
+Without the script the plain H1 shows.
 Demo logins (accounts.demo.logins(), only while settings.DEMO_LOGINS is on): a non-superuser admin
 and a reviewer, for anyone to try the team side. Never the break-glass admin.
 {% endcomment %}
@@ -18,10 +21,14 @@ and a reviewer, for anyone to try the team side. Never the break-glass admin.
 {% block page_title %}Home{% endblock %}
 
 {% block content %}
+<section class="home__wordmark" data-wordmark>
+  <h1 class="home__wordmark-text">Vendor Onboarding</h1>
+  <canvas class="home__wordmark-canvas" role="img" aria-label="Vendor Onboarding" tabindex="0" hidden></canvas>
+</section>
+
 <section class="section hero home">
   <div class="hero__copy stack-24">
     <span class="label">Home</span>
-    <h1>Vendor Onboarding</h1>
     <p class="lede">Team members log in here. Vendors use the link in their email.</p>
     {% if kpis %}
     <div class="row">
@@ -116,3 +123,5 @@ and a reviewer, for anyone to try the team side. Never the break-glass admin.
   </div>
 </section>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/wordmark.js' %}" defer></script>{% endblock %}
