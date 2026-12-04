@@ -2,6 +2,7 @@
 Global footer, on every page: product pages (base.html) and the Django admin (admin/base_site.html).
   audience="team"   link columns for the team (Always English).
   audience="vendor" no team links (vendors must never see internal pages); translatable strings.
+The System column (style guide, health check) shows on every team-side page, signed in or not.
 The credit row, "Built by Devaj Rathore 👾" with GitHub and LinkedIn pills (#98), is on every page.
 No taglines or marketing copy: marks, links and facts only. "Records" (admin changelists) shows to admins only.
 Easter egg: the credit name is a button; clicking it sends a cat (with a meow) peeking in from a random
@@ -18,8 +19,9 @@ only: vendor pages carry no script (invariant 14), so there the name stays plain
         {% endif %}
       </div>
 
-      {% if audience != "vendor" and user.is_authenticated %}
+      {% if audience != "vendor" %}
       <nav class="site-footer__cols" aria-label="Footer">
+        {% if user.is_authenticated %}
         <div>
           <span class="site-footer__label">Team</span>
           {% team_nav as nav_items %}
@@ -29,6 +31,7 @@ only: vendor pages carry no script (invariant 14), so there the name stays plain
             {% endfor %}
           </ul>
         </div>
+        {% endif %}
         {% if user.is_admin_role %}
         <div>
           <span class="site-footer__label">Records</span>

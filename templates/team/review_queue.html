@@ -23,7 +23,7 @@ Context: items (review.QueueItem), decided (recent reviewer decisions).
         {% for item in items %}
         <tr>
           <td class="name"><a href="{% url 'review_detail' item.vendor.reference %}">{{ item.vendor.name }}</a><div class="mono small secondary">{{ item.vendor.reference }}</div></td>
-          <td class="mono">{{ item.stage }}</td>
+          <td class="mono"><span class="outcome outcome--review">{{ item.stage }}</span></td>
           <td>{{ item.reason }}</td>
           <td class="mono">{{ item.since|date:"j M, H:i"|default:"—" }}</td>
           <td><a class="link-arrow small" href="{% url 'review_detail' item.vendor.reference %}">Review</a></td>

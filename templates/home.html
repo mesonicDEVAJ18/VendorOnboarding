@@ -6,6 +6,7 @@ Home (#98): `/`, open to anyone. One calm page: what this site is and where to g
   signed in   Open tracker, then the member's own pages (team_nav, so Team and Admin show to admins only),
               with live counts; the art card shows every status that has vendors. No made-up numbers.
 Context from accounts.views.home: kpis (tracker.kpis()), statuses [(status, count)] for members.
+Then the System pages (style guide, health check) as quiet buttons, as in the footer.
 Below: "Try it", for anyone: Download sample data (accounts.views.sample_data, onboarding.sample_pack)
 and the steps to run it, the same steps as the zip's README.txt.
 Demo logins (accounts.demo.logins(), only while settings.DEMO_LOGINS is on): a non-superuser admin
@@ -38,6 +39,12 @@ and a reviewer, for anyone to try the team side. Never the break-glass admin.
       <a class="link-arrow" href="https://github.com/mesonicDEVAJ18/VendorOnboarding/blob/main/PRIVACY.md" rel="noopener" target="_blank">Privacy policy</a>
     </div>
     {% endif %}
+    {% first_url "styleguide" as styleguide_url %}{% first_url "healthz" as healthz_url %}
+    <div class="row home__system" aria-label="System">
+      <span class="label">System</span>
+      <a class="btn btn--ghost btn--sm" href="{{ styleguide_url }}">Style guide</a>
+      <a class="btn btn--ghost btn--sm" href="{{ healthz_url }}">Health check</a>
+    </div>
   </div>
   <div class="hero__art art art--atmosphere"{% if not kpis %} aria-hidden="true"{% endif %}>
     {% if kpis %}

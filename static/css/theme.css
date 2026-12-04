@@ -137,7 +137,7 @@ hr, .rule { border: 0; border-top: var(--hairline); margin: 0; }
 
 /* Quiet pill for secondary actions inside dense UI (e.g. Refresh, Cancel). */
 .btn--ghost { background: transparent; color: var(--ink); border: var(--hairline); }
-.btn--ghost:hover { background: var(--n50); opacity: 1; }
+.btn--ghost:hover { background: var(--blue-panel); color: var(--zamp-blue); border-color: transparent; opacity: 1; }
 .btn--sm { height: 32px; padding: 0 16px; font-size: 13px; }
 
 /* Secondary CTA: underlined text link with a trailing arrow. */
@@ -178,8 +178,23 @@ hr, .rule { border: 0; border-top: var(--hairline); margin: 0; }
 .chip--lg { padding: 8px 12px; font-size: 15px; line-height: 18px; }
 .chip--active { background: var(--sky); color: #fff; }
 .chip--alert { background: var(--red-tint); color: var(--red-ink); }
+/* Tinted chips (colour as a signal): olive = in order / matched, blue = the vendor's turn (waiting on them). */
+.chip--pass { background: var(--olive-tint); color: var(--olive); }
+.chip--blue { background: var(--blue-panel); color: var(--zamp-blue); }
 a.chip, button.chip { cursor: pointer; transition: background-color var(--fade), color var(--fade); }
-a.chip:hover, button.chip:hover { color: var(--graphite); }
+a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blue-panel); }
+
+/* Who did it (audit trail): the vendor's actions in Zamp blue, a team member's in indigo, the system's grey. */
+.actor { display: inline-block; padding: 1px 8px; border-radius: var(--radius-pill); font-size: 13px; line-height: 20px; background: var(--n50); color: var(--graphite-72); overflow-wrap: anywhere; }
+.actor--vendor { background: var(--blue-panel); color: var(--zamp-blue); }
+.actor--reviewer { background: var(--indigo-tint); color: var(--indigo); }
+
+/* A small accent dot before a label: ties a section to its KPI tone (analytics). One per component. */
+.mark-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--mark, var(--mid)); vertical-align: 1px; }
+.mark-dot--olive { --mark: var(--olive); }
+.mark-dot--indigo { --mark: var(--indigo); }
+.mark-dot--pink { --mark: var(--pink); }
+.mark-dot--blue { --mark: var(--zamp-blue); }
 
 /* Status pills: one accent each (design study p.11). */
 .pill {
@@ -281,6 +296,8 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .home__steps > li { display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: baseline; }
 .home__steps strong { font-weight: 500; color: var(--ink); }
 .home__demo { max-width: 720px; }
+.home__system { gap: 8px; }
+.home__system .label { margin-right: 4px; }
 .home__cred { font-family: var(--font-mono); font-size: 13px; color: var(--ink); user-select: all; }
 
 /* --- KPI strip ------------------------------------------------------------- */
@@ -307,7 +324,9 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .kpi--alert .kpi__value { color: var(--red-ink); }
 /* KPI tones (#98), from the study's accent cards: a tinted cell with the value in the accent. */
 .kpis--toned { border: 0; gap: 12px; }
-.kpis--toned .kpi, .kpis--toned .kpi + .kpi { padding: 20px 24px; border: 0; border-radius: var(--radius-card); background: var(--n50); }
+/* Padding and border must beat `.kpi + .kpi`; the background stays at zero specificity in :where() so every tone below wins. */
+.kpis--toned .kpi, .kpis--toned .kpi + .kpi { padding: 20px 24px; border: 0; border-radius: var(--radius-card); }
+:where(.kpis--toned .kpi) { background: var(--n50); }
 .kpis--toned .kpi--cream { background: var(--cream); }
 .kpis--toned .kpi--olive { background: var(--olive); }
 .kpis--toned .kpi--olive .kpi__value, .kpis--toned .kpi--olive .kpi__unit { color: #fff; }
@@ -340,10 +359,12 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .table td.mono, .table td .mono { font-size: 13px; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--graphite-72); }
 .table td.name { color: var(--ink); font-weight: 500; }
 .table tbody tr { transition: color var(--fade), background-color var(--fade); }
-.table tbody tr:hover { background: rgb(0 0 0 / .015); }
+.table tbody tr:hover { background: rgb(237 242 255 / .55); }
 .table tr.is-inactive td, .table tr.is-inactive td * { color: var(--muted); }
+/* Finished rows recede: their chips go grey too, so colour stays on the vendors still in play. */
+.table tr.is-inactive :is(.outcome, .actor, .chip) { background: var(--n50); }
 .table a { text-decoration: none; }
-.table a:hover { text-decoration: underline; }
+.table a:not(.outcome):not(.chip):not(.link-arrow):hover { text-decoration: underline; color: var(--zamp-blue); }
 .table-scroll { overflow-x: auto; }
 
 /* Hairline list (stage results, audit entries, version history). */
@@ -392,6 +413,8 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .diff__before { color: var(--mid); text-decoration: line-through; text-decoration-thickness: .8px; }
 .diff__arrow { color: var(--mid); }
 .diff__after { color: var(--ink); }
+/* A value that changed between runs: the new one marked in pale blue so the eye lands on it. */
+.diff__before + .diff__arrow + .diff__after { padding: 0 6px; border-radius: var(--radius-5); background: var(--blue-panel); }
 
 /* Side-by-side evidence on the review page (issue 4.3): label | left value | right value. */
 .compare th[scope="row"] { width: 22%; padding: 16px 16px 16px 0; border-bottom: var(--hairline); vertical-align: top; }
@@ -509,6 +532,14 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .check-head > div { display: grid; gap: 2px; }
 /* The check catalogue (#93): entries are linked by code (/checks/#CODE), clear of the fixed nav. */
 .catalogue__check, [id^="email-"] { scroll-margin-top: calc(var(--nav-h) + 24px); }
+/* Analytics jump links: chips to each section and sub-section; smooth scroll (off under reduced motion), clear of the fixed nav. */
+.jump-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.jump-nav .label { margin-right: 4px; }
+.jump-nav__group { color: var(--graphite); }
+.jump-nav__group:not(:first-of-type) { margin-left: 12px; }
+.jump-target { scroll-margin-top: calc(var(--nav-h) + 24px); }
+.jump-target:target > .label:first-child, .jump-target:target > :first-child .label { color: var(--zamp-blue); }
+html:has(.jump-nav) { scroll-behavior: smooth; }
 /* Coverage (#95): counts per outcome per stage; numbers right-aligned. */
 .coverage td { text-align: right; }
 /* What a check read (#94): a native disclosure under the check, closed by default. */
@@ -598,7 +629,7 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
 .field input.mono, .input.mono { font-family: var(--font-mono); letter-spacing: .02em; }
 
 .check { display: flex; align-items: flex-start; gap: 10px; }
-.check input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--ink); }
+.check input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--zamp-blue); }
 
 .form-actions { display: flex; align-items: center; gap: 20px; padding-top: 8px; }
 
@@ -624,6 +655,7 @@ a.chip:hover, button.chip:hover { color: var(--graphite); }
   background: var(--mid);
   transform: translateY(-2px);
 }
+.notice--success { background: var(--olive-tint); border-color: transparent; color: var(--olive); }
 .notice--success::before { background: var(--olive); }
 .notice--error { background: var(--red-tint); border-color: transparent; color: var(--red-ink); }
 .notice--error::before { background: var(--signal-red); }

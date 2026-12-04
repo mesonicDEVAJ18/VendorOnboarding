@@ -32,7 +32,7 @@ matching event with the same filters. Context: filters, page, query.{% endcommen
         <tr>
           <td class="mono">{{ e.created_at|date:"j M, H:i:s" }}</td>
           <td class="mono">{{ e.action }}</td>
-          <td>{% if e.actor_user %}{{ e.actor_user }}{% else %}{{ e.actor_type|capfirst }}{% endif %}</td>
+          <td><span class="actor actor--{{ e.actor_type }}">{% if e.actor_user %}{{ e.actor_user }}{% else %}{{ e.actor_type|capfirst }}{% endif %}</span></td>
           <td class="mono">{% if e.vendor %}<a href="{% url 'vendor_detail' e.vendor.reference %}">{{ e.vendor.reference }}</a>{% else %}—{% endif %}</td>
           <td class="small"><span class="diff">{% if e.before %}<span class="diff__before mono">{{ e.before|truncatechars:80 }}</span><span class="diff__arrow">→</span>{% endif %}<span class="diff__after mono">{{ e.after|default:"—"|truncatechars:120 }}</span></span></td>
         </tr>

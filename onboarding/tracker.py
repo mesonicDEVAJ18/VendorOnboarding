@@ -30,6 +30,7 @@ class Row:
     reason: str
     last_action: datetime | None
     version: int | None
+    outcome: str = ""  # the worst check's outcome (fix/review/reject), "pass" when all passed; colours the Stage cell
 
     @property
     def inactive(self) -> bool:
@@ -56,13 +57,13 @@ def row_for(vendor: Vendor, last_action=None) -> Row:
         reason = top.internal_note + (f" (+{others} more)" if others else "")
         if decision.is_override and decision.notes:
             reason = decision.notes
-        return Row(vendor, stage_label(top.stage), reason, last_action, submission.version)
+        return Row(vendor, stage_label(top.stage), reason, last_action, submission.version, top.outcome)
     warnings = sum(r.outcome == Outcome.WARN for r in results)
     na = sum(r.outcome == Outcome.NA for r in results)
     reason = (f"All {len(results) - na} checks that applied passed; {na} not applicable" if na
               else f"All {len(results)} checks passed")
     reason += f"; {warnings} warning(s)." if warnings else "."
-    return Row(vendor, stage_label(STAGE_ORDER[-1]), reason, last_action, submission.version)
+    return Row(vendor, stage_label(STAGE_ORDER[-1]), reason, last_action, submission.version, Outcome.PASS)
 
 
 def rows(vendors) -> list[Row]:

@@ -49,7 +49,7 @@ resubmission requests (3.3), documents (hashes only), emails and the audit trail
         {% for item in expected %}
         <li class="row doc-row">
           <span class="doc-row__name"><span class="mono small secondary">{{ item.key }}</span> · {{ item.label }}</span>
-          {% if item.received %}<span class="secondary small mono">Received {{ item.received_at|date:"j M, H:i" }}</span>{% else %}<span class="chip">Waiting</span>{% endif %}
+          {% if item.received %}<span class="secondary small mono">Received {{ item.received_at|date:"j M, H:i" }}</span>{% else %}<span class="chip chip--blue">Waiting</span>{% endif %}
         </li>
         {% endfor %}
       </ul>
@@ -149,7 +149,7 @@ resubmission requests (3.3), documents (hashes only), emails and the audit trail
           <tbody>
             {% for m in e.matches %}
             <tr><th scope="row" class="small">{{ m.label }}</th><td class="mono">{{ m.declared|default:"—" }}</td><td class="mono">{{ m.read|join:", "|default:"—" }}</td>
-              <td class="small">{% if m.result == "match" %}<span class="chip">Match</span>{% elif m.result == "mismatch" %}<span class="chip chip--alert">Mismatch</span>{% else %}<span class="secondary">Not found</span>{% endif %}</td></tr>
+              <td class="small">{% if m.result == "match" %}<span class="chip chip--pass">Match</span>{% elif m.result == "mismatch" %}<span class="chip chip--alert">Mismatch</span>{% else %}<span class="secondary">Not found</span>{% endif %}</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -181,7 +181,7 @@ resubmission requests (3.3), documents (hashes only), emails and the audit trail
       <ul class="list small">
         {% for e in events %}
         <li class="row" style="justify-content:space-between">
-          <span><span class="mono">{{ e.action }}</span> · {% if e.actor_user %}{{ e.actor_user }}{% else %}{{ e.actor_type }}{% endif %}</span>
+          <span><span class="mono">{{ e.action }}</span> <span class="actor actor--{{ e.actor_type }}">{% if e.actor_user %}{{ e.actor_user }}{% else %}{{ e.actor_type|capfirst }}{% endif %}</span></span>
           <span class="mono secondary">{{ e.created_at|date:"j M, H:i:s" }}</span>
         </li>
         {% endfor %}

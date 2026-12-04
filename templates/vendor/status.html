@@ -40,7 +40,7 @@ Review/reject reasons never appear here (invariant 5).
     <li class="row doc-row">
       <span class="doc-row__name">{{ item.label }}</span>
       {% if item.received %}<span class="secondary small mono">{% blocktranslate with time=item.received_at|date:"j M, H:i" %}Received {{ time }}{% endblocktranslate %}</span>
-      {% else %}<span class="chip">{% translate "Waiting" %}</span>{% endif %}
+      {% else %}<span class="chip chip--blue">{% translate "Waiting" %}</span>{% endif %}
     </li>
     {% endfor %}
   </ul>

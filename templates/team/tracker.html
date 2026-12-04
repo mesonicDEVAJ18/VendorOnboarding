@@ -52,7 +52,7 @@ Context: kpis (tracker.Kpis), rows (tracker.Row), filters, matching, filtered.
         {% for row in rows %}
         <tr{% if row.inactive %} class="is-inactive"{% endif %}>
           <td class="name"><a href="{% url 'vendor_detail' row.vendor.reference %}">{{ row.vendor.name }}</a><div class="mono small secondary">{{ row.vendor.reference }}</div></td>
-          <td class="mono">{% if row.version %}<a href="{% url 'step_through' row.vendor.reference row.version %}">{{ row.stage }}</a>{% else %}{{ row.stage }}{% endif %}</td>
+          <td class="mono">{% if row.version %}<a class="outcome{% if row.outcome %} outcome--{{ row.outcome }}{% endif %}" href="{% url 'step_through' row.vendor.reference row.version %}">{{ row.stage }}</a>{% else %}<span class="outcome">{{ row.stage }}</span>{% endif %}</td>
           <td>{% status_pill row.vendor.status %}</td>
           <td>{{ row.reason }}</td>
           <td class="mono">{{ row.last_action|date:"j M, H:i"|default:"—" }}</td>

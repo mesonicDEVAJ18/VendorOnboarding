@@ -30,11 +30,26 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
     {% include "components/kpi.html" with label="Median time to decision" value=s.to_decision.value unit=s.to_decision.unit tone="indigo" %}
     {% include "components/kpi.html" with label="Fraud signals caught" value=pr.fraud_vendors alert=pr.fraud_vendors tone="pink" %}
   </div>
+  <nav class="jump-nav" aria-label="Jump to a section">
+    <span class="label">Jump to</span>
+    <a class="chip chip--lg jump-nav__group mark-dot mark-dot--olive" href="#pipeline">Pipeline</a>
+    <a class="chip chip--lg jump-nav__group mark-dot mark-dot--indigo" href="#speed">Speed</a>
+    <a class="chip chip--lg jump-nav__group mark-dot mark-dot--pink" href="#problems">Problems</a>
+    <a class="chip" href="#failure-reasons">Failure reasons</a>
+    <a class="chip" href="#fraud-signals">Fraud signals</a>
+    <a class="chip" href="#resubmissions">Resubmissions</a>
+    <a class="chip chip--lg jump-nav__group mark-dot mark-dot--blue" href="#telemetry">Telemetry</a>
+    <a class="chip" href="#stage-times">Time per stage</a>
+    <a class="chip" href="#emails">Emails</a>
+    <a class="chip" href="#gmail-errors">Gmail API errors</a>
+    <a class="chip" href="#documents-read">Documents read</a>
+    <a class="chip" href="#reference-lists">Reference lists</a>
+  </nav>
 </section>
 
-<section class="section split-25-75" aria-labelledby="pipeline-title">
+<section class="section split-25-75 jump-target" id="pipeline" aria-labelledby="pipeline-title">
   <div class="stack-8">
-    <h2 class="label label--lg" id="pipeline-title">Pipeline</h2>
+    <h2 class="label label--lg mark-dot mark-dot--olive" id="pipeline-title">Pipeline</h2>
     <p class="small secondary">Every onboarding by its current status.</p>
   </div>
   <div class="stack-24">
@@ -60,9 +75,9 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
   </div>
 </section>
 
-<section class="section split-25-75" aria-labelledby="speed-title">
+<section class="section split-25-75 jump-target" id="speed" aria-labelledby="speed-title">
   <div class="stack-8">
-    <h2 class="label label--lg" id="speed-title">Speed</h2>
+    <h2 class="label label--lg mark-dot mark-dot--indigo" id="speed-title">Speed</h2>
     <p class="small secondary">Medians, each over the number of cases shown.</p>
   </div>
   <div class="stack-16">
@@ -79,13 +94,13 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
   </div>
 </section>
 
-<section class="section split-25-75" aria-labelledby="problems-title">
+<section class="section split-25-75 jump-target" id="problems" aria-labelledby="problems-title">
   <div class="stack-8">
-    <h2 class="label label--lg" id="problems-title">Problems</h2>
+    <h2 class="label label--lg mark-dot mark-dot--pink" id="problems-title">Problems</h2>
     <p class="small secondary">Checks that asked for a fix, a review or a rejection.</p>
   </div>
   <div class="stack-48">
-    <div class="stack-16">
+    <div class="stack-16 jump-target" id="failure-reasons">
       <p class="label">Most common failure reasons</p>
       {% if pr.reasons %}
       <div class="table-scroll">
@@ -110,7 +125,7 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
       {% endif %}
     </div>
 
-    <div class="stack-16">
+    <div class="stack-16 jump-target" id="fraud-signals">
       <p class="label">Fraud signals caught · {{ pr.fraud_vendors }} vendor{{ pr.fraud_vendors|pluralize }}</p>
       <ul class="bars" aria-label="Fraud signals caught">
         {% for bar in pr.fraud %}
@@ -134,7 +149,7 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
       <p class="small secondary">Counts are vendors. Each vendor counts once per signal.</p>
     </div>
 
-    <div class="stack-16">
+    <div class="stack-16 jump-target" id="resubmissions">
       <p class="label">Resubmissions per vendor</p>
       {% if pr.resubmitted_vendors %}
       <ul class="bars" aria-label="Resubmissions per vendor">
@@ -154,13 +169,13 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
   </div>
 </section>
 
-<section class="section split-25-75" aria-labelledby="telemetry-title">
+<section class="section split-25-75 jump-target" id="telemetry" aria-labelledby="telemetry-title">
   <div class="stack-8">
-    <h2 class="label label--lg" id="telemetry-title">Telemetry</h2>
+    <h2 class="label label--lg mark-dot mark-dot--blue" id="telemetry-title">Telemetry</h2>
     <p class="small secondary">Check time per stage, email delivery, Gmail API errors, how the documents were read and the reference lists checks read.</p>
   </div>
   <div class="stack-48">
-    <div class="stack-16">
+    <div class="stack-16 jump-target" id="stage-times">
       <p class="label">Time per pipeline stage · ms per run</p>
       <div class="table-scroll">
         <table class="table">
@@ -179,7 +194,7 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
       </div>
     </div>
 
-    <div class="stack-16">
+    <div class="stack-16 jump-target" id="emails">
       <p class="label">Emails · {{ t.sent }} sent · {{ t.failed }} failed</p>
       {% if t.emails %}
       <div class="table-scroll">
@@ -201,7 +216,7 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
       {% endif %}
     </div>
 
-    <div class="stack-16">
+    <div class="stack-16 jump-target" id="gmail-errors">
       <p class="label">Gmail API errors · {{ t.gmail_errors }}</p>
       <dl class="pairs">
         <dt>Sending</dt><dd class="mono">{{ t.send_errors }}</dd>
@@ -222,7 +237,7 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
     </div>
 
     {% with d=t.documents %}
-    <div class="stack-16">
+    <div class="stack-16 jump-target" id="documents-read">
       <p class="label">Documents read · {{ d.read }} read · {{ d.not_read }} not read</p>
       {% if d.total %}
       <dl class="pairs">
@@ -249,7 +264,7 @@ Context: report (onboarding.analytics.Report). Every number is read from the rec
     </div>
     {% endwith %}
 
-    <div class="stack-16">
+    <div class="stack-16 jump-target" id="reference-lists">
       <p class="label">Reference lists · refreshed by the daily job</p>
       <div class="table-scroll">
         <table class="table">
