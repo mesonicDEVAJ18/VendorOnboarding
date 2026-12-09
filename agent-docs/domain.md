@@ -4,7 +4,7 @@ Moved from [AGENTS.md](../AGENTS.md), which is the entry point. If this file and
 
 ## What the submission must do
 
-From `Zamp Case Study.md`:
+From the original brief:
 
 1. **A link to the working process, live and runnable.** It must accept a real input, run it through the logic and produce a real output.
 2. **A simple UI that shows each stage as it runs.**

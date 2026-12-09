@@ -2,7 +2,7 @@
 
 Effective 3 December 2026.
 
-Vendor Onboarding is a case-study project built by Devaj Rathore for the Zamp take-home (PS-2, Operations). It is not a commercial service. This policy covers the deployed app and the Gmail account it uses.
+Vendor Onboarding is a project built by Devaj Rathore. It is not a commercial service. This policy covers the deployed app and the Gmail account it uses.
 
 **This is a demo.** Don't enter real company, tax or bank details. The database is wiped at least every 30 days, and every record goes with it.
 

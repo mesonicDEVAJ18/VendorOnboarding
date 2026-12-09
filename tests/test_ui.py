@@ -56,7 +56,7 @@ def test_tokens_has_drop_in_tokens_verbatim():
     for token in [
         '--font-sans:"Geist",system-ui,sans-serif', '--font-mono:"Geist Mono",ui-monospace,monospace',
         "--ink:#171717", "--graphite:#2d2d2d", "--muted:#b8b8b8", "--mid:#858585", "--n50:#f5f5f5",
-        "--cream:#f3f2ef", "--line:rgba(0,0,0,.10)", "--zamp-blue:#005eff", "--signal-red:#ef4a4a",
+        "--cream:#f3f2ef", "--line:rgba(0,0,0,.10)", "--accent-blue:#005eff", "--signal-red:#ef4a4a",
         "--red-ink:#a32d2d", "--pink:#ff98d9", "--olive:#5c6a4a", "--radius-pill:999px",
         "--radius-card:16px", "--radius:10px", "--track-display:-0.035em", "--track-mono:0.06em",
     ]:
@@ -293,7 +293,7 @@ def test_footer_shows_no_clock():
 @pytest.mark.parametrize("email, modifier", [
     ("asha@example.com", ""),
     ("procurement.lead@example.com", "site-header__email--sm"),
-    ("procurement.operations.lead@zamp-vendors.example", "site-header__email--xs"),
+    ("procurement.operations.lead@acme-vendors.example", "site-header__email--xs"),
 ])
 def test_header_shows_the_whole_email_smaller_as_it_grows(email, modifier):
     """#59: never truncated; the font steps down with the address's length."""

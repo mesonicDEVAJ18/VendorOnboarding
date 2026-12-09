@@ -4,7 +4,7 @@ Guide for coding agents working in this repo. Read it before writing any code.
 
 ## Project
 
-**Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail. It is built for the Zamp take-home case study (PS-2, Operations).
+**Vendor Onboarding** automates vendor onboarding, from submission to approval. A vendor's details and documents go through a rule-based pipeline, and every onboarding ends with a clear status and visible reasons. Vendors are told exactly what to fix, and every step is recorded in an audit trail.
 
 - **Status:** the design is complete and **every issue is done**; the app is live on Render. Issue-by-issue history: [agent-docs/status.md](agent-docs/status.md).
 - **Deadline:** the submission is due **3 December 2026, 5 PM**.

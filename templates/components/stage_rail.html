@@ -4,7 +4,7 @@ With: steps (from onboarding.rail.finish), label (aria-label for the list).
 Strings arrive translated (vendor) or in English (team); this template adds none of its own.
 A step with an href is a link (team step-through: selects the stage); otherwise it is static (vendor page).
 Node states: pass · warn · fix · review · reject · checked · waiting · none · decided. Colour is a signal
-(#98): pass olive, fix Zamp blue, review red (the only red node), reject ink; the decision takes its status pill.
+(#98): pass olive, fix accent blue, review red (the only red node), reject ink; the decision takes its status pill.
 {% endcomment %}
 <ol class="rail" aria-label="{{ label }}" data-rail>
   {% for step in steps %}

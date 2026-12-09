@@ -7,7 +7,6 @@ Moved from [AGENTS.md](../AGENTS.md), which is the entry point. If this file and
 AGENTS.md                    This file
 README.md                    Project summary
 PRIVACY.md                   Privacy policy (public; linked from the README)
-Zamp Case Study.md           The brief and what to submit
 docs/design.pdf              System design (source of truth for behaviour)
 docs/source/                 build.py + diagrams.py: the source of design.pdf
 docs/Zamp_Design_Study.pdf   UI/UX source of truth

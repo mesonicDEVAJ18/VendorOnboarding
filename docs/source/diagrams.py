@@ -1,5 +1,5 @@
 """SVG diagram helpers for design.pdf (build with build.py), in the website's idiom (static/css):
-the vendor in Zamp blue, the team in pink, the system white on a hairline, decisions in ink;
+the vendor in blue, the team in pink, the system white on a hairline, decisions in ink;
 Geist for titles, Geist Mono caps for labels."""
 from html import escape
 

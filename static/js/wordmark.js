@@ -6,7 +6,7 @@
  *
  * Cheap for the server and the visitor: a static file, one canvas, and the animation loop runs only while
  * something moves (it stops once every dot has settled, and while the band is off screen).
- * A few dots of the "a" start loose, as in zamp's mark, and drift home at the first interaction.
+ * A few dots of the "a" start loose and drift home at the first interaction.
  * prefers-reduced-motion: nothing moves; dots still take their colours. Without this script the band shows
  * the plain H1.
  */
@@ -66,7 +66,7 @@
   // --- Dots, in text order (the same order in either layout, so a resize keeps each dot's state). ----------
   // Each: cell (word, column in word, row) → home; position, velocity; colour; reveal 0..1.
   var dots = [];
-  var aDots = [];  // the "a" of onboarding: a few start loose, as in zamp's mark
+  var aDots = [];  // the "a" of onboarding: a few start loose
   WORDS.forEach(function (word, w) {
     var x0 = 0;
     for (var i = 0; i < word.length; i++) {

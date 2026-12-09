@@ -111,7 +111,7 @@ SAMPLE_FIX_ITEMS = [
 SWATCHES = [
     ("Ink", "--ink", "#171717"), ("Graphite", "--graphite", "#2D2D2D"), ("Body", "--body", "#3A3A3A"),
     ("Mid grey", "--mid", "#858585"), ("Muted", "--muted", "#B8B8B8"), ("Neutral 50", "--n50", "#F5F5F5"),
-    ("Cream", "--cream", "#F3F2EF"), ("Zamp blue", "--zamp-blue", "#005EFF"), ("Indigo", "--indigo", "#155DFC"),
+    ("Cream", "--cream", "#F3F2EF"), ("Accent blue", "--accent-blue", "#005EFF"), ("Indigo", "--indigo", "#155DFC"),
     ("Sky", "--sky", "#0190FF"), ("Signal red", "--signal-red", "#EF4A4A"), ("Pink", "--pink", "#FF98D9"),
     ("Olive", "--olive", "#5C6A4A"), ("Pale blue", "--blue-panel", "#EDF2FF"),
     ("Olive tint", "--olive-tint", "olive 12%"), ("Red tint", "--red-tint", "red 10%"),

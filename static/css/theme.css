@@ -67,7 +67,7 @@ code, kbd, samp, pre, .mono { font-family: var(--font-mono); }
 
 hr, .rule { border: 0; border-top: var(--hairline); margin: 0; }
 
-:focus-visible { outline: 2px solid var(--zamp-blue); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
 
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -137,7 +137,7 @@ hr, .rule { border: 0; border-top: var(--hairline); margin: 0; }
 
 /* Quiet pill for secondary actions inside dense UI (e.g. Refresh, Cancel). */
 .btn--ghost { background: transparent; color: var(--ink); border: var(--hairline); }
-.btn--ghost:hover { background: var(--blue-panel); color: var(--zamp-blue); border-color: transparent; opacity: 1; }
+.btn--ghost:hover { background: var(--blue-panel); color: var(--accent-blue); border-color: transparent; opacity: 1; }
 .btn--sm { height: 32px; padding: 0 16px; font-size: 13px; }
 
 /* Secondary CTA: underlined text link with a trailing arrow. */
@@ -180,13 +180,13 @@ hr, .rule { border: 0; border-top: var(--hairline); margin: 0; }
 .chip--alert { background: var(--red-tint); color: var(--red-ink); }
 /* Tinted chips (colour as a signal): olive = in order / matched, blue = the vendor's turn (waiting on them). */
 .chip--pass { background: var(--olive-tint); color: var(--olive); }
-.chip--blue { background: var(--blue-panel); color: var(--zamp-blue); }
+.chip--blue { background: var(--blue-panel); color: var(--accent-blue); }
 a.chip, button.chip { cursor: pointer; transition: background-color var(--fade), color var(--fade); }
-a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blue-panel); }
+a.chip:hover, button.chip:hover { color: var(--accent-blue); background: var(--blue-panel); }
 
-/* Who did it (audit trail): the vendor's actions in Zamp blue, a team member's in indigo, the system's grey. */
+/* Who did it (audit trail): the vendor's actions in accent blue, a team member's in indigo, the system's grey. */
 .actor { display: inline-block; padding: 1px 8px; border-radius: var(--radius-pill); font-size: 13px; line-height: 20px; background: var(--n50); color: var(--graphite-72); overflow-wrap: anywhere; }
-.actor--vendor { background: var(--blue-panel); color: var(--zamp-blue); }
+.actor--vendor { background: var(--blue-panel); color: var(--accent-blue); }
 .actor--reviewer { background: var(--indigo-tint); color: var(--indigo); }
 
 /* A small accent dot before a label: ties a section to its KPI tone (analytics). One per component. */
@@ -194,7 +194,7 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 .mark-dot--olive { --mark: var(--olive); }
 .mark-dot--indigo { --mark: var(--indigo); }
 .mark-dot--pink { --mark: var(--pink); }
-.mark-dot--blue { --mark: var(--zamp-blue); }
+.mark-dot--blue { --mark: var(--accent-blue); }
 
 /* Status pills: one accent each (design study p.11). */
 .pill {
@@ -213,7 +213,7 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 .pill--rejected { background: var(--ink); color: #fff; }
 
 /* Check outcomes (pass / n/a / warn / fix / review / reject) as tinted mono chips (#98), one accent each,
-   matching the rail's nodes and the status pills: pass olive, fix Zamp blue (the vendor's turn), review red
+   matching the rail's nodes and the status pills: pass olive, fix accent blue (the vendor's turn), review red
    (a person's turn), reject ink. N/A stays grey, so "not checked" never reads like "checked and fine" (#92). */
 .outcome {
   display: inline-block;
@@ -227,7 +227,7 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 }
 .outcome--pass { background: var(--olive-tint); color: var(--olive); }
 .outcome--warn { background: var(--cream); color: var(--graphite); }
-.outcome--fix { background: var(--blue-panel); color: var(--zamp-blue); }
+.outcome--fix { background: var(--blue-panel); color: var(--accent-blue); }
 .outcome--review { background: var(--red-tint); color: var(--red-ink); }
 .outcome--reject { background: var(--ink); color: #fff; }
 .outcome--checked { background: var(--n50); color: var(--graphite); }
@@ -349,7 +349,7 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 .kpis--toned .kpi--pink .kpi__value { color: var(--ink); }
 .kpis--toned .kpi--pink .kpi__unit, .kpis--toned .kpi--pink .label { color: rgb(23 23 23 / .7); }
 .kpis--toned .kpi--blue { background: var(--blue-panel); }
-.kpis--toned .kpi--blue .kpi__value { color: var(--zamp-blue); }
+.kpis--toned .kpi--blue .kpi__value { color: var(--accent-blue); }
 .kpis--toned .kpi--alert:not(.kpi--pink) { background: var(--red-tint); }
 
 /* --- Tables (hairlines, not boxes) ----------------------------------------- */
@@ -375,7 +375,7 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 /* Finished rows recede: their chips go grey too, so colour stays on the vendors still in play. */
 .table tr.is-inactive :is(.outcome, .actor, .chip) { background: var(--n50); }
 .table a { text-decoration: none; }
-.table a:not(.outcome):not(.chip):not(.link-arrow):hover { text-decoration: underline; color: var(--zamp-blue); }
+.table a:not(.outcome):not(.chip):not(.link-arrow):hover { text-decoration: underline; color: var(--accent-blue); }
 .table-scroll { overflow-x: auto; }
 
 /* Hairline list (stage results, audit entries, version history). */
@@ -399,7 +399,7 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 .bar__fill { display: block; height: 100%; width: var(--w, 0%); background: var(--indigo); border-radius: inherit; }
 /* Status bars take their status pill's colour (#98); .bar--alert (signal red) is for fraud signals. */
 .bar--approved .bar__fill { background: var(--olive); }
-.bar--action_needed .bar__fill, .bar--submitted .bar__fill { background: var(--zamp-blue); }
+.bar--action_needed .bar__fill, .bar--submitted .bar__fill { background: var(--accent-blue); }
 .bar--invited .bar__fill { background: var(--mid); }
 .bar--under_review .bar__fill, .bar--alert .bar__fill { background: var(--signal-red); }
 .bar--rejected .bar__fill, .bar--auto_closed .bar__fill { background: var(--ink); }
@@ -452,7 +452,7 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 }
 
 /* --- Stage rail (#62): six stages and the decision on one vertical progress line ------ */
-/* Colour as a signal (#98), matching the outcome chips: olive passed, Zamp blue a fix (the vendor's
+/* Colour as a signal (#98), matching the outcome chips: olive passed, accent blue a fix (the vendor's
    turn), red a review (the only red node), ink a reject; hollow means waiting. The decision's colour
    comes from its status pill. No shadows. */
 
@@ -494,7 +494,7 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 }
 .rail__step--pass .rail__node { background: var(--olive); border-color: var(--olive); }
 .rail__step--warn .rail__node { background: var(--surface); border: 4px solid var(--olive); }
-.rail__step--fix .rail__node { background: var(--zamp-blue); border-color: var(--zamp-blue); }
+.rail__step--fix .rail__node { background: var(--accent-blue); border-color: var(--accent-blue); }
 .rail__step--review .rail__node { background: var(--red-tint); border-color: var(--red-ink); }
 .rail__step--reject .rail__node { background: var(--ink); border-color: var(--ink); border-radius: 3px; }
 .rail__step--checked .rail__node { background: var(--surface); border-color: var(--ink); }
@@ -506,13 +506,13 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 .rail__body { display: grid; gap: 4px; min-width: 0; }
 .rail__link { display: grid; gap: 2px; color: inherit; text-decoration: none; }
 .rail__link:hover .rail__name { text-decoration: underline; text-decoration-thickness: .8px; text-underline-offset: 3px; }
-.rail__link:focus-visible { outline: 2px solid var(--zamp-blue); outline-offset: 4px; border-radius: 4px; }
+.rail__link:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 4px; border-radius: 4px; }
 .rail__counter { font: 400 12px/16px var(--font-mono); letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--label); }
 .rail__name { font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: -0.4px; color: var(--graphite); }
 .rail__note { font: 400 12px/18px var(--font-mono); letter-spacing: .02em; color: var(--mid); }
 .rail__items { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 6px; }
 .rail__items > li { padding-left: 12px; border-left: 2px solid var(--line); color: var(--body); font-size: 15px; line-height: 22px; }
-.rail__step--fix .rail__items > li { border-left-color: var(--zamp-blue); }
+.rail__step--fix .rail__items > li { border-left-color: var(--accent-blue); }
 .rail__outcome { padding-top: 2px; white-space: nowrap; }
 
 /* Waiting or not yet stepped to: recede (study: inactive rows go to #B8B8B8). */
@@ -549,7 +549,7 @@ a.chip:hover, button.chip:hover { color: var(--zamp-blue); background: var(--blu
 .jump-nav__group { color: var(--graphite); }
 .jump-nav__group:not(:first-of-type) { margin-left: 12px; }
 .jump-target { scroll-margin-top: calc(var(--nav-h) + 24px); }
-.jump-target:target > .label:first-child, .jump-target:target > :first-child .label { color: var(--zamp-blue); }
+.jump-target:target > .label:first-child, .jump-target:target > :first-child .label { color: var(--accent-blue); }
 html:has(.jump-nav) { scroll-behavior: smooth; }
 /* Coverage (#95): counts per outcome per stage; numbers right-aligned. */
 .coverage td { text-align: right; }
@@ -566,8 +566,8 @@ html:has(.jump-nav) { scroll-behavior: smooth; }
 .check-fold > summary .ink::after { content: " +"; color: var(--muted); }
 .check-fold[open] > summary .ink::after { content: " −"; }
 .check-fold__body { margin-top: 12px; }
-/* What the vendor reads, set off by a Zamp-blue rule (it is the vendor's side of the check). */
-.vendor-sees { padding-left: 12px; border-left: 2px solid var(--zamp-blue); color: var(--graphite); }
+/* What the vendor reads, set off by an accent-blue rule (it is the vendor's side of the check). */
+.vendor-sees { padding-left: 12px; border-left: 2px solid var(--accent-blue); color: var(--graphite); }
 /* The decision on the step-through (#98): a tinted block in its status pill's colour. */
 .result { padding: 20px 24px; border-radius: var(--radius-12); background: var(--n50); }
 .result--approved { background: var(--olive-tint); }
@@ -633,14 +633,14 @@ html:has(.jump-nav) { scroll-behavior: smooth; }
 .input:hover,
 .field :is(input, select, textarea):hover { border-color: rgba(0, 0, 0, .32); }
 .input:focus,
-.field :is(input, select, textarea):focus { outline: 2px solid var(--zamp-blue); outline-offset: 1px; border-color: transparent; }
+.field :is(input, select, textarea):focus { outline: 2px solid var(--accent-blue); outline-offset: 1px; border-color: transparent; }
 .field :is(input, select, textarea)[readonly],
 .field :is(input, select, textarea):disabled { background: var(--n50); color: var(--mid); border-color: transparent; }
 .field.has-error :is(input, select, textarea) { border-color: var(--signal-red); }
 .field input.mono, .input.mono { font-family: var(--font-mono); letter-spacing: .02em; }
 
 .check { display: flex; align-items: flex-start; gap: 10px; }
-.check input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--zamp-blue); }
+.check input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--accent-blue); }
 
 .form-actions { display: flex; align-items: center; gap: 20px; padding-top: 8px; }
 
@@ -671,7 +671,7 @@ html:has(.jump-nav) { scroll-behavior: smooth; }
 .notice--error { background: var(--red-tint); border-color: transparent; color: var(--red-ink); }
 .notice--error::before { background: var(--signal-red); }
 .notice--info { background: var(--blue-panel); border-color: transparent; }
-.notice--info::before { background: var(--zamp-blue); }
+.notice--info::before { background: var(--accent-blue); }
 
 /* --- Style guide helpers --------------------------------------------------- */
 

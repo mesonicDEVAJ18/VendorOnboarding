@@ -4,7 +4,7 @@ Moved from [AGENTS.md](../AGENTS.md), which is the entry point. If this file and
 
 ## UI/UX: follow `docs/Zamp_Design_Study.pdf`
 
-Every screen should feel native to zamp.ai. This section is the full UI spec, taken from the study; page numbers refer to the PDF.
+Every screen should feel native to the design study. This section is the full UI spec, taken from the study; page numbers refer to the PDF.
 
 ### The six rules (p.02)
 
@@ -27,7 +27,7 @@ Every screen should feel native to zamp.ai. This section is the full UI spec, ta
 | Muted | `#B8B8B8` | Inactive rows (how inactive content recedes) |
 | Neutral 50 | `#F5F5F5` / `#F2F2F2` | Chips |
 | Cream | `#F3F2EF` | Warm surface |
-| Zamp blue | `#005EFF` | Accent |
+| Accent blue | `#005EFF` | Accent |
 | Indigo | ≈`#155DFC` | Accent card |
 | Sky | `#0190FF` | Active chip |
 | Signal red | `#EF4A4A` | Alert accent |
@@ -43,7 +43,7 @@ Every screen should feel native to zamp.ai. This section is the full UI spec, ta
   - Browser theme colour: `#F4F4F4`.
 - **Gradient atmosphere:** a soft sky-to-coral wash. Use it only as a backdrop, and never behind body text without a white card.
 - **Accents are used only to point at something, with at most one per component.**
-- **In this app (#98)**, colour carries meaning wherever a state is shown: olive passed / approved, Zamp blue the vendor's turn (a fix), red a person's turn (review), ink rejected, with toned KPI cells and status-coloured bars (see **UI building blocks**).
+- **In this app (#98)**, colour carries meaning wherever a state is shown: olive passed / approved, accent blue the vendor's turn (a fix), red a person's turn (review), ink rejected, with toned KPI cells and status-coloured bars (see **UI building blocks**).
 
 ### Typography (p.05)
 
@@ -122,7 +122,7 @@ The study has no separate auto-closed pill; its mock-up shows an auto-closed ven
 ```css
 :root{ --font-sans:"Geist",system-ui,sans-serif; --font-mono:"Geist Mono",ui-monospace,monospace;
   --ink:#171717; --graphite:#2d2d2d; --muted:#b8b8b8; --mid:#858585; --surface:#fff; --n50:#f5f5f5; --cream:#f3f2ef;
-  --line:rgba(0,0,0,.10); --zamp-blue:#005eff; --signal-red:#ef4a4a; --red-ink:#a32d2d; --pink:#ff98d9; --olive:#5c6a4a;
+  --line:rgba(0,0,0,.10); --accent-blue:#005eff; --signal-red:#ef4a4a; --red-ink:#a32d2d; --pink:#ff98d9; --olive:#5c6a4a;
   --radius-pill:999px; --radius-card:16px; --radius:10px; --track-display:-0.035em; --track-mono:0.06em; }
 h1,h2,h3,h4{font-family:var(--font-sans);font-weight:500;letter-spacing:var(--track-display);color:var(--graphite)}
 .label{font-family:var(--font-mono);text-transform:uppercase;letter-spacing:var(--track-mono);color:rgb(45 45 45/.62)}
@@ -133,7 +133,7 @@ h1,h2,h3,h4{font-family:var(--font-sans);font-weight:500;letter-spacing:var(--tr
 ### Brief for coding agents (p.12, verbatim)
 
 ```
-You are building UI that must feel native to zamp.ai.
+You are building UI that must feel native to the design study.
 TYPE   Geist (sans) + Geist Mono. Headings weight 500, letter-spacing -0.03 to -0.035em, colour #2D2D2D (H1 #171717).
        Body 16/24 #3a3a3a. Metadata, axes, buttons, footers: Geist Mono, uppercase, +0.06em, rgb(45 45 45 / .62).
 COLOUR White page. Neutrals do hierarchy: #171717, #2D2D2D, #858585, #B8B8B8, #F5F5F5, cream #F3F2EF.
@@ -174,15 +174,15 @@ In this app, the primary CTA text names the action, as in the reviewer view ("In
 
 ### Brand assets
 
-Zamp's logo, photos and customer marks belong to Zamp and its customers; the study shows them for reference only. **Don't copy them into the app.** Use the tokens and the idiom with this project's own name and mark.
+The logos, photos and customer marks in the study belong to their owners; the study shows them for reference only. **Don't copy them into the app.** Use the tokens and the idiom with this project's own name and mark.
 
 
 ## UI building blocks (detail)
 
 Continues the UI building blocks rules in AGENTS.md.
 
-  - **One global header and footer** (`components/site_header.html`, `site_footer.html`) on every page, the Django admin included; pages pick `audience="team"` or `"vendor"`, never their own chrome. Vendors never see team links. The footer credit is its own row, **"Built by Devaj Rathore 👾"** in Geist 22px with GitHub ↗ and LinkedIn ↗ as hairline pills (#98; vendor pages translate "Built by %(name)s"); keep it. The name is a button (easter egg): a click plays `static/audio/meow.mp3` and a cat peeks in from a random screen edge (`static/js/cat.js`, `.peek-cat` in `chrome.css`). Team pages and the admin only; vendor pages keep the plain name and no script. It shows no clock (#58): only the year and the product name. The footer's "Records" column (admin changelists) shows to admins only; its "System" column (Style guide, Health check) shows on every team-side page, signed in or not (never on vendor pages). The footer is kept compact (tight padding, one row of columns). The header's mark links to the home page; signed out, the header shows the mark and "Log in". The current nav link has a 2px Zamp-blue rule. The header shows the member's **full email** over their role, never truncated or upper-cased; `{{ user.email|meta_size }}` steps the font from 12 to 11 to 10px as the address grows (#59), and the end column is never narrower than its content.
+  - **One global header and footer** (`components/site_header.html`, `site_footer.html`) on every page, the Django admin included; pages pick `audience="team"` or `"vendor"`, never their own chrome. Vendors never see team links. The footer credit is its own row, **"Built by Devaj Rathore 👾"** in Geist 22px with GitHub ↗ and LinkedIn ↗ as hairline pills (#98; vendor pages translate "Built by %(name)s"); keep it. The name is a button (easter egg): a click plays `static/audio/meow.mp3` and a cat peeks in from a random screen edge (`static/js/cat.js`, `.peek-cat` in `chrome.css`). Team pages and the admin only; vendor pages keep the plain name and no script. It shows no clock (#58): only the year and the product name. The footer's "Records" column (admin changelists) shows to admins only; its "System" column (Style guide, Health check) shows on every team-side page, signed in or not (never on vendor pages). The footer is kept compact (tight padding, one row of columns). The header's mark links to the home page; signed out, the header shows the mark and "Log in". The current nav link has a 2px accent-blue rule. The header shows the member's **full email** over their role, never truncated or upper-cased; `{{ user.email|meta_size }}` steps the font from 12 to 11 to 10px as the address grows (#59), and the end column is never narrower than its content.
   - The team nav (`TEAM_NAV` in `onboarding/templatetags/ui.py`) resolves by URL name, else shows "soon". Tracker (`/tracker/`) and Audit trail (`/audit/`) are real pages since 2.11, Review queue (`/review/`) since 4.3, Analytics (`/analytics/`) since 4.6, Checks (`/checks/`, the check catalogue, both roles; every check by stage with its rule, authority, kind, outcomes and packs, anchored `#CODE`; the step-through and review page show each check's rule and link its code there) since 8.2, so nothing shows "soon" now. **Team** (`/team/`, 7.5) and **Admin** (`/admin/`, #98) are admin-only items: an entry's third element `"admin"` hides it from reviewers (header, footer and home page). Register these names: `tracker`, `review_queue`, `analytics`, `check_catalogue`, `audit_trail`, `team`, `invite_vendor`, `logout`. "Invite vendor" shows only to `user.is_admin_role` and opens `/invite/`.
   - **Vendors are created only by the invite** (`onboarding.invites.invite`, issue 2.2): the admin's Vendor add form is off, and an address that is already onboarding can't be invited again. The invite email carries a single-use form link and a reusable status link (the status page is live from the invite). Resend (invite page or admin action) issues new links and works only while the status is `invited`. `settings.LANGUAGES` lists the invite languages (English, Hindi, Tamil, German; 6.1).
   - The admin index shows its app modules side by side in a grid (vendor onboarding first), with recent actions on the right.
-  - **Colour as a signal** (#98, decided with the user: more colour, still the study's palette, one accent per component). Outcomes are tinted mono chips (`.outcome--pass` olive tint, `--fix` pale blue + Zamp blue, `--review` red tint, `--reject` ink, `--warn` cream, `--na` grey; a count row is `.outcomes`), the same colours as the rail nodes. KPI strips are `kpis kpis--toned` with `tone=` per cell on `components/kpi.html` (tracker: In pipeline blue · Auto-approved olive · Needs judgement red tint (alert) · Median indigo; analytics: approval olive, first-time-right blue, median indigo, fraud signals pink, speed cream). Bars fill indigo; status bars take their pill's colour (`.bar--<status>`); `.bar--alert` stays red for fraud signals. The tracker's Stage cell is an outcome chip in the worst check's colour (`tracker.Row.outcome`; the review queue's in red); audit actors are `.actor` tags (vendor blue, team member indigo, system grey); Waiting chips are `.chip--blue`, document matches `.chip--pass`; a changed value (`.diff__after` after a before) sits on pale blue; finished rows grey their chips; analytics sections carry a `.mark-dot` in their KPI tone. The vendor status page's headline sits in a block tinted by status (`.result--<status>`) and "What we're waiting for" is a `card--blue-panel`. Login and password pages float their form card on the atmosphere art (`.auth-art`). Tints live in `tokens.css`'s second `:root` (`--olive-tint`, `--indigo-tint`, `--pink-tint`); the study's verbatim `:root` line stays untouched.
+  - **Colour as a signal** (#98, decided with the user: more colour, still the study's palette, one accent per component). Outcomes are tinted mono chips (`.outcome--pass` olive tint, `--fix` pale blue + accent blue, `--review` red tint, `--reject` ink, `--warn` cream, `--na` grey; a count row is `.outcomes`), the same colours as the rail nodes. KPI strips are `kpis kpis--toned` with `tone=` per cell on `components/kpi.html` (tracker: In pipeline blue · Auto-approved olive · Needs judgement red tint (alert) · Median indigo; analytics: approval olive, first-time-right blue, median indigo, fraud signals pink, speed cream). Bars fill indigo; status bars take their pill's colour (`.bar--<status>`); `.bar--alert` stays red for fraud signals. The tracker's Stage cell is an outcome chip in the worst check's colour (`tracker.Row.outcome`; the review queue's in red); audit actors are `.actor` tags (vendor blue, team member indigo, system grey); Waiting chips are `.chip--blue`, document matches `.chip--pass`; a changed value (`.diff__after` after a before) sits on pale blue; finished rows grey their chips; analytics sections carry a `.mark-dot` in their KPI tone. The vendor status page's headline sits in a block tinted by status (`.result--<status>`) and "What we're waiting for" is a `card--blue-panel`. Login and password pages float their form card on the atmosphere art (`.auth-art`). Tints live in `tokens.css`'s second `:root` (`--olive-tint`, `--indigo-tint`, `--pink-tint`); the study's verbatim `:root` line stays untouched.

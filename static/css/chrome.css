@@ -20,7 +20,7 @@
   padding-inline: var(--inset);
 }
 
-/* --- Mark (our own, never Zamp's) ------------------------------------------ */
+/* --- Mark (our own) ------------------------------------------ */
 
 .mark.mark { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .mark .mark__glyph { width: 24px; height: 24px; flex: none; }
@@ -58,8 +58,8 @@
   transition: color var(--fade), border-color var(--fade);
 }
 .site-header a.site-header__link:hover { color: var(--ink); }
-/* The page you're on: ink text over a Zamp-blue rule, the nav's one accent (#98). */
-.site-header .site-header__link[aria-current="page"] { color: var(--ink); border-bottom: 2px solid var(--zamp-blue); }
+/* The page you're on: ink text over an accent-blue rule, the nav's one accent (#98). */
+.site-header .site-header__link[aria-current="page"] { color: var(--ink); border-bottom: 2px solid var(--accent-blue); }
 .site-header .site-header__link--soon { color: var(--muted); cursor: default; }
 
 .site-header .site-header__end { display: flex; align-items: center; justify-content: end; gap: 20px; min-width: 0; }
@@ -247,7 +247,7 @@
   cursor: pointer;
 }
 .site-footer button.site-footer__cat-trigger:hover { color: #000; }
-.site-footer button.site-footer__cat-trigger:focus-visible { outline: 2px solid var(--zamp-blue); outline-offset: 2px; border-radius: 2px; }
+.site-footer button.site-footer__cat-trigger:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; border-radius: 2px; }
 
 /* The cat is drawn peeking up over a bottom edge; other edges rotate the wrapper so the head
    always comes from outside the screen. --along (set by the script) is the spot along the edge.

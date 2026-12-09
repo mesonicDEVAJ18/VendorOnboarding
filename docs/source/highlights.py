@@ -284,7 +284,7 @@ td:last-child { text-align: right; padding-right: 0; white-space: nowrap; }
 '''
 
 TOP = f'''<header class="top"><a class="mark" href="{REPO}">{MARK}<span>Vendor Onboarding</span></a>
-<div class="top-end"><span class="label">Highlights · Zamp take-home · PS-2 Operations</span>
+<div class="top-end"><span class="label">Highlights</span>
 <a class="btn" href="{REPO}/blob/main/docs/design.pdf">Full design ↗</a></div></header>'''
 
 
@@ -334,8 +334,8 @@ PAGE2 = f'''<section class="page">
 <p>Seeded on every deploy; <b>12 email types</b>, all translated; the daily job runs at 09:00 IST.</p></div>
 <div class="box box--white"><span class="label">Honest limits</span><h3>What it can't prove</h3>
 <p>No live government registry, so a PAN or CIN isn't confirmed as issued and GSTINs use a simulated registry. Files live only in Gmail. A poor scan is marked <b>not read</b>, never a silent pass. Render's free tier takes about a minute to wake.</p></div>
-<div class="box art2"><div class="float2"><span class="label">Design</span><h3>From a study of Zamp</h3>
-<p>The UI follows a page-by-page <a href="{REPO}/blob/main/docs/Zamp_Design_Study.pdf"><b>study of zamp.ai</b></a>: Geist type, hairlines, colour only as a signal, on every page, email and document.</p></div></div>
+<div class="box art2"><div class="float2"><span class="label">Design</span><h3>From a design study</h3>
+<p>The UI follows a page-by-page <a href="{REPO}/blob/main/docs/Zamp_Design_Study.pdf"><b>design study</b></a>: Geist type, hairlines, colour only as a signal, on every page, email and document.</p></div></div>
 </div>
 
 <div class="vrow vrow--grow vrow--p2">
@@ -347,7 +347,7 @@ PAGE2 = f'''<section class="page">
 <footer class="foot">
 <div class="foot__row"><span class="built">Built by Devaj Rathore with {INVADER}</span>
 <span class="links"><a href="https://github.com/mesonicDEVAJ18">GitHub ↗</a><a href="https://www.linkedin.com/in/devajrathore">LinkedIn ↗</a></span></div>
-<div class="foot__row credits">Built on open data and software: <a href="https://sanctionslist.ofac.treas.gov/">OFAC SDN</a>, <a href="https://github.com/razorpay/ifsc">Razorpay IFSC</a>, <a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a>, <a href="https://github.com/py-pdf/pypdf">pypdf</a>, <a href="https://cldr.unicode.org/">Unicode CLDR</a>, <a href="https://vercel.com/font">Geist</a>. Zamp's name, logo and marks belong to Zamp.</div>
+<div class="foot__row credits">Built on open data and software: <a href="https://sanctionslist.ofac.treas.gov/">OFAC SDN</a>, <a href="https://github.com/razorpay/ifsc">Razorpay IFSC</a>, <a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a>, <a href="https://github.com/py-pdf/pypdf">pypdf</a>, <a href="https://cldr.unicode.org/">Unicode CLDR</a>, <a href="https://vercel.com/font">Geist</a>.</div>
 </footer>
 </section>'''
 

@@ -548,7 +548,7 @@ html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Vendor onboar
 
 <header class="site-header">
 <span class="mark">{MARK}<span>Vendor Onboarding</span></span>
-<div class="header-end"><span class="label">Design document · Zamp take-home · PS-2 Operations</span></div>
+<div class="header-end"><span class="label">Design document</span></div>
 </header>
 
 <section class="hero">
@@ -811,8 +811,7 @@ html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Vendor onboar
 <li><a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a> for OCR, <a href="https://github.com/py-pdf/pypdf">pypdf</a> for PDF text</li>
 <li><a href="https://cldr.unicode.org/">Unicode CLDR</a> for country names in Hindi, Tamil and German</li>
 <li><a href="https://vercel.com/font">Geist</a> fonts (SIL Open Font License)</li>
-</ul>
-<p class="credits-note">The UI follows the idiom of <a href="https://zamp.ai">zamp.ai</a> for the case study; Zamp's name, logo and marks belong to Zamp.</p></div>
+</ul></div>
 <footer class="site-footer">
 <div class="site-footer__top"><span class="mark">{MARK}<span>Vendor Onboarding</span></span></div>
 <div class="site-footer__credit"><span class="built">Built by Devaj Rathore with {INVADER}</span>

@@ -119,10 +119,6 @@ A team of one:
 
 Django 5.2, PostgreSQL, the Gmail API (google-api-python-client), pypdf and pypdfium2, Tesseract OCR, rapidfuzz (sanctions near matches), phonenumbers, django-countries, Pillow, gunicorn and whitenoise. It's hosted on Render (Docker), with a GitHub Actions schedule for the daily job. The full list is in [`pyproject.toml`](pyproject.toml).
 
-## Declaration
-
-This project was started before the hackathon, as my own submission to the Zamp take-home case study (PS-2, Operations), a hiring assignment: see [`Zamp Case Study.md`](Zamp%20Case%20Study.md). It has not been entered in any other competition. All the code is my own work, written with the AI assistant listed above.
-
 ## Credits
 
 <h3>Built by Devaj Rathore 👾</h3>
@@ -133,8 +129,6 @@ Built on open data and software:
 - [Tesseract](https://github.com/tesseract-ocr/tesseract) for OCR, [pypdf](https://github.com/py-pdf/pypdf) for PDF text
 - [Unicode CLDR](https://cldr.unicode.org/) for country names in Hindi, Tamil and German
 - [Geist](https://vercel.com/font) fonts (SIL Open Font License)
-
-The UI follows the idiom of [zamp.ai](https://zamp.ai) for the case study; Zamp's name, logo and marks belong to Zamp.
 
 ## License
 
@@ -149,4 +143,4 @@ You may use, change and share this code, commercially or not, as long as every c
 
 Redistributing without the credit isn't covered by the license, so it infringes the copyright. Unlike MIT, which asks only that the notice stay in the source, Apache 2.0 requires the NOTICE to travel with every redistribution.
 
-Third-party material keeps its own terms: the Geist fonts are under the SIL Open Font License ([`static/fonts/OFL.txt`](static/fonts/OFL.txt)), and the OFAC, RBI IFSC and Unicode CLDR data under their publishers' terms. Zamp's name, logo and marks belong to Zamp; this project was built for Zamp's take-home case study and is not affiliated with or endorsed by Zamp.
+Third-party material keeps its own terms: the Geist fonts are under the SIL Open Font License ([`static/fonts/OFL.txt`](static/fonts/OFL.txt)), and the OFAC, RBI IFSC and Unicode CLDR data under their publishers' terms.
