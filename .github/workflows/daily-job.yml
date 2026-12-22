@@ -13,7 +13,7 @@ on:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - name: Call /jobs/daily/
         env:
@@ -21,11 +21,23 @@ jobs:
           DAILY_JOB_TOKEN: ${{ secrets.DAILY_JOB_TOKEN }}
         run: |
           # The free web service sleeps when idle and takes about a minute to wake: wake it with
-          # /healthz/ (safe to retry; Render's edge can answer 502/429 for minutes while it spins
-          # up), then call the job once. Retrying the POST would run every step again on any error (#16).
-          curl --fail --silent --show-error --output /dev/null \
-            --retry 30 --retry-delay 20 --retry-all-errors --max-time 60 \
-            "${DAILY_JOB_URL%/jobs/daily/}/healthz/"
+          # /healthz/ (safe to retry), then call the job once. Retrying the POST would run every
+          # step again on any error (#16). Render's edge rate-limits wake attempts on a sleeping
+          # service (429, then 502s), so back off 30 s, then 60 s, and log its routing header.
+          base="${DAILY_JOB_URL%/jobs/daily/}"
+          code=000
+          for attempt in $(seq 1 12); do
+            code=$(curl --silent --output wake.body --dump-header wake.head \
+              --write-out '%{http_code}' --max-time 75 "${base}/healthz/" || true)
+            routing=$(grep -i '^x-render-routing:' wake.head 2>/dev/null | tr -d '\r' || true)
+            echo "wake ${attempt}: HTTP ${code} ${routing}"
+            [ "${code}" = 200 ] && break
+            sleep $(( attempt <= 4 ? 30 : 60 ))
+          done
+          if [ "${code}" != 200 ]; then
+            echo "The site did not wake; last response body:"; head -c 500 wake.body 2>/dev/null; echo
+            exit 1
+          fi
           curl --fail-with-body --silent --show-error --max-time 600 \
             -X POST -H "Authorization: Bearer ${DAILY_JOB_TOKEN}" \
             "${DAILY_JOB_URL}"
