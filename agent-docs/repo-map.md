@@ -40,7 +40,8 @@ onboarding/followup.py       Silent pending vendors (5.3): silent_since(), remin
                              auto_close() after 14 days (system Decision + closing email + archive)
 onboarding/renewals.py       Expiry renewals (5.4): watch() (daily step: Renewal rows, notices at 30/7 days, expiry_run on
                              the expiry date), notify(), enter_dates() (the renewal link), close_with()
-.github/workflows/daily-job.yml  GitHub Actions schedule (09:00 IST): wakes the site with GET /healthz/ (retried), then
+.github/workflows/daily-job.yml  GitHub Actions schedule (09:00 IST, backup 15:00 IST; same-day re-runs send nothing):
+                             wakes the site with GET /healthz/ (retried for ~10 min), then
                              POST /jobs/daily/ with the bearer token once (a retried POST would re-run every step)
 onboarding/emails.py         render_email(prefix, context) → subject, text, html (renders only; send via Gmail service)
 onboarding/templatetags/ui.py  {% load ui %}: status → pill mapping (pill_variant, pill_label, {% status_pill %})

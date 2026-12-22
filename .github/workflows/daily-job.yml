@@ -6,6 +6,8 @@ name: Daily job
 on:
   schedule:
     - cron: "30 3 * * *"  # 09:00 IST
+    # Backup for a dropped or failed morning run; a second run the same day sends nothing again.
+    - cron: "30 9 * * *"  # 15:00 IST
   workflow_dispatch:
 
 jobs:
@@ -19,10 +21,10 @@ jobs:
           DAILY_JOB_TOKEN: ${{ secrets.DAILY_JOB_TOKEN }}
         run: |
           # The free web service sleeps when idle and takes about a minute to wake: wake it with
-          # /healthz/ (safe to retry), then call the job once. Retrying the POST would run every
-          # step again on any error (#16).
+          # /healthz/ (safe to retry; Render's edge can answer 502/429 for minutes while it spins
+          # up), then call the job once. Retrying the POST would run every step again on any error (#16).
           curl --fail --silent --show-error --output /dev/null \
-            --retry 10 --retry-delay 15 --retry-all-errors --max-time 60 \
+            --retry 30 --retry-delay 20 --retry-all-errors --max-time 60 \
             "${DAILY_JOB_URL%/jobs/daily/}/healthz/"
           curl --fail-with-body --silent --show-error --max-time 600 \
             -X POST -H "Authorization: Bearer ${DAILY_JOB_TOKEN}" \
